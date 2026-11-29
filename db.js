@@ -107,6 +107,7 @@ const SCHEMA = [
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_handle ON users(handle)`,
   `CREATE TABLE IF NOT EXISTS user_flags (email TEXT PRIMARY KEY, banned SMALLINT NOT NULL DEFAULT 0, reason TEXT, banned_at TEXT)`,
   `CREATE TABLE IF NOT EXISTS profiles (email TEXT PRIMARY KEY, bio TEXT, updated_at BIGINT)`,
+  `CREATE TABLE IF NOT EXISTS user_onboarding (email TEXT PRIMARY KEY, completed SMALLINT NOT NULL DEFAULT 0, display_name TEXT, gender TEXT, age_range TEXT, interest TEXT, completed_at BIGINT)`,
   `CREATE TABLE IF NOT EXISTS avatars (email TEXT PRIMARY KEY, mime TEXT NOT NULL, data BYTEA NOT NULL, updated_at BIGINT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS password_resets (token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, expires_at BIGINT NOT NULL, used SMALLINT NOT NULL DEFAULT 0)`,
 
