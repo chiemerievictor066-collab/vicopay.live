@@ -367,6 +367,35 @@ video#camera{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .main{min-height:calc(100dvh - 66px);padding:0!important}
   .right{right:8px;bottom:calc(72px + env(safe-area-inset-bottom));width:min(330px,88vw);height:min(40dvh,330px)}
 }
+
+/* ===== PHONE UPDATE: full-screen live, two visible side buttons, smaller promotion button, "Connecting..." dots ===== */
+#vaBtn{display:none!important}
+@media(max-width:820px){
+  .topbar{display:none!important}
+  html,body{height:100%!important;overflow:hidden!important}
+  .layout,.main{display:block!important;height:100%!important;min-height:0!important;padding:0!important;margin:0!important}
+  .live-stage{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:none!important;border-radius:0!important;border:0!important}
+  video#camera{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important}
+}
+.creator-tools{position:absolute!important;right:10px!important;left:auto!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;display:flex!important;flex-direction:column!important;gap:16px!important;z-index:20!important}
+.rail-btn{width:54px;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;color:#fff;font:800 11px/1 system-ui,Arial,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rail-btn .ic{width:48px;height:48px;border-radius:50%;background:rgba(8,12,30,.66);border:1.5px solid rgba(255,255,255,.9);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.rail-btn:active .ic{transform:scale(.92)}
+.rail-btn svg{width:25px;height:25px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rail-btn .lb{text-shadow:0 1px 4px #000,0 0 8px #000}
+/* Promotion button: half the old size, same words, out of the comment area */
+#vlpSlot .vlp-promo{padding:4px 9px 4px 5px!important;font-size:10.5px!important;gap:5px!important;border-radius:14px!important;line-height:1.1!important;box-shadow:0 3px 8px rgba(0,0,0,.35)!important}
+#vlpSlot .vlp-promo .vlp-ic{width:14px!important;height:14px!important;font-size:8px!important}
+#vlpSlot .vlp-promo.ok .vlp-ic{font-size:9px!important}
+#vlpSlot{margin-bottom:4px!important}
+/* Connecting overlay */
+#connectingOverlay{position:fixed;inset:0;z-index:99990;display:none;align-items:center;justify-content:center;background:rgba(4,9,28,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#connectingOverlay.on{display:flex}
+#connectingOverlay .cn-box{display:flex;align-items:center;gap:4px;color:#fff;font:800 22px system-ui,Arial,sans-serif;letter-spacing:.02em}
+#connectingOverlay .cn-dots{display:inline-flex;align-items:flex-end;gap:6px;margin-left:8px;height:22px}
+#connectingOverlay .cn-dots i{display:block;width:9px;height:9px;border-radius:50%;background:#fff;animation:cnb 1.2s infinite ease-in-out}
+#connectingOverlay .cn-dots i:nth-child(2){animation-delay:.2s}#connectingOverlay .cn-dots i:nth-child(3){animation-delay:.4s}
+@keyframes cnb{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-7px);opacity:1}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.22.3/dist/livekit-client.umd.min.js"></script>
 <script src="auth.js"></script>
@@ -429,9 +458,8 @@ video#camera{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
         <span id="roomCategory">General Live</span>
       </div>
       <div class="creator-tools">
-        <button class="creator-tool" onclick="openLiveSetup()">📝 Live Info</button>
-        <button class="creator-tool" onclick="openSettings()">⚙️ Controls</button>
-        <button class="creator-tool" onclick="openEffects()">✨ Effects</button>
+        <button class="rail-btn" type="button" id="railSettings" onclick="openSettings()" aria-label="Settings"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="lb">Settings</span></button>
+        <button class="rail-btn" type="button" id="railEffects" onclick="openEffects()" aria-label="Effects and filters"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8z"/></svg></span><span class="lb">Effects</span></button>
       </div>
 
       <div class="stage-bottom">
@@ -484,25 +512,14 @@ video#camera{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   </aside>
 </div>
 
-<div class="modal" id="settingsModal">
-  <div class="modal-card">
-    <div class="modal-head"><h2>⚙️ Settings &amp; Privacy</h2><button class="close" onclick="closeModal('settingsModal')">×</button></div>
-    <div class="modal-grid">
-      <button id="cameraControlBtn" type="button" onclick="toggleCamera()">📷 Camera</button>
-      <button id="micControlBtn" type="button" onclick="toggleLiveMicrophone()">🎙️ Microphone: On</button>
-      <button onclick="openEffects()">✨ Effects</button>
-      <button onclick="openShare()">↗️ Share Live</button>
-    </div>
-  </div>
-</div>
-
+<div id="connectingOverlay" role="status" aria-live="polite"><div class="cn-box"><span>Connecting</span><span class="cn-dots"><i></i><i></i><i></i></span></div></div>
 
 <div class="modal" id="effectsModal">
   <div class="modal-card effects-card">
     <div class="modal-head"><h2>✨ Effects &amp; Filters</h2><button class="close" onclick="closeModal('effectsModal')">×</button></div>
     <div class="fx-tabs">
       <button class="fx-tab on" data-k="filter" onclick="fxTab('filter')">🎨 Colour Filters</button>
-      <button class="fx-tab" data-k="sticker" onclick="fxTab('sticker')">😺 Face Stickers</button>
+      <button class="fx-tab" data-k="animal" type="button" data-vico-filters onclick="closeModal('effectsModal')">🐾 Animal Filters</button>
       <button class="fx-tab" data-k="fx" onclick="fxTab('fx')">✨ Effects</button>
     </div>
     <p class="fx-hint" id="fxHint"></p>
@@ -517,7 +534,7 @@ video#camera{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
 <div class="modal" id="liveSetupModal">
   <div class="modal-card">
-    <div class="modal-head"><h2>📝 Set Up Your Live</h2><button class="close" onclick="closeModal('liveSetupModal')">×</button></div>
+    <div class="modal-head"><h2>⚙️ Settings</h2><button class="close" onclick="closeModal('liveSetupModal')">×</button></div>
     <p style="color:#aaa">Set the information viewers will see before you start.</p>
     <label>Live title</label>
     <input id="setupTitle" value="My VicoPay Live" maxlength="70">
@@ -528,6 +545,13 @@ video#camera{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     <label>Sell one of your registered products in this live (optional)</label>
     <select id="setupProduct"><option value="">No product</option></select>
     <p id="setupProdNote" style="font-size:12px;margin:6px 0 0"></p>
+    <label>Controls</label>
+    <div class="modal-grid" style="margin-bottom:12px">
+      <button id="cameraControlBtn" type="button" onclick="toggleCamera()">📷 Camera</button>
+      <button id="micControlBtn" type="button" onclick="toggleLiveMicrophone()">🎙️ Microphone: On</button>
+      <button type="button" onclick="closeModal('liveSetupModal');openEffects()">✨ Effects</button>
+      <button type="button" onclick="closeModal('liveSetupModal');openShare()">↗️ Share Live</button>
+    </div>
     <div class="modal-grid">
       <button onclick="saveLiveSetup()">✓ Save Information</button>
       <button onclick="startCameraFromSetup()">🔴 Start Live</button>
@@ -831,7 +855,8 @@ function sendLove(){
 
 
 function openSettings(){
-  document.getElementById("settingsModal").classList.add("open");
+  // Settings: where the host enters the live information (title, category, description) and uses camera / mic / share
+  openLiveSetup();
 }
 
 function closeModal(id){
@@ -992,7 +1017,17 @@ function toggleLive() {
   return startLive();
 }
 
+function vicoConnecting(on) {
+  const o = document.getElementById("connectingOverlay");
+  if (o) o.classList.toggle("on", !!on);
+}
+// Start Live: shows "Connecting..." with moving dots right away, then goes live as soon as the connection is ready
 async function startLive() {
+  if (vicoLiveKitRoom) return startLiveNow();
+  vicoConnecting(true);
+  try { await startLiveNow(); } finally { vicoConnecting(false); }
+}
+async function startLiveNow() {
   if (vicoLiveKitRoom) {
     showToast("🔴 Your live is already connected.");
     return;
@@ -1008,6 +1043,7 @@ async function startLive() {
   let category = document.getElementById("setupCategory")?.value || localStorage.getItem("vicoPayLiveCategory") || "Trending";
   if ((document.getElementById("setupProduct")||{}).value) category = "Shopping";
 
+  let preTracks = null;
   try {
     if (!window.LivekitClient) throw new Error("Live video library did not load.");
 
@@ -1018,8 +1054,10 @@ async function startLive() {
       stream = null;
     }
 
-    // ONE call: creates the room record AND returns a ready host token.
-    const createResponse = await fetch(API_BASE + "/api/live/create", {
+    // The room is created on the server AND the camera + microphone are opened at the same time (not one after the other).
+    const LK0 = window.LivekitClient;
+    const tracksPromise = LK0.createLocalTracks({ audio: true, video: { facingMode: "user" } }).catch((e) => { console.error("Camera/mic:", e); return null; });
+    const createPromise = fetch(API_BASE + "/api/live/create", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -1032,9 +1070,12 @@ async function startLive() {
         story: pendingStory,
         name: localStorage.getItem("vicoPayDisplayName") || String(hostId)
       })
-    });
-    const created = await createResponse.json();
-    if (!createResponse.ok || !created.success) throw new Error(created.message || "Could not create live room.");
+    }).then(async (r) => ({ ok: r.ok, data: await r.json() }));
+    const [createResult, readyTracks] = await Promise.all([createPromise.catch((e) => ({ err: e })), tracksPromise]);
+    preTracks = readyTracks;
+    if (createResult.err) throw createResult.err;
+    const created = createResult.data;
+    if (!createResult.ok || !created.success) throw new Error(created.message || "Could not create live room.");
 
     vicoLiveRoomId = created.room.roomId;
     // If this broadcast was launched from a VicoPay competition, attach the
@@ -1113,13 +1154,22 @@ async function startLive() {
     });
 
     await vicoLiveKitRoom.connect(created.livekit.url, created.livekit.token);
-    await vicoLiveKitRoom.localParticipant.enableCameraAndMicrophone();
+    let processorSet = false;
+    if (preTracks && preTracks.length) {
+      // camera and microphone are already open: just publish them (no second camera start-up)
+      const preVideo = preTracks.find((t) => t.kind === "video");
+      if (preVideo && window.VicoFX) { try { await preVideo.setProcessor(VicoFX.createProcessor()); processorSet = true; } catch (e) { console.error("Effects could not start:", e); } }
+      await Promise.all(preTracks.map((t) => vicoLiveKitRoom.localParticipant.publishTrack(t)));
+      preTracks = null;
+    } else {
+      await vicoLiveKitRoom.localParticipant.enableCameraAndMicrophone();
+    }
 
     const localVideo = document.getElementById("camera");
     // Colour filters, face stickers and effects are applied here, so VIEWERS see them too
     try {
       const camPub = vicoLiveKitRoom.localParticipant.getTrackPublication(LK.Track.Source.Camera);
-      if (camPub && camPub.videoTrack && window.VicoFX) await camPub.videoTrack.setProcessor(VicoFX.createProcessor());
+      if (!processorSet && camPub && camPub.videoTrack && window.VicoFX) await camPub.videoTrack.setProcessor(VicoFX.createProcessor());
     } catch (fxError) {
       console.error("Effects could not start:", fxError);
       showToast("⚠️ Effects could not start, your live is still running normally.");
@@ -1146,6 +1196,7 @@ async function startLive() {
     showToast("🔴 You are live. Other users can now enter this room.");
   } catch (error) {
     console.error("LiveKit host error:", error);
+    if (preTracks) { try { preTracks.forEach((t) => t.stop()); } catch (e) {} preTracks = null; }
     if (vicoLiveKitRoom) {
       await vicoLiveKitRoom.disconnect().catch(() => {});
       vicoLiveKitRoom = null;
@@ -1240,6 +1291,7 @@ async function endLive() {
 </script>
 
 <script src="live-effects.js"></script>
+<script>window.addEventListener("load",function(){var go=function(){try{if(window.VicoAnimals&&VicoAnimals.preload)VicoAnimals.preload();}catch(e){}};if(window.requestIdleCallback)requestIdleCallback(go,{timeout:4000});else setTimeout(go,2500);});</script>
 <script src="vico-gifts.js"></script>
 <script src="go-live-studio.js"></script>
 

@@ -147,11 +147,9 @@ body{
     <button type="submit" class="primary-btn" id="loginButton">Sign In</button>
   </form>
 
-  <div class="divider" style="display:none">OR</div>
+  <div class="divider" id="googleDivider" style="display:none">OR</div>
 
-  <button type="button" class="google-btn" id="googleButton" style="display:none">
-    <span class="google-icon">G</span> Continue with Google
-  </button>
+  <div id="googleWrap" style="display:none;justify-content:center;min-height:44px"></div>
 
   <div class="signup">Don't have an account? <a href="signup.html">Create Account</a></div>
   <a href="motivational-page.html" class="back-link">← Back to VicoPay Live</a>
@@ -165,14 +163,13 @@ body{
 </section>
 </main>
 
-<script src="auth.js"></script>
+<script src="auth.js"></script><script src="google-signin.js"></script>
 <script>
 const loginForm=document.getElementById("loginForm");
 const loginButton=document.getElementById("loginButton");
 const message=document.getElementById("message");
 const passwordInput=document.getElementById("password");
 const togglePassword=document.getElementById("togglePassword");
-const googleButton=document.getElementById("googleButton");
 
 function showMessage(text,type){
   message.textContent=text;
@@ -220,7 +217,8 @@ loginForm.addEventListener("submit",async function(event){
     showMessage("Signed in. Connecting to VicoPay Live...","success");
 
     setTimeout(function(){
-      window.location.href=VicoAuth.nextUrl("welcome-page.html");
+      // already answered the welcome questions -> straight to the home page; otherwise the questions come first
+      window.location.href=data.onboarded?VicoAuth.nextUrl("home.html"):"welcome-page.html";
     },600);
 
   }catch(error){
@@ -230,9 +228,10 @@ loginForm.addEventListener("submit",async function(event){
   }
 });
 
-googleButton.addEventListener("click",function(){
-  showMessage("Google sign-in must be connected to your Google authentication setup.","error");
-});
+VicoGoogle.start({wrapId:"googleWrap",dividerId:"googleDivider",
+  onBusy:function(b){if(b){message.className="message";}},
+  onDone:function(){showMessage("Signed in with Google. Connecting to VicoPay Live...","success");},
+  onError:function(t){showMessage(t,"error");}});
 
 const savedUser=localStorage.getItem("vicoPayUser");
 const savedRemember=localStorage.getItem("vicoPayRemember");

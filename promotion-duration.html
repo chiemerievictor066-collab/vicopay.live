@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="theme-color" content="#0a1a8a">
-<title>Promotional Duration - Vico Pay Live</title>
+<link rel="preconnect" href="https://checkout.paystack.com"><link rel="dns-prefetch" href="https://api.paystack.co"><title>Promotional Duration - Vico Pay Live</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0}
 body{min-height:100vh;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:radial-gradient(circle at 50% 0,#2234d8 0,#0c1a9c 38%,#070f5e 100%)}
@@ -68,11 +68,11 @@ function draw(){var g=S.goals,f=S.facts;
 function load(){fetch("/api/promo/status",{credentials:"same-origin",cache:"no-store"}).then(function(r){return r.json();}).then(function(d){if(d&&d.success){S=d;draw();}}).catch(function(){});}
 $("cur").onclick=function(e){var b=e.target.closest("button");if(!b)return;cur=b.dataset.c;[].forEach.call(this.children,function(x){x.className=x===b?"on":"";});paintPrice();};
 $("back").onclick=function(){if(window.opener){window.close();return;}if(history.length>1)history.back();else location.href="Go-Live.html";};
-$("pay").onclick=function(){var b=this,m=$("msg");m.className="msg";m.textContent="";b.disabled=true;
+$("pay").onclick=function(){var b=this,m=$("msg");m.className="msg ok";m.textContent="Opening Paystack…";b.disabled=true;var t0=b.innerHTML;b.setAttribute("aria-busy","true");
  fetch("/api/promo/initialize",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({currency:cur})}).then(function(r){return r.json();}).then(function(d){
   if(d&&d.success&&d.authorization_url){m.className="msg ok";m.textContent="Opening Paystack…";location.href=d.authorization_url;return;}
-  b.disabled=false;m.textContent=(d&&d.message)||"Could not start the payment. Please try again.";
- }).catch(function(){b.disabled=false;m.textContent="Could not start the payment. Check your connection.";});};
+  b.disabled=false;b.removeAttribute("aria-busy");m.className="msg";m.textContent=(d&&d.message)||"Could not start the payment. Please try again.";
+ }).catch(function(){b.disabled=false;b.removeAttribute("aria-busy");m.className="msg";m.textContent="Could not start the payment. Check your connection.";});};
 load();
 })();
 </script></body></html>
