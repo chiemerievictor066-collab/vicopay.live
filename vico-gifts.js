@@ -387,12 +387,19 @@
   }
   /* gift-shop card preview: real video (muted loop, plays only while visible); falls back to the code animation */
   var vio = window.IntersectionObserver ? new IntersectionObserver(function (es) { es.forEach(function (e) { var v = e.target; if (e.isIntersecting) { var p = v.play(); if (p && p.catch) p.catch(function () { }); } else v.pause(); }); }, { threshold: .5 }) : null;
+  /* gift shop card: ONE still picture, no movement (the live stream keeps its animations) */
+  var SHOP_EMO = { Like: "👍", Rose: "🌹", Fire: "🔥", Strawberry: "🍓", Star: "⭐", "Power Bike": "🏍️", Trophy: "🏆", Car: "🏎️", Silver: "🥈", Diamond: "💎", Gold: "🥇", Eagle: "🦅", Lion: "🦁", Dragon: "🐉", Elephant: "🐘", Whale: "🐋" };
   function preview(box, name) {
     var url = videoUrl(name); box.innerHTML = "";
-    if (!url) { var cv = document.createElement("canvas"); cv.className = "gift-cv"; box.appendChild(cv); mini(cv, name); return; }
-    var v = document.createElement("video"); v.className = "gift-cv"; v.muted = true; v.defaultMuted = true; v.autoplay = true; v.loop = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "metadata"; v.src = url + "#t=0.6";
-    v.onerror = function () { box.innerHTML = ""; var cv = document.createElement("canvas"); cv.className = "gift-cv"; box.appendChild(cv); mini(cv, name); };
-    box.appendChild(v); if (vio) vio.observe(v);
+    function emoji() { box.innerHTML = ""; var e = document.createElement("div"); e.className = "gift-cv"; e.style.cssText = "display:flex;align-items:center;justify-content:center;font-size:52px"; e.textContent = SHOP_EMO[name] || "🎁"; box.appendChild(e); }
+    if (!url) { emoji(); return; }
+    if (/^vip-/.test(VID[name] || "")) {   // VIP gifts have their own picture
+      var im = document.createElement("img"); im.className = "gift-cv"; im.alt = name; im.style.objectFit = "contain"; im.src = "/gift-" + VID[name] + ".jpg"; im.onerror = emoji; box.appendChild(im); return;
+    }
+    // normal gifts: one frame of the gift video, held still (the video is never played)
+    var v = document.createElement("video"); v.className = "gift-cv"; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto"; v.src = url;
+    v.onloadedmetadata = function () { try { v.currentTime = Math.min(1, (v.duration || 2) / 3); } catch (e) { /* first frame */ } };
+    v.onerror = emoji; box.appendChild(v);
   }
   function esc(t) { var d = document.createElement("div"); d.textContent = t == null ? "" : t; return d.innerHTML; }
 

@@ -12,6 +12,7 @@
 // .env (all optional):  PROMO_PRICE_USD=12  PROMO_PRICE_NGN=19000  PROMO_DURATION_DAYS=30
 //                       PROMO_MIN_FOLLOWERS=1000  PROMO_MIN_LIKES=1000000  PROMO_MIN_STARS=9000  PROMO_MIN_VIEWS=0
 // =====================================================
+const PAYSTACK_AGENT = new (require("https").Agent)({ keepAlive: true, maxSockets: 8 });   // reuse the connection to Paystack: no new TLS handshake on every payment
 const TYPE = "live_promotion";
 const num = (k, d) => { const v = process.env[k] === undefined || process.env[k] === "" ? NaN : Number(process.env[k]); return Number.isFinite(v) && v >= 0 ? v : d; };
 const cfg = () => ({ priceUsd: num("PROMO_PRICE_USD", 12), priceNgn: num("PROMO_PRICE_NGN", 19000), days: num("PROMO_DURATION_DAYS", 30),
@@ -99,26 +100,33 @@ module.exports = function makePromo({ app, db, requireAuth, store, vip, liveRoom
       await ready; const c = cfg(), currency = String((req.body && req.body.currency) || "USD").toUpperCase();
       if (currency !== "USD" && currency !== "NGN") return fail(res, 400, "Choose USD or NGN.");
       const key = process.env.PAYSTACK_SECRET_KEY; if (!key) return fail(res, 500, "Payments are not set up yet (PAYSTACK_SECRET_KEY is missing).");
-      const s = await evaluate(req.userEmail);
-      if (s.promoted && s.source !== "paid") return fail(res, 400, "You are already promoted. You do not need to pay.", { already: true });
+      const evalP = evaluate(req.userEmail);   // runs together with the Paystack call below, so the buyer is not kept waiting for both one after the other
+      evalP.catch(() => {});
       const host = String(req.get("host") || "").trim();
       const site = /^[a-z0-9.-]+(:\d{1,5})?$/i.test(host) ? req.protocol + "://" + host : String(process.env.APP_URL || "http://localhost:3000").replace(/\/+$/, "");
       const axios = require("axios");
       let r;
-      try {
-        r = await axios.post("https://api.paystack.co/transaction/initialize", {
+      const payP = (async () => {
+        return await axios.post("https://api.paystack.co/transaction/initialize", {
           email: req.userEmail, amount: minorFor(c, currency), currency,
           metadata: { type: TYPE, website: "Victopay", currency, days: c.days },
           callback_url: site + "/promotion-return.html"
-        }, { headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, timeout: 20000 });
+        }, { headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, timeout: 12000, httpsAgent: PAYSTACK_AGENT });
+      })();
+      payP.catch(() => {});
+      const s = await evalP;
+      if (s.promoted && s.source !== "paid") return fail(res, 400, "You are already promoted. You do not need to pay.", { already: true });
+      try {
+        r = await payP;
       } catch (e) {
         const msg = (e.response && e.response.data && e.response.data.message) || e.message;
         console.error("PROMO INIT ERROR:", msg);
         return fail(res, 400, currency === "USD" ? "Dollar payments are not available on this account right now. Please switch to Naira and try again." : (msg || "Could not start the payment."));
       }
       const d = r.data && r.data.data; if (!r.data || !r.data.status || !d) return fail(res, 400, (r.data && r.data.message) || "Could not start the payment.");
-      await db.run("INSERT INTO promo_purchases (reference, user_email, currency, amount_minor, status, created_at) VALUES (?,?,?,?, 'pending', ?) ON CONFLICT (reference) DO NOTHING", [d.reference, req.userEmail, currency, minorFor(c, currency), now()]);
       res.json({ success: true, authorization_url: d.authorization_url, reference: d.reference, currency, amount: currency === "USD" ? c.priceUsd : c.priceNgn });
+      // the pending record is saved right after the answer (confirm() also creates it if this ever failed), so the buyer reaches Paystack sooner
+      db.run("INSERT INTO promo_purchases (reference, user_email, currency, amount_minor, status, created_at) VALUES (?,?,?,?, 'pending', ?) ON CONFLICT (reference) DO NOTHING", [d.reference, req.userEmail, currency, minorFor(c, currency), now()]).catch((e) => console.error("promo pending save:", e.message));
     } catch (e) { console.error("promo initialize:", e.message); fail(res, 500, "Could not start the payment."); }
   });
 
