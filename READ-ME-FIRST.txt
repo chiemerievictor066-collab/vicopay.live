@@ -1,0 +1,6 @@
+Copy all these files into your vicopay-website folder (replace the old ones), then redeploy.
+
+Add to your .env / Render environment:   GOOGLE_CLIENT_ID=your-google-client-id
+In Google Cloud Console, add your website address under "Authorised JavaScript origins".
+
+No database command is needed: the new table (user_onboarding) is created automatically when the server starts.

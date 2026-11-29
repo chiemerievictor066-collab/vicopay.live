@@ -69,10 +69,10 @@ app.use((req, res, next) => {
   next();
 });
 const SITE_DIR = __dirname;
-const BROWSER_SCRIPTS = new Set(["auth.js", "vico-ui.js", "vico-next.js", "vico-currency.js", "live-effects.js", "vico-gifts.js", "go-live-studio.js", "forex-lab.js", "vip-ui.js", "vip-entrance.js", "share-menu.js", "gm-nav.js", "vico-shell.js", "vico-buy.js", "vico-social.js", "vico-live-panel.js", "vico-pin.js", "vico-animal-filters.js", "campaigns-ui.js", "campaign-calendar.js", "vico-messages-app.js", "vico-sw.js"]);
+const BROWSER_SCRIPTS = new Set(["auth.js", "google-signin.js", "vico-ui.js", "vico-next.js", "vico-currency.js", "live-effects.js", "vico-gifts.js", "go-live-studio.js", "forex-lab.js", "vip-ui.js", "vip-entrance.js", "share-menu.js", "gm-nav.js", "vico-shell.js", "vico-buy.js", "vico-social.js", "vico-live-panel.js", "vico-pin.js", "vico-animal-filters.js", "campaigns-ui.js", "campaign-calendar.js", "vico-messages-app.js", "vico-sw.js"]);
 // gift videos are ordinary files next to the HTML pages: gift-rose.mp4, gift-lion.mp4 ... (there is NO gifts folder)
 const GIFT_VIDEO = /^gift-[a-z0-9-]+\.(mp4|jpg)$/;   // gift videos + their small thumbnails
-const VIP_FX_IMG = /^(vipfx-[a-z0-9-]+\.webp|vico-art-[a-z0-9-]+\.jpg|vico-animals\.webp|vico-ai-guide\.gif|vico-promo-(?:hero|vip|celebrate|benefits)\.jpg|vico-bc-(?:hero|shield|support)\.jpg)$/;   // VIP emoji / avatar / sticker / frame pictures used by the live Effects
+const VIP_FX_IMG = /^(vipfx-[a-z0-9-]+\.webp|vico-art-[a-z0-9-]+\.jpg|vico-animals\.webp|vico-ai-guide\.gif|vico-promo-(?:hero|vip|notvip|celebrate|benefits)\.jpg|vico-bc-(?:hero|shield|support)\.jpg)$/;   // VIP emoji / avatar / sticker / frame pictures used by the live Effects
 const ANIMAL_PAGES = new RegExp("^(go-?live[a-z0-9_-]*\\.html|vip-go-?live[a-z0-9_-]*\\.html" + (process.env.ANIMAL_FILTER_PAGES ? "|" + process.env.ANIMAL_FILTER_PAGES.split(",").map((p) => p.trim().replace(/[^a-zA-Z0-9_.-]/g, "").replace(/\./g, "\\.")).filter(Boolean).join("|") : "") + ")$", "i");
 const APPRECIATION_ART = new Set(["vico-monthly-appreciation.png", "vico-yearly-appreciation.png"]);
 const BRAND_ASSETS = new Set(["favicon.ico", "favicon-32x32.png", "apple-touch-icon.png", "vico-app-icon.png", "vico-app-icon-192.png", "vico-app-icon-512.png", "site.webmanifest"]);
@@ -464,6 +464,25 @@ function authRateLimit(req, res, next) {
   next();
 }
 
+
+// ---------------------------------------------------
+// WELCOME QUESTIONS (name, gender, age range, interest): asked ONCE per account, remembered on the server.
+// Accounts created before ONBOARDING_FROM already answered them on their phone, so they are never asked again.
+// ---------------------------------------------------
+const ONBOARDING_FROM = Date.parse(process.env.ONBOARDING_FROM || "2026-11-28T00:00:00Z");
+async function isOnboarded(email, createdAt) {
+  email = String(email || "").toLowerCase();
+  try {
+    const row = await db.get("SELECT completed FROM user_onboarding WHERE email = ?", [email]);
+    if (row) return Number(row.completed) === 1;
+    const made = Date.parse(createdAt || "");
+    if (Number.isFinite(made) && made < ONBOARDING_FROM) {   // an older account: treat the questions as already answered
+      await db.run("INSERT INTO user_onboarding (email, completed, completed_at) VALUES (?, 1, ?) ON CONFLICT (email) DO NOTHING", [email, Date.now()]).catch(() => {});
+      return true;
+    }
+  } catch (e) { console.error("ONBOARDING CHECK ERROR:", e.message); }
+  return false;
+}
 function publicUser(email, u) {
   u = u || users.peek(email) || {};
   return { email, username: u.username || "", displayName: u.displayName || email.split("@")[0] };
@@ -501,7 +520,7 @@ app.post("/api/auth/register", authRateLimit, async (req, res) => {
     if (typeof referrals !== "undefined" && req.body && req.body.referralCode) {
       await referrals.recordSignup({ invitedEmail: email, code: req.body.referralCode, ip: req.ip });
     }
-    return res.json({ success: true, token: signToken(email), user: publicUser(email, created) });
+    return res.json({ success: true, token: signToken(email), user: publicUser(email, created), onboarded: false });
   } catch (error) {
     console.error("REGISTER ERROR:", error);
     return res.status(500).json({ success: false, message: "Unable to create account." });
@@ -532,7 +551,7 @@ app.post("/api/auth/login", authRateLimit, async (req, res) => {
     if (bannedUsers.has(user.email)) {
       return res.status(403).json({ success: false, message: "This account has been suspended. Contact support." });
     }
-    return res.json({ success: true, token: signToken(user.email), user: publicUser(user.email, user) });
+    return res.json({ success: true, token: signToken(user.email), user: publicUser(user.email, user), onboarded: await isOnboarded(user.email, user.createdAt) });
   } catch (error) {
     console.error("LOGIN ERROR:", error);
     return res.status(500).json({ success: false, message: "Unable to sign in." });
@@ -540,7 +559,71 @@ app.post("/api/auth/login", authRateLimit, async (req, res) => {
 });
 app.get("/api/auth/me", requireAuth, async (req, res) => {
   await users.warm([req.userEmail]);
-  res.json({ success: true, user: publicUser(req.userEmail) });
+  const u = users.peek(req.userEmail);
+  res.json({ success: true, user: publicUser(req.userEmail), onboarded: await isOnboarded(req.userEmail, u && u.createdAt) });
+});
+app.post("/api/onboarding/complete", requireAuth, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const clean = (v, n) => String(v || "").replace(/[<>]/g, "").trim().slice(0, n);
+    const name = clean(b.displayName, 40), gender = clean(b.gender, 30), age = clean(b.ageRange, 30), interest = clean(b.interest, 60);
+    if (!name || !gender || !age || !interest) return res.status(400).json({ success: false, message: "Please answer all the questions." });
+    await db.run(
+      "INSERT INTO user_onboarding (email, completed, display_name, gender, age_range, interest, completed_at) VALUES (?,1,?,?,?,?,?) ON CONFLICT (email) DO UPDATE SET completed = 1, display_name = EXCLUDED.display_name, gender = EXCLUDED.gender, age_range = EXCLUDED.age_range, interest = EXCLUDED.interest, completed_at = EXCLUDED.completed_at",
+      [req.userEmail, name, gender, age, interest, Date.now()]);
+    await users.setDisplayName(req.userEmail, name);
+    return res.json({ success: true, user: publicUser(req.userEmail) });
+  } catch (error) {
+    console.error("ONBOARDING ERROR:", error);
+    return res.status(500).json({ success: false, message: "Could not save your answers. Please try again." });
+  }
+});
+
+// ---------------------------------------------------
+// GOOGLE SIGN-IN. Set GOOGLE_CLIENT_ID in .env (Google Cloud Console -> Credentials -> OAuth client ID, type Web application,
+// and add your website address under "Authorised JavaScript origins"). The page shows Google's own button, Google hands back a
+// signed token, and the server checks that token with Google before signing the person in. Nothing else is trusted.
+// ---------------------------------------------------
+app.get("/api/auth/google-config", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ success: true, clientId: String(process.env.GOOGLE_CLIENT_ID || "").trim() });
+});
+app.post("/api/auth/google", authRateLimit, async (req, res) => {
+  try {
+    const clientId = String(process.env.GOOGLE_CLIENT_ID || "").trim();
+    if (!clientId) return res.status(503).json({ success: false, message: "Google sign-in is not set up yet (GOOGLE_CLIENT_ID is missing on the server)." });
+    if (adminControl && await adminControl.isLoginBlocked(req)) return res.status(403).json({ success: false, message: "Sign-in from this network or device has been blocked. Contact VicoPay support." });
+    const credential = String((req.body && req.body.credential) || "");
+    if (credential.length < 20 || credential.length > 5000) return res.status(400).json({ success: false, message: "Google sign-in failed. Please try again." });
+    let info;
+    try {
+      const r = await axios.get("https://oauth2.googleapis.com/tokeninfo", { params: { id_token: credential }, timeout: 10000 });
+      info = r.data || {};
+    } catch (e) { return res.status(401).json({ success: false, message: "Google could not confirm this sign-in. Please try again." }); }
+    const issuerOk = info.iss === "https://accounts.google.com" || info.iss === "accounts.google.com";
+    const email = String(info.email || "").trim().toLowerCase();
+    if (info.aud !== clientId || !issuerOk || !(info.email_verified === true || info.email_verified === "true") || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || (info.exp && Number(info.exp) * 1000 < Date.now())) {
+      return res.status(401).json({ success: false, message: "This Google sign-in could not be verified." });
+    }
+    let user = await users.get(email), isNew = false;
+    if (!user) {
+      // first time with Google: create the account (a long random password nobody knows; they can reset it later if they want one)
+      const { salt, hash } = await hashPassword(crypto.randomBytes(32).toString("hex"));
+      const display = String(info.name || info.given_name || email.split("@")[0]).replace(/[<>]/g, "").trim().slice(0, 40);
+      user = await users.create(email, { salt, hash, username: "", displayName: display, createdAt: new Date().toISOString() }, req.ip);
+      if (!user) user = await users.get(email);
+      isNew = true;
+      if (typeof referrals !== "undefined" && req.body && req.body.referralCode) { try { await referrals.recordSignup({ invitedEmail: email, code: req.body.referralCode, ip: req.ip }); } catch (e) { /* never blocks sign-in */ } }
+    }
+    if (!user) return res.status(500).json({ success: false, message: "Unable to sign in with Google." });
+    if (bannedUsers.has(user.email)) return res.status(403).json({ success: false, message: "This account has been suspended. Contact support." });
+    users.touchIp(user.email, req.ip).catch(() => { });
+    if (commandCenter) await commandCenter.recordLogin({ login: user.email, ip: req.ip, device: req.headers["user-agent"], success: true }).catch(() => {});
+    return res.json({ success: true, token: signToken(user.email), user: publicUser(user.email, user), isNew, onboarded: isNew ? false : await isOnboarded(user.email, user.createdAt) });
+  } catch (error) {
+    console.error("GOOGLE SIGN-IN ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to sign in with Google." });
+  }
 });
 app.post("/api/auth/change-password", authRateLimit, requireAuth, async (req, res) => {
   try {
@@ -2730,7 +2813,7 @@ app.post(
 
         product: liveProduct,
         story: require("./vico-promo").cleanStory(req.body.story),
-        promoted: await promo.isPromoted(hostId),
+        promoted: await Promise.race([promo.isPromoted(hostId), new Promise((ok) => setTimeout(() => ok(false), 400))]).catch(() => false),   // never keep the host waiting: refreshRooms() corrects it a moment later
 
         viewers:
           0,
@@ -2754,7 +2837,7 @@ app.post(
         roomId,
         room
       );
-      await feat.onLiveStart(room);
+      feat.onLiveStart(room).catch((e) => console.error("LIVE START NOTIFY ERROR:", e && e.message));   // followers are notified in the background; the host goes live straight away
 
       // Record the real session start time for live-hour tracking
       // (host-wallet.html / creator-withdrawal.html read from this).
