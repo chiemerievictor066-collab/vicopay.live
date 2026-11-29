@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0a2fc4">
+<title>You are not a VIP - VicoPay Live</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0a2fc4;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+/* The poster fills the whole phone screen: as wide as the screen allows, never taller than the screen */
+.poster{position:relative;aspect-ratio:941/1672;width:min(100vw,calc(100dvh * 941 / 1672));max-height:100dvh}
+.poster img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.hit{position:absolute;display:block;border-radius:22px;text-decoration:none;-webkit-tap-highlight-color:rgba(255,255,255,.25);cursor:pointer}
+.hit:active{background:rgba(255,255,255,.18)}
+.hit:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* positions of the two buttons drawn on the poster, in % of the poster */
+.back{left:1.9%;top:76.2%;width:48.6%;height:10.2%}
+.up{left:51.3%;top:75.9%;width:47.6%;height:10.6%}
+</style></head>
+<body>
+<main class="poster">
+  <img src="vico-promo-notvip.jpg" alt="You are not a VIP! Upgrade to VIP to enjoy more benefits, unlock special features, and get greater rewards." decoding="async">
+  <a class="hit back" id="back" href="vip-stage.html" aria-label="Go back to watch live"></a>
+  <a class="hit up" id="up" href="promotion-duration.html" aria-label="Upgrade to VIP"></a>
+</main>
+<script src="auth.js"></script><script>if(window.VicoAuth&&VicoAuth.requireLogin)VicoAuth.requireLogin();</script>
+<script>
+/* A person who is already a VIP never needs this page: send them straight to the VIP live. */
+fetch("/api/vip/me",{credentials:"same-origin"}).then(function(r){return r.json();}).then(function(d){
+  if(d&&d.success&&d.enabled&&d.tier&&d.tier!=="none")location.replace("Go-Live.html?vip=1");
+}).catch(function(){});
+</script>
+</body></html>

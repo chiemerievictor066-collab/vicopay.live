@@ -96,7 +96,7 @@ h2{margin:26px 4px 10px;font-size:15px;letter-spacing:.12em;text-transform:upper
       chip.className="chip";chip.textContent="Not a VIP yet";
       var n=d.progress&&d.progress.next,p=d.progress||{},pct=0;
       if(n){var parts=[p.followers/Math.max(1,n.minFollowers),p.liveHours/Math.max(1,n.minLiveHours)];if(n.minStars>0)parts.push(p.stars/n.minStars);pct=Math.min(100,Math.round(100*Math.min.apply(null,parts)));}
-      cta.innerHTML='<a class="btn big" href="Go-Live.html">Go Live</a><div class="bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>';
+      cta.innerHTML='<a class="btn big" href="vip-upgrade.html">Go Live</a><div class="bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>';
       note.innerHTML=n?'Reach <b>'+esc(n.label)+' VIP</b> to unlock the VIP stage: '+p.followers+' / '+n.minFollowers+' followers · '+p.liveHours+' / '+n.minLiveHours+' live hours'+(n.minStars>0?' · '+p.stars+' / '+n.minStars+' Golden Stars':'')+'. <a href="vip-profile.html" style="color:var(--gold2)">See my progress</a>':'Keep streaming to unlock VIP.';
     }
   }

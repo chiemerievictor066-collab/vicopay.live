@@ -88,7 +88,7 @@ function openGift(i) {
   cur = GIFTS[i]; $("msg").textContent = ""; $("pn").textContent = cur.name; $("pp").textContent = "🪙 " + num(cur.priceCoins) + "  •  ₦" + num(cur.priceNgn);
   var v = $("pv"); v.muted = true; $("snd").textContent = "🔊 Sound"; v.src = cur.video; v.poster = cur.image;
   $("send").textContent = hostId ? "Send gift" : "Open from a VIP live to send"; $("send").disabled = !hostId;
-  $("modal").classList.add("on"); var p = v.play(); if (p && p.catch) p.catch(function () { });
+  $("snd").style.display = "none"; $("modal").classList.add("on");   // the shop shows the picture only: no movement
 }
 function closeM() { var v = $("pv"); v.pause(); v.removeAttribute("src"); v.load(); $("modal").classList.remove("on"); }
 $("close").onclick = closeM; $("modal").onclick = function (e) { if (e.target === $("modal")) closeM(); };

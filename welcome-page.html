@@ -117,10 +117,24 @@ button.classList.add("selected");answers[field]=button.dataset.value;document.ge
 }
 function finishSetup(){
 if(!validateStep())return;
-localStorage.setItem("vicoPayOnboardingComplete","true");
-localStorage.setItem("vicoPayOnboarding",JSON.stringify(answers));
-window.location.href="home.html";
+// the answers are saved on the server, on the account: after this nobody is asked again, on any phone
+fetch("/api/onboarding/complete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(answers)})
+.then(function(r){return r.json();}).then(function(d){
+ if(!d||!d.success)throw new Error((d&&d.message)||"Could not save your answers. Please try again.");
+ localStorage.setItem("vicoPayOnboardingComplete","true");
+ localStorage.setItem("vicoPayOnboarding",JSON.stringify(answers));
+ if(d.user&&d.user.displayName)localStorage.setItem("vicoPayDisplayName",d.user.displayName);
+ window.location.href="home.html";
+}).catch(function(e){showError(e.message||"Could not save your answers. Please try again.");});
 }
+// someone who already answered these questions never sees them again: go straight to the home page
+(function(){
+ fetch("/api/auth/me").then(function(r){return r.json();}).then(function(d){
+  if(!d||!d.success)return;
+  if(d.onboarded){localStorage.setItem("vicoPayOnboardingComplete","true");location.replace("home.html");return;}
+  var n=document.getElementById("displayName");if(n&&!n.value&&d.user&&d.user.displayName&&d.user.displayName.indexOf("@")<0)n.value=d.user.displayName;
+ }).catch(function(){});
+})();
 </script>
 </body>
 </html>
