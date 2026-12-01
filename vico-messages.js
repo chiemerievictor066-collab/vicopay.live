@@ -299,7 +299,10 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
     const rq = phoneLib.buildSmsRequest(provider, { to: n.e164, text: "VicoPay SMS test: your SMS service is working. Code 123456." }, env);
     try {
       const r = await axios.post(rq.url, rq.data, { headers: rq.headers, timeout: 15000 });
-      res.json({ success: true, to: n.e164, httpStatus: r.status, providerAnswer: r.data, config: cfg, note: "If providerAnswer shows PENDING or ACCEPTED, Infobip took the message. Check Infobip > Analyze > Logs if it does not arrive." });
+      // accepted is not delivered: ask Infobip what the phone network did with the message a few seconds later
+      let deliveryReport = null;
+      if (provider === "infobip") { const mid = r.data && r.data.messages && r.data.messages[0] && r.data.messages[0].messageId; await new Promise((ok) => setTimeout(ok, 4500)); deliveryReport = await phoneLib.infobipStatus(mid, axios, env); }
+      res.json({ success: true, to: n.e164, httpStatus: r.status, providerAnswer: r.data, deliveryReport, config: cfg, note: "deliveryReport is what the phone network did with it. REJECTED or UNDELIVERABLE means Infobip took the message but the network refused it (usually: the sender name is not registered for Nigeria, the Infobip account is still a free trial that only texts your own verified number, or the number is on Do-Not-Disturb). Read the description inside deliveryReport." });
     } catch (e) {
       res.status(502).json({ success: false, to: n.e164, httpStatus: e.response ? e.response.status : null, providerAnswer: e.response ? e.response.data : null, error: e.message, config: cfg });
     }

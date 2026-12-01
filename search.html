@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search - Vico Pay Live</title>
+<link rel="stylesheet" href="gm.css">
+<style>.sr h3{margin:18px 4px 8px;color:#2a47b8}.sr .row{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--gm-line);border-radius:16px;padding:12px 14px;margin-bottom:8px;text-decoration:none;color:var(--gm-ink);font-weight:700}.sr .row small{display:block;color:var(--gm-muted);font-weight:700}.sr .row .p{margin-left:auto;font-weight:900;color:#2a47b8;white-space:nowrap}.sr .none{padding:12px 14px;color:var(--gm-muted);font-weight:700}.vas{width:100%!important;margin:0!important}</style></head>
+<body class="gm" data-gm="home" data-title="Search">
+<div class="gm-wrap sr">
+  <div class="gm-search" style="max-width:none;margin:0 0 10px"><form id="f" style="display:flex;gap:8px"><input id="q" placeholder="Search Vico Pay Live…" enterkeyhint="search" style="flex:1"><button class="gm-btn sm" type="submit">Search</button></form></div>
+  <div id="out"></div>
+</div>
+<script src="auth.js"></script><script src="gm-nav.js"></script>
+<script>window.__vasManual = true;</script><script src="vico-currency.js"></script><script src="ad-search.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, esc = window.gmEsc;
+  var q0 = new URLSearchParams(location.search).get("q") || ""; $("q").value = q0;
+  $("f").onsubmit = function (e) { e.preventDefault(); var v = $("q").value.trim(); if (!v) return; history.replaceState(null, "", "search.html?q=" + encodeURIComponent(v)); go(v); };
+  function sec(title, inner) { return "<h3>" + title + "</h3>" + inner; }
+  function go(q) {
+    q = String(q || "").trim(); var out = $("out"); if (!q) { out.innerHTML = '<div class="none">Type something to search.</div>'; return; }
+    out.innerHTML = "";
+    // 1) Advertise it: ALWAYS a result (a listed job, or a price for your own product)
+    var adBox = document.createElement("div"); var h3 = document.createElement("h3"); h3.textContent = "📢 Advertise it"; out.appendChild(h3); out.appendChild(adBox);
+    VicoAdSearch.mount(function (w) { adBox.appendChild(w); }, q);
+    // 2) live now, 3) marketplace, 4) Vico AI
+    var live = document.createElement("div"), mk = document.createElement("div"); out.appendChild(live); out.appendChild(mk);
+    fetch("/api/live/discover?q=" + encodeURIComponent(q)).then(function (r) { return r.json(); }).then(function (d) {
+      var rooms = d.rooms || [];
+      live.innerHTML = sec("🔴 Live now", rooms.length ? rooms.slice(0, 8).map(function (r) { return '<a class="row" href="live-feed.html?room=' + encodeURIComponent(r.roomId) + '"><span>🔴</span><div>' + esc(r.displayName || r.handle) + "<small>" + esc(r.title || "") + '</small></div><span class="p">👁 ' + (r.viewers || 0) + "</span></a>"; }).join("") : '<div class="none">No live matches “' + esc(q) + "”.</div>");
+    }).catch(function () { });
+    fetch("/api/market/listings?q=" + encodeURIComponent(q)).then(function (r) { return r.json(); }).then(function (d) {
+      var l = d.listings || [];
+      mk.innerHTML = sec("🛒 Marketplace", l.length ? l.slice(0, 8).map(function (x) { return '<a class="row" href="vico-product.html?id=' + encodeURIComponent(x.id) + '"><span>🛍️</span><div>' + esc(x.title) + "<small>" + esc(x.category || "") + '</small></div><span class="p">' + (x.priceNgn != null ? window.gmM(x.priceNgn) : "") + "</span></a>"; }).join("") : '<div class="none">Nothing in the Marketplace matches “' + esc(q) + '” yet. <a href="vico-marketplace.html" style="color:#2a47b8">Sell it there →</a></div>');
+      if (window.gmPaintMoney) window.gmPaintMoney(mk);
+    }).catch(function () { });
+    var ai = document.createElement("div"); ai.innerHTML = sec("🤖 Ask Vico AI", '<a class="row" href="#" id="askAi"><span>🤖</span><div>Ask Vico AI about “' + esc(q) + '”<small>Business ideas, advice, writing and translation</small></div></a>'); out.appendChild(ai);
+    $("askAi").onclick = function (e) { e.preventDefault(); window.gmOpenAi(); };
+  }
+  go(q0);
+})();
+</script></body></html>

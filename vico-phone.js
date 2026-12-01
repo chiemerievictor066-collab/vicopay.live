@@ -135,6 +135,20 @@ function buildSmsRequest(provider, { to, text }, env) {
   return null;
 }
 
+// Infobip first says "PENDING" and only later tells whether the phone network took the message. This asks once for that real answer,
+// so a message the network REJECTED (typical in Nigeria: sender name not registered, trial account, DND number) is reported instead of
+// pretending a code was sent. Returns { group, name, description } or null when the answer is not available.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function infobipStatus(messageId, axios, env) {
+  env = env || process.env;
+  try {
+    const ax = axios || require("axios"); if (!messageId || typeof ax.get !== "function") return null;
+    const r = await ax.get("https://" + infobipHost(env) + "/sms/3/logs", { params: { messageId }, headers: { Authorization: "App " + infobipKey(env), Accept: "application/json" }, timeout: 8000 });
+    const x = r.data && Array.isArray(r.data.results) && r.data.results[0]; const st = x && x.status;
+    return st ? { group: String(st.groupName || ""), name: String(st.name || ""), description: String(st.description || "") } : null;
+  } catch (_) { return null; }
+}
+
 // Returns { via }.  Throws an Error with .code = "not_configured" | "send_failed".
 async function sendSms({ to, text, axios, env, log }) {
   env = env || process.env; log = log || console.log;
@@ -155,6 +169,15 @@ async function sendSms({ to, text, axios, env, log }) {
       const g = m && m.status ? Number(m.status.groupId) : NaN;
       if (!m || !Number.isFinite(g)) throw new Error("Infobip gave no message status");
       if (g === 2 || g === 4 || g === 5) throw new Error("Infobip refused the message: " + String((m.status && (m.status.name || m.status.groupName)) || g));
+      // accepted is not delivered: wait a moment and ask Infobip what the phone network did with it
+      if (g === 1 && m.messageId && !(env.NODE_ENV === "test")) {
+        await sleep(3500);
+        const fin = await infobipStatus(m.messageId, axios, env);
+        if (fin) {
+          console.log("VICO MESSAGE SMS (infobip) to " + String(to).replace(/\d(?=\d{4})/g, "•") + " id " + m.messageId + " -> " + fin.group + " / " + fin.name + " " + fin.description);
+          if (/REJECTED|UNDELIVERABLE|EXPIRED/i.test(fin.group + " " + fin.name)) throw new Error("Infobip could not deliver the message: " + fin.group + " / " + fin.name + " - " + fin.description);
+        }
+      }
     }
     return { via: provider };
   } catch (err) {
@@ -164,4 +187,4 @@ async function sendSms({ to, text, axios, env, log }) {
   }
 }
 
-module.exports = { COUNTRIES, normalizePhone, samePhone, maskPhone, makeCode, makeSalt, hashCode, safeEq, CODE_MINUTES, codeText, otpHost, infobipHost, infobipKey, providerName, buildSmsRequest, sendSms };
+module.exports = { infobipStatus, COUNTRIES, normalizePhone, samePhone, maskPhone, makeCode, makeSalt, hashCode, safeEq, CODE_MINUTES, codeText, otpHost, infobipHost, infobipKey, providerName, buildSmsRequest, sendSms };

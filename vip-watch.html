@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#050f3d">
+<title>VIP Watch Live - VicoPay Live</title>
+<style>
+:root{--gold:#ffc83d;--gold2:#ffe27a;--ink:#f4f7ff;--mute:#9fb2ea;--line:#2a3f9a}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:radial-gradient(120% 60% at 50% -10%,#1e3cc9 0,#0a1a6b 45%,#050f3d 100%) fixed;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100dvh;padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:560px;margin:0 auto;padding:12px 12px 0}
+.top{display:flex;align-items:center;gap:10px;padding:4px 2px 10px}
+.logo{display:flex;align-items:center;gap:8px;min-width:0}.logo i{font-style:normal;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#19c6ff,#4a3cff);display:grid;place-items:center;font-size:18px}
+.logo b{display:block;font-size:20px;line-height:1.05}.logo b span{color:var(--gold)}.logo small{display:block;color:var(--mute);font-style:italic;font-size:12px}
+.sp{flex:1}
+.ib{position:relative;width:42px;height:42px;border-radius:50%;border:0;background:#ffffff14;color:#fff;font-size:20px;display:grid;place-items:center;cursor:pointer;flex:none}
+.ib em{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;border-radius:10px;background:#ff2d55;font:800 11px/19px system-ui;text-align:center;font-style:normal;padding:0 4px}
+.me{width:42px;height:42px;border-radius:50%;border:2px solid #8fb4ff;background:#16309a;overflow:hidden;display:grid;place-items:center;font-weight:800;flex:none}.me img{width:100%;height:100%;object-fit:cover}
+.sbar{display:none;margin:0 0 10px}.sbar.on{display:block}.sbar input{width:100%;height:44px;border-radius:22px;border:1px solid var(--line);background:#0b1c70;color:#fff;padding:0 16px;font:inherit}.sbar input::placeholder{color:#8da2e8}
+.tabs{display:flex;gap:6px;background:#0a1c78aa;border:1px solid var(--line);border-radius:26px;padding:5px;margin-bottom:12px;overflow-x:auto}
+.tabs button{flex:1;border:0;border-radius:22px;padding:11px 10px;background:transparent;color:#dfe8ff;font:800 14px system-ui;white-space:nowrap;cursor:pointer}
+.tabs button.on{background:linear-gradient(135deg,#1f8bff,#3158ff);color:#fff;box-shadow:0 6px 18px #1f6bff66}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card{position:relative;display:block;aspect-ratio:3/4.1;border-radius:20px;overflow:hidden;background:linear-gradient(160deg,#3b2a8a,#14123a);border:1px solid #ffc83d66;box-shadow:0 10px 26px #0008}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card .live{position:absolute;top:10px;left:10px;background:#e5173f;border-radius:14px;padding:4px 12px;font-weight:900;font-size:13px}
+.card .vw{position:absolute;top:10px;right:10px;background:#050f3d99;border-radius:14px;padding:4px 10px;font-weight:800;font-size:13px;backdrop-filter:blur(6px)}
+.card .vip{position:absolute;top:42px;left:10px;background:linear-gradient(90deg,#8a5a00,var(--gold));color:#1b1300;border-radius:10px;padding:2px 8px;font-size:10.5px;font-weight:900;letter-spacing:.04em}
+.card .meta{position:absolute;left:0;right:0;bottom:0;padding:34px 10px 10px;background:linear-gradient(0deg,#000e,transparent);display:flex;gap:8px;align-items:center}
+.card .meta .av{width:36px;height:36px;border-radius:50%;border:2px solid var(--gold);background:#2a1a6a;overflow:hidden;flex:none;display:grid;place-items:center;font-weight:800}.card .meta .av img{position:static;width:100%;height:100%}
+.card .meta b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card .meta b u{text-decoration:none;color:#4fa3ff;font-size:13px}
+.card .meta small{display:block;color:#dfe8ff;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{grid-column:1/-1;text-align:center;padding:34px 14px;color:var(--mute);font-weight:700;background:#ffffff0d;border-radius:20px}.empty b{display:block;color:#fff;font-size:18px;margin-bottom:6px}
+.empty a{display:inline-block;margin-top:12px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1b1300;border-radius:14px;padding:10px 16px;font-weight:900}
+/* bottom bar, like the VicoPay Live home: Home, Gift Shop, GO LIVE in the middle, Rankings, Wallet */
+.bb{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:0 10px calc(8px + env(safe-area-inset-bottom))}
+.bb nav{position:relative;max-width:560px;margin:0 auto;height:74px;border-radius:26px;background:linear-gradient(180deg,#0d2490,#071a66);border:1px solid #2d49c6;display:grid;grid-template-columns:1fr 1fr 96px 1fr 1fr;align-items:center;box-shadow:0 -6px 30px #0007}
+.bb a,.bb button.n{display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:800;font-size:13px;color:#e5ecff;background:none;border:0;cursor:pointer;font-family:inherit}.bb .n span,.bb a span{font-size:24px}.bb a.on{color:#27a7ff}
+.bb .go{position:absolute;left:50%;top:-30px;transform:translateX(-50%);width:98px;height:98px;border-radius:50%;border:5px solid #b84dff;background:radial-gradient(circle at 50% 35%,#a42fcf,#4b0f78);color:#fff;font:800 15px system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 0 0 5px #ffffff22,0 0 30px #b84dffaa;cursor:pointer}.bb .go span{font-size:28px}
+/* VIP alert */
+#alert{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:90;max-width:540px;margin:0 auto;transform:translateY(-140%);transition:transform .45s cubic-bezier(.2,1.3,.4,1);pointer-events:none}
+#alert.on{transform:none;pointer-events:auto}
+#alert .box{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:22px;background:linear-gradient(120deg,#3a1d92,#7a2bd6 55%,#b8860b);border:1px solid #ffe27a99;box-shadow:0 18px 44px #000a,0 0 34px #ffc83d66;color:#fff}
+#alert .box:before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff55 50%,transparent 70%);transform:translateX(-100%);animation:shine 1.6s ease-out .2s 2}
+@keyframes shine{to{transform:translateX(100%)}}
+#alert .cr{font-size:34px;animation:pop .9s ease-in-out infinite alternate}@keyframes pop{to{transform:scale(1.18) rotate(-6deg)}}
+#alert .t{flex:1;min-width:0}#alert .t b{display:block;font-size:16px}#alert .t small{display:block;opacity:.92;font-weight:700}
+#alert a.w{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1b1300;border-radius:14px;padding:10px 14px;font-weight:900}
+#alert button.x{background:none;border:0;color:#fff;font-size:20px;cursor:pointer}
+#spark{position:fixed;inset:0;z-index:89;pointer-events:none;overflow:hidden}.sp1{position:absolute;top:-20px;font-size:20px;animation:fall 2.4s linear forwards}@keyframes fall{to{transform:translateY(105vh) rotate(360deg);opacity:.2}}
+/* bell panel */
+#bp{position:fixed;top:calc(62px + env(safe-area-inset-top));right:12px;left:12px;max-width:380px;margin:0 0 0 auto;z-index:60;background:#0b1c70;border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 44px #000a;display:none;max-height:60vh;overflow:auto}
+#bp.on{display:block}#bp h4{margin:0;padding:14px 16px 8px;color:var(--gold2)}#bp a,#bp .n0{display:block;padding:12px 16px;border-top:1px solid #ffffff14;font-weight:700;font-size:14px}#bp .n0{color:var(--mute)}#bp .tg{display:block;width:calc(100% - 24px);margin:6px 12px 12px;border:0;border-radius:14px;padding:11px;background:#ffffff14;color:#fff;font-weight:800;cursor:pointer}
+@media(prefers-reduced-motion:reduce){#alert,#alert .cr,#alert .box:before,.sp1{animation:none;transition:none}}
+</style></head>
+<body>
+<div id="alert" role="alert" aria-live="assertive"><div class="box"><span class="cr">👑</span><div class="t"><b id="aT">A VIP just went live!</b><small id="aS">Tap watch to join the exclusive room.</small></div><a class="w" id="aW" href="#">Watch</a><button class="x" id="aX" type="button" aria-label="Close">×</button></div></div>
+<div id="spark" aria-hidden="true"></div>
+<div id="bp" role="dialog" aria-label="VIP notifications"><h4>👑 VIP alerts</h4><div id="bl"></div><button class="tg" id="tg" type="button">Turn on phone alerts</button></div>
+
+<div class="wrap">
+  <header class="top">
+    <a class="logo" href="global-market-community.html" aria-label="Back to Global Market Community"><i>▶</i><div><b>VicoPay <span>VIP</span></b><small>Watch · Chat · Earn</small></div></a>
+    <span class="sp"></span>
+    <button class="ib" id="sb" type="button" aria-label="Search VIP lives">🔍</button>
+    <button class="ib" id="bell" type="button" aria-label="VIP notifications">🔔<em id="bc" style="display:none">0</em></button>
+    <a class="me" id="me" href="profile.html" aria-label="My profile">👤</a>
+  </header>
+  <form class="sbar" id="sf"><input id="q" type="search" placeholder="Search VIP lives or hosts" enterkeyhint="search" autocomplete="off"></form>
+  <div class="tabs" id="tabs"><button class="on" data-t="you">🏠 For You</button><button data-t="fol">👥 Following</button><button data-t="pop">🔥 Popular</button><button data-t="glob">🌐 Global</button></div>
+  <section class="grid" id="grid" aria-live="polite"></section>
+</div>
+
+<div class="bb"><nav>
+  <a href="global-market-community.html"><span>🏠</span>Home</a>
+  <a href="vip-gift-shop.html"><span>🎁</span>Gift Shop</a>
+  <button class="go" id="go" type="button" aria-label="Go live as a VIP"><span>🎥</span>Go Live</button>
+  <a href="gifters.html"><span>🏆</span>Rankings</a>
+  <a href="wallet.html"><span>👛</span>Wallet</a>
+</nav></div>
+
+<script src="auth.js"></script><script src="vico-ui.js"></script><script src="vip-ui.js"></script>
+<script>
+(function () {
+  var U = window.VicoUI, $ = function (i) { return document.getElementById(i); };
+  var tab = "you", q = "", rooms = [], vipMe = null, known = {}, first = true;
+  var ORDER = { silver: 1, gold: 2, diamond: 3, royal: 4, legend: 5 };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function jget(u) { return fetch(u, { credentials: "same-origin" }).then(function (r) { return r.json().catch(function () { return {}; }); }).catch(function () { return {}; }); }
+  function num(n) { n = Number(n || 0); return n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "") + "K" : String(n); }
+
+  /* ---- ONLY VIPs that are live ---- */
+  function loadVipLives() {
+    var url = "/api/live/discover" + (tab === "fol" ? "?following=1" : "");
+    return jget(url).then(function (d) {
+      var list = d.rooms || [], handles = list.map(function (r) { return r.handle; }).filter(function (h, i, a) { return h && a.indexOf(h) === i; });
+      if (!handles.length || !window.VicoVIP) return [];
+      var parts = []; for (var i = 0; i < handles.length; i += 50) parts.push(VicoVIP.load(handles.slice(i, i + 50)).catch(function () { return {}; }));
+      return Promise.all(parts).then(function (maps) {
+        var vip = Object.assign.apply(null, [{}].concat(maps));
+        return list.filter(function (r) { return vip[r.handle]; }).map(function (r) { r.vip = vip[r.handle]; return r; });
+      });
+    });
+  }
+  function sorted(list) {
+    var a = list.slice();
+    if (tab === "pop") a.sort(function (x, y) { return (y.viewers || 0) - (x.viewers || 0); });
+    else a.sort(function (x, y) { return ((ORDER[y.vip.tier] || 0) - (ORDER[x.vip.tier] || 0)) || ((y.viewers || 0) - (x.viewers || 0)); });
+    return a;
+  }
+  function paint() {
+    var needle = q.trim().toLowerCase();
+    var list = sorted(rooms).filter(function (r) { return !needle || (String(r.displayName || "") + " " + String(r.handle || "") + " " + String(r.title || "")).toLowerCase().indexOf(needle) >= 0; });
+    var g = $("grid");
+    if (!list.length) {
+      var msg = needle ? '<b>No VIP live matches “' + esc(q) + '”</b>Nobody with that name is live as a VIP right now.<br><a href="search.html?q=' + encodeURIComponent(q) + '">Search all of Vico Pay Live →</a>'
+        : tab === "fol" ? '<b>No VIP you follow is live</b>Follow VIP hosts and they will show here the moment they go live.'
+        : '<b>No VIP is live right now</b>When a VIP goes live they appear here at once. Turn on alerts with the 🔔.';
+      g.innerHTML = '<div class="empty">' + msg + '</div>'; return;
+    }
+    g.innerHTML = list.map(function (r) {
+      var h = r.handle ? encodeURIComponent(r.handle) : "", pic = r.thumb || (h ? "/api/avatar/" + h : "");
+      var nm = esc(r.displayName || r.handle || "VIP");
+      return '<a class="card" href="vip-live-feed.html?room=' + encodeURIComponent(r.roomId) + '">' + (pic ? '<img src="' + esc(pic) + '" alt="" loading="lazy" onerror="this.remove()">' : "") +
+        '<span class="live">LIVE</span><span class="vw">👁 ' + num(r.viewers) + '</span><span class="vip">👑 ' + esc((r.vip && r.vip.label) || "VIP") + '</span>' +
+        '<div class="meta"><span class="av">' + (h ? '<img src="/api/avatar/' + h + '" alt="" onerror="this.remove()">' : nm.charAt(0)) + '</span><div style="min-width:0"><b>' + nm + ' <u>✔</u></b><small>' + esc(r.title || "Live now") + '</small></div></div></a>';
+    }).join("");
+  }
+  function refresh() { return loadVipLives().then(function (l) { rooms = l; paint(); alerts(l); }); }
+
+  /* ---- tabs and search (real: it filters, and always tells the person what it found) ---- */
+  $("tabs").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; tab = b.dataset.t; [].forEach.call($("tabs").children, function (x) { x.classList.toggle("on", x === b); }); refresh(); };
+  $("sb").onclick = function () { var s = $("sf"); s.classList.toggle("on"); if (s.classList.contains("on")) $("q").focus(); };
+  $("q").oninput = function () { q = this.value; paint(); };
+  $("sf").onsubmit = function (e) { e.preventDefault(); q = $("q").value; paint(); };
+
+  /* ---- Go Live: a VIP starts the VIP live; anyone else sees the "upgrade to VIP" page ---- */
+  $("go").onclick = function () {
+    function go(d) { location.href = (d && d.success && d.enabled && d.tier && d.tier !== "none") ? "Go-Live.html?vip=1" : "vip-upgrade.html"; }
+    if (!(window.VicoAuth && VicoAuth.isSignedIn())) { location.href = "join-now.html?next=vip-watch.html"; return; }
+    if (vipMe) go(vipMe); else jget("/api/vip/me").then(function (d) { vipMe = d; go(d); });
+  };
+
+  /* ---- VIP entrance alerts: when a VIP goes live a sharp banner drops in with sparkle, a chime and a buzz ---- */
+  var inbox = []; try { inbox = JSON.parse(localStorage.getItem("vipInbox") || "[]"); } catch (e) { }
+  var seen = 0; try { seen = Number(localStorage.getItem("vipInboxSeen") || 0); } catch (e) { }
+  function saveInbox() { try { localStorage.setItem("vipInbox", JSON.stringify(inbox.slice(0, 30))); } catch (e) { } }
+  function drawBell() {
+    var unread = inbox.filter(function (n) { return n.t > seen; }).length, c = $("bc"); c.textContent = unread > 99 ? "99+" : unread; c.style.display = unread ? "block" : "none";
+    $("bl").innerHTML = inbox.length ? inbox.slice(0, 20).map(function (n) { return '<a href="vip-live-feed.html?room=' + encodeURIComponent(n.room) + '">👑 ' + esc(n.name) + ' (' + esc(n.label) + ') went live</a>'; }).join("") : '<div class="n0">No VIP alerts yet. You will see a VIP here the moment they go live.</div>';
+    var on = alertsOn() && "Notification" in window && Notification.permission === "granted"; $("tg").textContent = on ? "Phone alerts are on ✓ (tap to turn off)" : "Turn on phone alerts";
+  }
+  function alertsOn() { try { return localStorage.getItem("vipAlerts") === "1"; } catch (e) { return false; } }
+  function chime() {
+    try {
+      var A = window.AudioContext || window.webkitAudioContext; if (!A) return; var c = new A(), t = c.currentTime;
+      [659, 880, 1175].forEach(function (f, i) { var o = c.createOscillator(), g = c.createGain(); o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + i * .13); g.gain.exponentialRampToValueAtTime(.22, t + i * .13 + .03); g.gain.exponentialRampToValueAtTime(.0001, t + i * .13 + .35); o.connect(g); g.connect(c.destination); o.start(t + i * .13); o.stop(t + i * .13 + .4); });
+    } catch (e) { }
+  }
+  function sparkle() { var s = $("spark"), em = ["✨", "👑", "⭐", "💛"]; for (var i = 0; i < 16; i++) { var d = document.createElement("span"); d.className = "sp1"; d.textContent = em[i % 4]; d.style.left = Math.random() * 96 + "%"; d.style.animationDelay = (Math.random() * .8) + "s"; d.style.fontSize = (14 + Math.random() * 16) + "px"; s.appendChild(d); (function (x) { setTimeout(function () { x.remove(); }, 3600); })(d); } }
+  var hideT; function banner(r) {
+    $("aT").textContent = "👑 " + (r.displayName || r.handle || "A VIP") + " just went live!";
+    $("aS").textContent = (r.vip && r.vip.label || "VIP") + " VIP · tap Watch to join the exclusive room";
+    $("aW").href = "vip-live-feed.html?room=" + encodeURIComponent(r.roomId);
+    $("alert").classList.add("on"); sparkle(); chime(); try { if (navigator.vibrate) navigator.vibrate([120, 60, 120, 60, 240]); } catch (e) { }
+    clearTimeout(hideT); hideT = setTimeout(function () { $("alert").classList.remove("on"); }, 7000);
+  }
+  $("aX").onclick = function () { $("alert").classList.remove("on"); };
+  function alerts(list) {
+    list.forEach(function (r) {
+      if (!known[r.roomId]) {
+        known[r.roomId] = 1;
+        if (!first) {
+          inbox.unshift({ room: r.roomId, name: r.displayName || r.handle || "A VIP", label: (r.vip && r.vip.label) || "VIP", t: Date.now() }); saveInbox(); banner(r);
+          if (alertsOn() && "Notification" in window && Notification.permission === "granted") { try { new Notification("👑 " + (r.displayName || "A VIP") + " is live now", { body: "A VIP just went live on VicoPay Live. Tap to watch.", tag: "vip-" + r.roomId }); } catch (e) { } }
+        }
+      }
+    });
+    first = false; drawBell();
+  }
+  $("bell").onclick = function () { var p = $("bp"); p.classList.toggle("on"); if (p.classList.contains("on")) { seen = Date.now(); try { localStorage.setItem("vipInboxSeen", String(seen)); } catch (e) { } setTimeout(drawBell, 600); } };
+  document.addEventListener("click", function (e) { if (!e.target.closest("#bp") && !e.target.closest("#bell")) $("bp").classList.remove("on"); });
+  $("tg").onclick = function () {
+    if (!("Notification" in window)) { alert("This browser cannot show phone alerts."); return; }
+    if (alertsOn() && Notification.permission === "granted") { try { localStorage.setItem("vipAlerts", "0"); } catch (e) { } drawBell(); return; }
+    Notification.requestPermission().then(function (p) { if (p === "granted") { try { localStorage.setItem("vipAlerts", "1"); } catch (e) { } } drawBell(); });
+  };
+
+  /* ---- my picture, VIP status, first load, refresh ---- */
+  if (window.VicoAuth && VicoAuth.isSignedIn()) {
+    jget("/api/me").then(function (m) { if (m && m.success !== false) { var me = $("me"); if (m.avatar) me.innerHTML = '<img alt="" src="' + esc(m.avatar) + '">'; else me.textContent = String(m.displayName || m.handle || "V").charAt(0).toUpperCase(); } });
+    jget("/api/vip/me").then(function (d) { vipMe = d; });
+  }
+  drawBell(); refresh(); setInterval(function () { if (!document.hidden) refresh(); }, 15000);
+})();
+</script></body></html>

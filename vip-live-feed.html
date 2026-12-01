@@ -133,6 +133,20 @@ html,body{height:100%;margin:0;background:#020a1f;color:#fff;font-family:var(--f
 .empty{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px;z-index:10;background:#020a1f}
 .empty.on{display:grid}.empty h2{margin:0 0 8px}.empty p{color:#a9c9ea;margin:0 0 20px}
 
+/* Vico in-live video call: portrait-first PiP, with controls below the stream */
+.call-pip{position:absolute;z-index:12;right:64px;top:calc(112px + env(safe-area-inset-top));width:clamp(88px,27%,132px);aspect-ratio:3/4;border:2px solid #6ee7ff;border-radius:16px;overflow:hidden;background:#07194a;box-shadow:0 8px 28px #0009,0 0 18px #168bff88;display:none}
+.call-pip.on{display:block}.call-pip video{width:100%;height:100%;object-fit:cover;display:block}.call-pip .pip-name{position:absolute;left:4px;right:4px;bottom:4px;padding:4px 6px;border-radius:9px;background:#03133ddd;font-size:10px;font-weight:900;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.call-layer{position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:22px;background:#020a1fc9;backdrop-filter:blur(8px)}
+.call-layer.on{display:flex}.call-card{width:min(100%,330px);border:1px solid #4b9cff;border-radius:22px;padding:20px;background:linear-gradient(145deg,#0b2d72,#11134d);box-shadow:0 18px 50px #0009;text-align:center}
+.call-card h3{margin:0 0 7px;font-size:19px}.call-card p{margin:0 0 16px;color:#c4dcff;font-size:13px;line-height:1.45}
+.call-card .call-actions{display:flex;gap:10px}.call-card button{flex:1;border:0;border-radius:15px;padding:12px 10px;font-weight:900;color:#fff;background:#087fe8}.call-card button.secondary{background:#28416f}.call-card button.danger{background:#e3264f}
+.call-controls{position:absolute;z-index:14;left:50%;bottom:calc(66px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;gap:10px;align-items:center}
+.call-controls.on{display:flex}.call-controls button{width:46px;height:46px;border:1px solid #ffffff55;border-radius:50%;background:#061a4ddd;color:#fff;font-size:19px;box-shadow:0 5px 18px #0007}.call-controls button.end{background:#e3264f;border:0}
+.call-controls button.off{background:#65738d}
+.rb.call .ic{background:linear-gradient(135deg,#17b8ed,#0867e8);border-color:#9ceaff}
+@media(max-width:390px){.call-pip{right:58px;width:25%}.call-controls{gap:7px}.call-controls button{width:42px;height:42px}}
+
+
 /* ===== Moving chat + promotion panel: lower-left only, scrolls, fades out before the middle of the screen ===== */
 .lstack{position:absolute;left:12px;bottom:calc(66px + env(safe-area-inset-bottom));width:calc(100% - 78px);max-height:66%;display:flex;flex-direction:column;gap:7px;z-index:6;pointer-events:none}
 .slide.hasp .lstack{bottom:calc(128px + env(safe-area-inset-bottom))}
@@ -145,7 +159,7 @@ html,body{height:100%;margin:0;background:#020a1f;color:#fff;font-family:var(--f
 .lstack .vlp-slot{pointer-events:none}.lstack .vlp-slot .vlp{pointer-events:none}.lstack .vlp-slot .vlp-story,.lstack .vlp-slot .vlp-more{pointer-events:auto}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.22.3/dist/livekit-client.umd.min.js"></script>
-<script src="auth.js"></script>
+<script src="vico-currency.js"></script><script src="auth.js"></script>
 <script src="vico-ui.js"></script>
 <script src="vico-live-panel.js"></script>
 <script src="vico-watch-discovery.js" defer></script>
@@ -209,20 +223,27 @@ function slideHTML(r){
     '<div class="videos"><div class="vid main"><video playsinline autoplay></video><span class="oppTag mainTag" style="display:none"></span></div><div class="vid opp" data-act="giftOpp"><video playsinline autoplay></video><span class="oppTag">🎁 Tap to support</span></div></div>' +
     '<div class="shade"></div>' +
     '<div class="top"><div class="host"><a href="' + prof + '">' + U.avatar(r.displayName, false, null, 38, r.avatar) + '</a><div><a class="nm" href="' + prof + '">' + U.esc(r.displayName) + '</a><button class="fl" data-act="people"><span class="fc">' + U.num(r.followers) + '</span> followers</button></div></div>' +
-    '<button class="follow" data-act="follow">+ Follow</button><span class="grow"></span><button class="xbtn" data-act="more" aria-label="More">⋯</button><button class="xbtn" data-act="close" aria-label="Back to live room">✕</button><span class="pill">👁 <b class="vc">' + U.num(r.viewers) + '</b></span></div>' +
-    '<div class="meta"><span class="badge">LIVE</span><span class="mt">' + U.esc(r.title) + '</span></div>' +
+    '<button class="follow" data-act="follow">+ Follow</button><span class="grow"></span><button class="xbtn" data-act="more" aria-label="More">⋯</button><span class="pill">👁 <b class="vc">' + U.num(r.viewers) + '</b></span><button class="xbtn" data-act="close" aria-label="Back to live room">✕</button></div>' +
+    '<div class="meta"><span class="badge">LIVE</span><span class="mt">' + U.esc(r.title) + '</span><span class="views"><b class="vw">' + U.num(r.views || 0) + '</b> <i class="vl" style="font-style:normal">' + (Number(r.views) === 1 ? "view" : "views") + '</i></span></div>' +
     '<div class="starm"><div class="row"><span>⭐ <b class="sn">0</b><span class="sa"></span></span><i class="sg">/ 3,000</i></div><em><u></u></em></div>' +
     '<div class="own">This is your live. <a href="Go-Live.html">Open your studio</a></div>' +
     '<div class="pk"><div class="t">⚔️ PK Battle · <span class="clock">0:00</span></div><div class="bar"><i style="width:50%"></i></div><div class="sc"><span class="pa"></span><span class="pb"></span></div></div>' +
     '<div class="rail">' +
       '<button class="rb" data-act="love"><span class="ic">❤️</span><span class="lc">0</span></button>' +
+      '<button class="rb" data-act="chat"><span class="ic">💬</span>Chat</button>' +
+      '<button class="rb gift" data-act="gift"><span class="ic">🎁</span>Gift</button>' +
       '<button class="rb" data-act="pk"><span class="ic">⚔️</span>PK</button>' +
       '<button class="rb" data-act="fans"><span class="ic">💜</span>Fans</button>' +
+      '<button class="rb" data-act="people"><span class="ic">👥</span>Followers</button>' +
+      '<button class="rb call" data-act="call"><span class="ic">📹</span>Video Call</button>' +
       '<button class="rb" data-act="share"><span class="ic">↗️</span>Share</button>' +
       '<a class="rb" href="Go-Live.html"><span class="ic">🎥</span>Go Live</a>' +
     '</div>' +
     '<div class="lstack"><div class="chat"><div class="msgs" aria-live="polite"></div></div><div class="vlp-slot"></div></div>' +
     '<div class="bar2"><input maxlength="200" placeholder="Say something…" aria-label="Chat message"><button data-act="send" aria-label="Send">➤</button><button data-act="gift" aria-label="Gift">🎁</button></div>' +
+    '<div class="call-pip"><video playsinline autoplay muted></video><span class="pip-name">Video caller</span></div>' +
+    '<div class="call-controls"><button data-call="mic" aria-label="Mute microphone">🎙️</button><button data-call="camera" aria-label="Turn camera off">📷</button><button class="end" data-call="end" aria-label="End call">☎</button></div>' +
+    '<div class="call-layer"><div class="call-card"><h3>📹 Vico Video Call</h3><p class="call-copy">Request a face-to-face call with this streamer while the livestream continues.</p><div class="call-actions"><button class="secondary" data-call="cancel">Cancel</button><button data-call="request">Request call</button></div></div></div>' +
     '<div class="fx"></div><div class="status"></div><button class="v-btn snd" data-act="sound">🔊 Tap for sound</button>' +
     '<div class="ov"><div><h3>This live has ended</h3><p>Thanks for watching. Swipe up for the next live.</p><button class="v-btn" data-act="nextlive">Next live ↓</button> <a class="v-btn ghost" href="live-room.html">Back</a></div></div>' +
   '</div>';
@@ -231,7 +252,7 @@ function addSlide(r){
   if (S.has(r.roomId)) return S.get(r.roomId);
   const el = document.createElement("section"); el.className = "slide"; el.dataset.room = r.roomId; el.innerHTML = slideHTML(r);
   feed.appendChild(el);
-  const st = { room: r, el, lk: null, lkOpp: null, oppId: null, lastEv: 0, battle: null, info: null, ended: false, audio: [], loves: 0 };
+  const st = { room: r, el, lk: null, lkOpp: null, oppId: null, lastEv: 0, battle: null, info: null, ended: false, audio: [], loves: 0, callActive: false, callPending: false, callMic: true, callCamera: true, callId: null };
   S.set(r.roomId, st); paintFollow(st); io.observe(el);
   st.panel = VicoLivePanel.create({ role: "viewer" }); $(".vlp-slot", el).appendChild(st.panel.el);
   st.panel.set({ promoted: r.promoted, story: r.story || "", startedAt: r.createdAt });
@@ -252,6 +273,12 @@ async function viewerToken(roomId){
 }
 function attachTrack(st, track, which){
   const L = LK();
+  if (which === "caller" && track.kind === L.Track.Kind.Video) {
+    const box = $(".call-pip", st.el), v = $("video", box);
+    box.classList.add("on"); track.attach(v);
+    $(".pip-name", box).textContent = "Video caller";
+    return;
+  }
   if (track.kind === L.Track.Kind.Video) {
     const box = $(which === "main" ? ".vid.main" : ".vid.opp", st.el), v = $("video", box);
     track.attach(v);
@@ -263,16 +290,34 @@ function attachTrack(st, track, which){
 }
 function wireRoom(st, room, which){
   const L = LK();
-  room.on(L.RoomEvent.TrackSubscribed, t => attachTrack(st, t, which));
+  room.on(L.RoomEvent.TrackSubscribed, (t, pub, participant) => {
+    const isCaller = participant && participant.identity !== st.room.handle;
+    if (isCaller && t.kind === L.Track.Kind.Video) {
+      st.callActive = true;
+      attachTrack(st, t, "caller");
+    } else attachTrack(st, t, which);
+  });
   room.on(L.RoomEvent.TrackUnsubscribed, t => t.detach());
   if (which !== "main") return;
   room.on(L.RoomEvent.DataReceived, (payload, p) => {
     try {
       const m = JSON.parse(new TextDecoder().decode(payload));
-      if (m.type !== "chat" || !m.text) return;
-      // only the real host connection may show the HOST badge; names come from the server-signed token, not the message
-      addMsg(st, { name: (p && p.name) || m.name, text: String(m.text).slice(0, 200), isHost: !!p && p.identity === st.room.handle });
+      if (m.type === "chat" && m.text) {
+        addMsg(st, { name: (p && p.name) || m.name, text: String(m.text).slice(0, 200), isHost: !!p && p.identity === st.room.handle });
+        return;
+      }
+      if (m.type === "call_accept" && m.to === myCallIdentity(st)) startAcceptedCall(st);
+      if (m.type === "call_decline" && m.to === myCallIdentity(st)) {
+        st.callPending = false; hideCallLayer(st); U.toast("The streamer is unavailable for a call right now.");
+      }
+      if (m.type === "call_end" && m.to === myCallIdentity(st)) endCallerCall(st, false);
     } catch (e) {}
+  });
+  room.on(L.RoomEvent.ParticipantDisconnected, p => {
+    if (p && p.identity !== st.room.handle) {
+      $(".call-pip", st.el).classList.remove("on");
+      st.callActive = false;
+    }
   });
   room.on(L.RoomEvent.AudioPlaybackStatusChanged, () => $(".snd", st.el).classList.toggle("on", !room.canPlaybackAudio));
   room.on(L.RoomEvent.Reconnecting, () => setStatus(st, "Reconnecting…"));
@@ -281,7 +326,9 @@ function wireRoom(st, room, which){
 }
 function attachExisting(st, room, which){
   const L = LK();
-  room.remoteParticipants.forEach(p => p.trackPublications.forEach(pub => { if (pub.isSubscribed && pub.track) attachTrack(st, pub.track, which); }));
+  room.remoteParticipants.forEach(p => p.trackPublications.forEach(pub => {
+    if (pub.isSubscribed && pub.track) attachTrack(st, pub.track, p.identity !== st.room.handle && pub.kind === "video" ? "caller" : which);
+  }));
   if (which === "main") $(".snd", st.el).classList.toggle("on", !room.canPlaybackAudio);
 }
 async function connect(st, my){
@@ -289,6 +336,7 @@ async function connect(st, my){
   try {
     if (!LK()) throw new Error("The video library did not load. Check your internet and refresh.");
     const d = await viewerToken(st.room.roomId); if (my !== gen) return;
+    st.viewerIdentity = d.identity || "";
     const room = new (LK().Room)({ adaptiveStream: true, dynacast: true });
     st.lk = room; wireRoom(st, room, "main");
     await room.connect(d.url, d.token);
@@ -315,7 +363,9 @@ async function syncOpp(st, b){
 function deactivate(st){
   st.leaving = true;
   try { if (st.lk) st.lk.disconnect(); if (st.lkOpp) st.lkOpp.disconnect(); } catch (e) {}
-  st.lk = st.lkOpp = null; st.oppId = null; st.battle = null;
+  st.lk = st.lkOpp = null; st.oppId = null; st.battle = null; st.callActive = false; st.callPending = false;
+  if ($(".call-controls", st.el)) $(".call-controls", st.el).classList.remove("on");
+  if ($(".call-pip", st.el)) $(".call-pip", st.el).classList.remove("on");
   st.audio.forEach(a => { try { a.srcObject = null; a.remove(); } catch (e) {} }); st.audio = [];
   $$("video", st.el).forEach(v => { v.srcObject = null; });
   $(".poster", st.el).style.opacity = ".85"; st.el.classList.remove("inpk"); setStatus(st, ""); $(".snd", st.el).classList.remove("on");
@@ -323,6 +373,83 @@ function deactivate(st){
 }
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
+function myCallIdentity(st){
+  return st && st.viewerIdentity ? String(st.viewerIdentity) : "";
+}
+function hideCallLayer(st){ $(".call-layer", st.el).classList.remove("on"); }
+function showCallLayer(st, title, copy, actions){
+  const layer = $(".call-layer", st.el);
+  $("h3", layer).textContent = title; $(".call-copy", layer).textContent = copy;
+  $(".call-actions", layer).innerHTML = actions;
+  layer.classList.add("on");
+}
+async function requestVideoCall(st){
+  if (needLogin()) return;
+  if (st.info && st.info.isOwner) { U.toast("You are the streamer in this live."); return; }
+  if (!st.lk || st.lk.state !== LK().ConnectionState.Connected) { U.toast("Please wait for the livestream to connect."); return; }
+  if (st.callPending || st.callActive) { U.toast("A call request is already active."); return; }
+  const access = await U.api("/api/calls/access/" + enc(st.room.handle));
+  access.feeLabel = (window.VicoCurrency && VicoCurrency.get() === "USD") ? "$" + Number(access.feeUsd).toFixed(2) : "₦" + Number(access.feeNgn || Math.round(access.feeUsd * 1500)).toLocaleString();
+  if (!access._ok) { U.toast(access.message || "Could not check call access."); return; }
+  if (!access.isLive) { U.toast("This streamer is not available for calls right now."); return; }
+  if (access.requiresPayment) {
+    showCallLayer(st, "VIP video call access", "Your star balance is " + U.num(access.stars) + ". The fee for your star level is " + access.feeLabel + " to request this VIP call.", '<button class="secondary" data-call="cancel">Not now</button><button data-call="pay">Pay ' + access.feeLabel + '</button>');
+    return;
+  }
+  showCallLayer(st, "📹 Request a video call", "Your camera and microphone will only be shared after the streamer accepts.", '<button class="secondary" data-call="cancel">Cancel</button><button data-call="request">Send request</button>');
+}
+async function sendCallRequest(st){
+  if (!st.lk) return;
+  const d = await U.api("/api/calls/request", {method:"POST", body:{roomId:st.room.roomId, source:st.room.product?"product-live":"live"}});
+  if (!d._ok) { U.toast(d.message || "Could not send the call request."); return; }
+  st.callId=d.callId; st.callPending = true;
+  const payload = { type:"call_request", callId:d.callId, displayName:(me && me.displayName) || "Vico user" };
+  await st.lk.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(payload)), { reliable:true });
+  showCallLayer(st, "Request sent", "Waiting for the streamer to accept your video call…", '<button class="secondary" data-call="cancel">Cancel request</button>');
+}
+async function startAcceptedCall(st){
+  if (!st.callPending || !cur || cur !== st) return;
+  try {
+    st.callPending = false; hideCallLayer(st);
+    setStatus(st, "Connecting your camera…");
+    const d = await U.api("/api/livekit/token", { method:"POST", body:{ roomName:st.room.roomId, identity:"call", role:"caller" } });
+    if (!d._ok) throw new Error(d.message || "Could not start the call.");
+    if (st.lk) await st.lk.disconnect();
+    const room = new (LK().Room)({ adaptiveStream:true, dynacast:true });
+    st.lk = room; wireRoom(st, room, "main");
+    await room.connect(d.url, d.token);
+    await room.localParticipant.enableCameraAndMicrophone();
+    const cam = room.localParticipant.getTrackPublication(LK().Track.Source.Camera);
+    if (cam && cam.videoTrack) {
+      const box = $(".call-pip", st.el); box.classList.add("on");
+      cam.videoTrack.attach($("video", box)); $(".pip-name", box).textContent = "You";
+    }
+    st.callActive = true; st.callMic = true; st.callCamera = true;
+    $(".call-controls", st.el).classList.add("on");
+    setStatus(st, "");
+    U.toast("You are connected to the streamer.");
+  } catch (e) {
+    console.error("Vico call:", e); U.toast(e.message || "Could not connect the call.");
+    hideCallLayer(st); st.callPending = false;
+  }
+}
+async function endCallerCall(st, notify){
+  if (st.callId) U.api("/api/calls/end", {method:"POST",body:{callId:st.callId}}).catch(()=>{});
+  if (notify && st.lk) {
+    try { await st.lk.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({type:"call_end"})), {reliable:true}); } catch(e){}
+  }
+  try { if (st.lk) await st.lk.disconnect(); } catch(e){}
+  st.lk = null; st.callActive = false; st.callPending = false;
+  $(".call-controls", st.el).classList.remove("on");
+  const pip = $(".call-pip", st.el); pip.classList.remove("on"); $("video",pip).srcObject = null;
+  if (cur === st && !st.ended) {
+    try {
+      const d = await viewerToken(st.room.roomId);
+      const room = new (LK().Room)({adaptiveStream:true,dynacast:true});
+      st.lk = room; wireRoom(st,room,"main"); await room.connect(d.url,d.token); attachExisting(st,room,"main");
+    } catch(e){ setStatus(st,"Call ended. Reconnect to the live to continue watching."); }
+  }
+}
 async function activate(id){
   const st = S.get(id); if (!st || cur === st) return;
   const my = ++gen;
@@ -354,7 +481,7 @@ async function poll(){
   const d = await U.api("/api/live/events/" + enc(st.room.roomId) + "?since=" + st.lastEv + "&k=" + guestKey);
   if (cur !== st) return;
   if (d.ended) { markEnded(st); return; }
-  $(".vc", st.el).textContent = U.num(d.viewers); /* the second "views" line under the LIVE badge is removed; the views count stays at the top right */ $(".lc", st.el).textContent = U.num(d.loves);
+  $(".vc", st.el).textContent = U.num(d.viewers); $(".vw", st.el).textContent = U.num(d.views); $(".vl", st.el).textContent = Number(d.views) === 1 ? "view" : "views"; $(".lc", st.el).textContent = U.num(d.loves);
   if (d.stars !== undefined) paintStars($(".starm", st.el), d.stars);
   if (d.promoted !== undefined && st.panel) st.panel.set({ promoted: d.promoted });
   (d.events || []).forEach(ev => {
@@ -542,12 +669,36 @@ feed.addEventListener("click", e => {
     case "pk": openPK(st); break;
     case "fans": openFans(st); break;
     case "people": openPeople(st, "followers"); break;
+    case "call": requestVideoCall(st); break;
     case "share": shareLive(st); break;
     case "more": openMore(st); break;
     case "send": sendChat(st); break;
     case "nextlive": go(1); break;
     case "sound": if (st.lk) st.lk.startAudio().then(() => $(".snd", st.el).classList.remove("on")); break;
     case "close": location.href = "live-room.html"; break;
+  }
+});
+feed.addEventListener("click", async e => {
+  const b = e.target.closest("[data-call]"), slide = e.target.closest(".slide");
+  if (!b || !slide) return;
+  const st = S.get(slide.dataset.room); if (!st || st !== cur) return;
+  const action = b.dataset.call;
+  if (action === "cancel") { if(st.callId) U.api("/api/calls/cancel",{method:"POST",body:{callId:st.callId}}); st.callPending = false; hideCallLayer(st); return; }
+  if (action === "request") { await sendCallRequest(st); return; }
+  if (action === "pay") {
+    const d = await U.api("/api/calls/payment/initialize", {method:"POST",body:{targetHandle:st.room.handle,roomId:st.room.roomId,currency:(window.VicoCurrency?VicoCurrency.get():"NGN"),source:st.room.product?"product-live":"live"}});
+    if (d._ok && d.authorizationUrl) location.href=d.authorizationUrl; else U.toast(d.message || "Could not start payment.");
+    return;
+  }
+  if (action === "end") { await endCallerCall(st, true); return; }
+  if (!st.lk || !st.callActive) return;
+  if (action === "mic") {
+    st.callMic = !st.callMic; await st.lk.localParticipant.setMicrophoneEnabled(st.callMic);
+    b.classList.toggle("off", !st.callMic); b.textContent = st.callMic ? "🎙️" : "🔇";
+  }
+  if (action === "camera") {
+    st.callCamera = !st.callCamera; await st.lk.localParticipant.setCameraEnabled(st.callCamera);
+    b.classList.toggle("off", !st.callCamera); b.textContent = st.callCamera ? "📷" : "🚫";
   }
 });
 feed.addEventListener("dblclick", e => { const s = e.target.closest(".videos,.fx,.shade"); if (s && cur) love(cur); });

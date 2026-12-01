@@ -8,14 +8,14 @@
 <button class="btn" id="pay">Continue to secure Paystack payment</button><div class="status" id="status" role="status"></div>
 <div class="note"><b>Secure payment:</b> The price is set by Vico's server, not by this page. Your payment is confirmed directly with Paystack before the next step opens. Reach and results are not guaranteed.</div></section>
 <div class="footer">© 2026 Vico Pay Live · Secure advertising application</div></main><script>
-const p=new URLSearchParams(location.search),level=p.get('level')||'',category=p.get('category')||'';let quote=null;
+const p=new URLSearchParams(location.search),level=p.get('level')||'',category=p.get('category')||'',custom=p.get('custom')==='1'?'1':'';let quote=null;
 const status=document.getElementById('status'),btn=document.getElementById('pay');
 document.getElementById('package').textContent=level||'Choose an advert';document.getElementById('category').textContent=category?('Job: '+category):'No job selected yet.';
 document.getElementById('email').value=localStorage.getItem('vicoPayEmail')||'';
 document.getElementById('back').href=({'Personal Ads':'personal-ads.html','Small Business Ads':'small-business-ads.html','Big Business Ads':'big-business-ads.html','Company Ads':'company-ads.html','National Ads':'national-ads.html'})[level]||'ad-sense-home.html';
 const ind=Number(p.get('price'));if(ind>0)document.getElementById('amount').textContent='$'+ind+' (indicative)';
 (async()=>{try{if(!level||!category)throw Error('Choose a level and a job first.');
- let r=await fetch('/api/ads/quote?'+new URLSearchParams({level,category}),{credentials:'same-origin'});let d=await r.json();
+ let r=await fetch('/api/ads/quote?'+new URLSearchParams(custom?{level,category,custom}:{level,category}),{credentials:'same-origin'});let d=await r.json();
  if(!r.ok||!d.success)throw Error(d.message||'Could not load the official package price.');
  quote=d;document.getElementById('package').textContent=d.package;
  document.getElementById('amount').textContent=new Intl.NumberFormat('en-NG',{style:'currency',currency:d.currency,maximumFractionDigits:0}).format(Number(d.amount)/100)+'  ($'+d.usd+')';
@@ -23,6 +23,6 @@ const ind=Number(p.get('price'));if(ind>0)document.getElementById('amount').text
  document.getElementById('currency').value=d.currency;
 }catch(e){status.textContent=e.message;btn.disabled=true;}})();
 btn.onclick=async()=>{if(!quote)return;btn.disabled=true;status.textContent='Creating secure payment…';
- try{let r=await fetch('/api/ads/paystack/initialize',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({level,category})});let d=await r.json();
+ try{let r=await fetch('/api/ads/paystack/initialize',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({level,category,custom:!!custom})});let d=await r.json();
  if(!r.ok||!d.authorization_url)throw Error(d.message||'Payment could not be initialized.');location.href=d.authorization_url;}catch(e){status.textContent=e.message;btn.disabled=false;}};
 </script></body></html>

@@ -4,6 +4,7 @@ const crypto = require('crypto');
 module.exports = function makeVicoCalls({ app, db, requireAuth, store, vip, liveRooms, axios }) {
   const now = () => Date.now();
   const STAR_GATE = 9000;
+  const ngnPerUsd = () => Number(process.env.NGN_PER_USD) || 1500;   // same rate the Ad Center uses
   const feeForStars = (earned) => earned >= 9000 ? 1 : earned >= 6000 ? 2 : earned >= 3000 ? 3 : 4;
   const ready = (async () => {
     const sql = [
@@ -24,7 +25,7 @@ module.exports = function makeVicoCalls({ app, db, requireAuth, store, vip, live
     const gate = !callerVip && hostVip;
     const feeUsd = feeForStars(earned);
     const paid = await db.get("SELECT id FROM vico_call_requests WHERE caller=? AND host=? AND status='paid_access' ORDER BY created_at DESC LIMIT 1", [caller,host]);
-    return { callerVip, hostVip, stars:earned, threshold:STAR_GATE, requiresPayment:gate && !paid, paidAccess:!!paid, free:!gate || !!paid, feeUsd, feeTier: earned >= 9000 ? '9,000+ stars' : earned >= 6000 ? '6,000–8,999 stars' : earned >= 3000 ? '3,000–5,999 stars' : '0–2,999 stars' };
+    return { callerVip, hostVip, stars:earned, threshold:STAR_GATE, ngnPerUsd:ngnPerUsd(), feeNgn:Math.round(feeUsd*ngnPerUsd()), requiresPayment:gate && !paid, paidAccess:!!paid, free:!gate || !!paid, feeUsd, feeTier: earned >= 9000 ? '9,000+ stars' : earned >= 6000 ? '6,000–8,999 stars' : earned >= 3000 ? '3,000–5,999 stars' : '0–2,999 stars' };
   }
   app.get('/api/calls/access/:handle', requireAuth, async (req,res) => {
     await ready;
@@ -43,22 +44,26 @@ module.exports = function makeVicoCalls({ app, db, requireAuth, store, vip, live
     const a = await access(req.userEmail,target.email);
     if (!a.requiresPayment) return bad(res,400,'Payment is not required for this call.');
     const feeUsd = a.feeUsd;
+    // The person pays in the currency chosen on the Home page. Naira is the default: a Nigerian Paystack account cannot charge dollars unless Paystack has switched USD on for it.
+    const cur = String(req.body && req.body.currency || 'NGN').toUpperCase() === 'USD' ? 'USD' : 'NGN';
+    const chargeMajor = cur === 'USD' ? feeUsd : Math.round(feeUsd * ngnPerUsd());
+    const chargeMinor = Math.round(chargeMajor * 100);
     if (!process.env.PAYSTACK_SECRET_KEY) return bad(res,503,'Call payments are not configured yet.');
     const callId = crypto.randomUUID();
     await db.run("INSERT INTO vico_call_requests(id,caller,host,room_id,source,status,created_at,updated_at) VALUES(?,?,?,?,?,'payment_pending',?,?)",[callId,req.userEmail,target.email,room.roomId,String(req.body.source||'live').slice(0,30),now(),now()]);
     try {
       const origin = String(process.env.APP_URL || req.headers.origin || '').replace(/\/$/,'');
-      const callback = new URL(origin+'/vip-call-payment.html'); callback.searchParams.set('room',room.roomId); callback.searchParams.set('target',store.publicHandle(target.email)); callback.searchParams.set('amount',String(feeUsd));
+      const callback = new URL(origin+'/vip-call-payment.html'); callback.searchParams.set('room',room.roomId); callback.searchParams.set('target',store.publicHandle(target.email)); callback.searchParams.set('amount',String(chargeMajor)); callback.searchParams.set('currency',cur);
       const response = await axios.post('https://api.paystack.co/transaction/initialize', {
-        email:req.userEmail, amount:feeUsd*100, currency:'USD', callback_url:callback.toString(),
-        metadata:{vico_call_id:callId,call_type:'vip_video_call',target:store.publicHandle(target.email)}
+        email:req.userEmail, amount:chargeMinor, currency:cur, callback_url:callback.toString(),
+        metadata:{vico_call_id:callId,call_type:'vip_video_call',target:store.publicHandle(target.email),fee_usd:feeUsd}
       }, {headers:{Authorization:'Bearer '+process.env.PAYSTACK_SECRET_KEY,'Content-Type':'application/json'}});
       const p=response.data && response.data.data;
       if (!response.data.status || !p || !p.reference) throw new Error((response.data&&response.data.message)||'Payment provider did not return a checkout link.');
       await db.run("UPDATE vico_call_requests SET payment_reference=?,updated_at=? WHERE id=?",[p.reference,now(),callId]);
-      await db.run("INSERT INTO vico_call_payments(reference,call_id,caller,host,amount_minor,currency,status,created_at) VALUES(?,?,?,?,?,'USD','pending',?)",[p.reference,callId,req.userEmail,target.email,feeUsd*100,now()]);
-      res.json({success:true,authorizationUrl:p.authorization_url,reference:p.reference,amount:feeUsd,currency:'USD'});
-    } catch(e) { console.error('VIP CALL PAYMENT INIT:',e.message); await db.run("UPDATE vico_call_requests SET status='payment_failed',updated_at=? WHERE id=?",[now(),callId]); bad(res,502,'Could not start your $'+feeUsd+' VIP call payment. Please try again.'); }
+      await db.run("INSERT INTO vico_call_payments(reference,call_id,caller,host,amount_minor,currency,status,created_at) VALUES(?,?,?,?,?,?,'pending',?)",[p.reference,callId,req.userEmail,target.email,chargeMinor,cur,now()]);
+      res.json({success:true,authorizationUrl:p.authorization_url,reference:p.reference,amount:chargeMajor,currency:cur});
+    } catch(e) { console.error('VIP CALL PAYMENT INIT:',e.response?JSON.stringify(e.response.data).slice(0,300):e.message); await db.run("UPDATE vico_call_requests SET status='payment_failed',updated_at=? WHERE id=?",[now(),callId]); bad(res,502,cur==='USD'?'Could not start your dollar payment. Your Paystack account may not accept dollars yet: switch to Naira on the Home page and try again.':'Could not start your VIP call payment. Please try again.'); }
   });
   app.post('/api/calls/payment/verify', requireAuth, async (req,res) => {
     await ready;
@@ -70,7 +75,7 @@ module.exports = function makeVicoCalls({ app, db, requireAuth, store, vip, live
     try {
       const v=await axios.get('https://api.paystack.co/transaction/verify/'+encodeURIComponent(ref),{headers:{Authorization:'Bearer '+process.env.PAYSTACK_SECRET_KEY}});
       const d=v.data&&v.data.data;
-      if(!v.data.status||!d||d.status!=='success'||String(d.currency).toUpperCase()!=='USD'||Number(d.amount)!==Number(row.amount_minor)||String(d.metadata&&d.metadata.vico_call_id)!==String(row.call_id)) return bad(res,402,'Payment has not been verified. No call access has been granted.');
+      if(!v.data.status||!d||d.status!=='success'||String(d.currency).toUpperCase()!==String(row.currency).toUpperCase()||Number(d.amount)!==Number(row.amount_minor)||String(d.metadata&&d.metadata.vico_call_id)!==String(row.call_id)) return bad(res,402,'Payment has not been verified. No call access has been granted.');
       await db.tx(async tx=>{
         await tx.run("UPDATE vico_call_payments SET status='verified',verified_at=? WHERE reference=? AND status='pending'",[now(),ref]);
         await tx.run("UPDATE vico_call_requests SET status='paid_access',updated_at=? WHERE id=? AND caller=?",[now(),row.call_id,req.userEmail]);

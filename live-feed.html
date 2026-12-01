@@ -162,7 +162,7 @@ html,body{height:100%;margin:0;background:#020a1f;color:#fff;font-family:var(--f
 .lstack .vlp-slot{pointer-events:none}.lstack .vlp-slot .vlp{pointer-events:none}.lstack .vlp-slot .vlp-story,.lstack .vlp-slot .vlp-more{pointer-events:auto}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.22.3/dist/livekit-client.umd.min.js"></script>
-<script src="auth.js"></script>
+<script src="vico-currency.js"></script><script src="auth.js"></script>
 <script src="vico-ui.js"></script>
 <script src="vico-live-panel.js"></script>
 <script src="vico-watch-discovery.js" defer></script>
@@ -224,15 +224,18 @@ function slideHTML(r){
     '<div class="videos"><div class="vid main"><video playsinline autoplay></video><span class="oppTag mainTag" style="display:none"></span></div><div class="vid opp" data-act="giftOpp"><video playsinline autoplay></video><span class="oppTag">🎁 Tap to support</span></div></div>' +
     '<div class="shade"></div>' +
     '<div class="top"><div class="host"><a href="' + prof + '">' + U.avatar(r.displayName, false, null, 38, r.avatar) + '</a><div><a class="nm" href="' + prof + '">' + U.esc(r.displayName) + '</a><button class="fl" data-act="people"><span class="fc">' + U.num(r.followers) + '</span> followers</button></div></div>' +
-    '<button class="follow" data-act="follow">+ Follow</button><span class="grow"></span><button class="xbtn" data-act="more" aria-label="More">⋯</button><button class="xbtn" data-act="close" aria-label="Back to live room">✕</button><span class="pill">👁 <b class="vc">' + U.num(r.viewers) + '</b></span></div>' +
-    '<div class="meta"><span class="badge">LIVE</span><span class="mt">' + U.esc(r.title) + '</span></div>' +
+    '<button class="follow" data-act="follow">+ Follow</button><span class="grow"></span><button class="xbtn" data-act="more" aria-label="More">⋯</button><span class="pill">👁 <b class="vc">' + U.num(r.viewers) + '</b></span><button class="xbtn" data-act="close" aria-label="Back to live room">✕</button></div>' +
+    '<div class="meta"><span class="badge">LIVE</span><span class="mt">' + U.esc(r.title) + '</span><span class="views"><b class="vw">' + U.num(r.views || 0) + '</b> <i class="vl" style="font-style:normal">' + (Number(r.views) === 1 ? "view" : "views") + '</i></span></div>' +
     '<div class="starm"><div class="row"><span>⭐ <b class="sn">0</b><span class="sa"></span></span><i class="sg">/ 3,000</i></div><em><u></u></em></div>' +
     '<div class="own">This is your live. <a href="Go-Live.html">Open your studio</a></div>' +
     '<div class="pk"><div class="t">⚔️ PK Battle · <span class="clock">0:00</span></div><div class="bar"><i style="width:50%"></i></div><div class="sc"><span class="pa"></span><span class="pb"></span></div></div>' +
     '<div class="rail">' +
       '<button class="rb" data-act="love"><span class="ic">❤️</span><span class="lc">0</span></button>' +
+      '<button class="rb" data-act="chat"><span class="ic">💬</span>Chat</button>' +
+      '<button class="rb gift" data-act="gift"><span class="ic">🎁</span>Gift</button>' +
       '<button class="rb" data-act="pk"><span class="ic">⚔️</span>PK</button>' +
       '<button class="rb" data-act="fans"><span class="ic">💜</span>Fans</button>' +
+      '<button class="rb" data-act="people"><span class="ic">👥</span>Followers</button>' +
       '<button class="rb call" data-act="call"><span class="ic">📹</span>Video Call</button>' +
       '<button class="rb" data-act="share"><span class="ic">↗️</span>Share</button>' +
       '<a class="rb" href="Go-Live.html"><span class="ic">🎥</span>Go Live</a>' +
@@ -388,10 +391,11 @@ async function requestVideoCall(st){
   if (!st.lk || st.lk.state !== LK().ConnectionState.Connected) { U.toast("Please wait for the livestream to connect."); return; }
   if (st.callPending || st.callActive) { U.toast("A call request is already active."); return; }
   const access = await U.api("/api/calls/access/" + enc(st.room.handle));
+  access.feeLabel = (window.VicoCurrency && VicoCurrency.get() === "USD") ? "$" + Number(access.feeUsd).toFixed(2) : "₦" + Number(access.feeNgn || Math.round(access.feeUsd * 1500)).toLocaleString();
   if (!access._ok) { U.toast(access.message || "Could not check call access."); return; }
   if (!access.isLive) { U.toast("This streamer is not available for calls right now."); return; }
   if (access.requiresPayment) {
-    showCallLayer(st, "VIP video call access", "Your star balance is " + U.num(access.stars) + ". The fee for your star level is $" + Number(access.feeUsd).toFixed(2) + " to request this VIP call.", '<button class="secondary" data-call="cancel">Not now</button><button data-call="pay">Pay $' + Number(access.feeUsd).toFixed(2) + '</button>');
+    showCallLayer(st, "VIP video call access", "Your star balance is " + U.num(access.stars) + ". The fee for your star level is " + access.feeLabel + " to request this VIP call.", '<button class="secondary" data-call="cancel">Not now</button><button data-call="pay">Pay ' + access.feeLabel + '</button>');
     return;
   }
   showCallLayer(st, "📹 Request a video call", "Your camera and microphone will only be shared after the streamer accepts.", '<button class="secondary" data-call="cancel">Cancel</button><button data-call="request">Send request</button>');
@@ -479,7 +483,7 @@ async function poll(){
   const d = await U.api("/api/live/events/" + enc(st.room.roomId) + "?since=" + st.lastEv + "&k=" + guestKey);
   if (cur !== st) return;
   if (d.ended) { markEnded(st); return; }
-  $(".vc", st.el).textContent = U.num(d.viewers); /* the second "views" line under the LIVE badge is removed; the views count stays at the top right */ $(".lc", st.el).textContent = U.num(d.loves);
+  $(".vc", st.el).textContent = U.num(d.viewers); $(".vw", st.el).textContent = U.num(d.views); $(".vl", st.el).textContent = Number(d.views) === 1 ? "view" : "views"; $(".lc", st.el).textContent = U.num(d.loves);
   if (d.stars !== undefined) paintStars($(".starm", st.el), d.stars);
   if (d.promoted !== undefined && st.panel) st.panel.set({ promoted: d.promoted });
   (d.events || []).forEach(ev => {
@@ -682,7 +686,7 @@ feed.addEventListener("click", async e => {
   if (action === "cancel") { if(st.callId) U.api("/api/calls/cancel",{method:"POST",body:{callId:st.callId}}); st.callPending = false; hideCallLayer(st); return; }
   if (action === "request") { await sendCallRequest(st); return; }
   if (action === "pay") {
-    const d = await U.api("/api/calls/payment/initialize", {method:"POST",body:{targetHandle:st.room.handle,roomId:st.room.roomId,source:st.room.product?"product-live":"live"}});
+    const d = await U.api("/api/calls/payment/initialize", {method:"POST",body:{targetHandle:st.room.handle,roomId:st.room.roomId,currency:(window.VicoCurrency?VicoCurrency.get():"NGN"),source:st.room.product?"product-live":"live"}});
     if (d._ok && d.authorizationUrl) location.href=d.authorizationUrl; else U.toast(d.message || "Could not start payment.");
     return;
   }

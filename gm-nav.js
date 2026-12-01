@@ -6,13 +6,13 @@
   var ITEMS = [
     { k: "home", icon: "🏠", label: "Home", href: "global-market-community.html", ready: true },
     { k: "live", icon: "📡", label: "Live", href: "live-room.html", ready: true },
-    { k: "videos", icon: "▶️", label: "Videos", href: "vico-videos.html", ready: false },
+    { k: "videos", icon: "🖥️", label: "Vico Studio", href: "vico-studio.html", ready: true },
     { k: "messages", icon: "💬", label: "Vico Message", href: "vico-messages.html", ready: true },
     { k: "wallet", icon: "👛", label: "Vico Wallet", href: "vico-wallet.html", ready: true },
     { k: "ads", icon: "📢", label: "Ad Center", href: "vico-ad-center.html", ready: true },
     { k: "market", icon: "🛒", label: "Marketplace", href: "vico-marketplace.html", ready: true },
     { k: "partnership", icon: "🎬", label: "Creator Partnership", href: "creator-partnership.html", ready: true },
-    { k: "vip", icon: "👑", label: "VIP", href: "vip-stage.html", ready: true },
+    { k: "vip", icon: "👑", label: "VIP", href: "vip-watch.html", ready: true },
     { k: "profile", icon: "👤", label: "Profile", href: "vico-profile.html", ready: true }
   ];
   var here = document.body.getAttribute("data-gm") || "";
@@ -142,11 +142,18 @@
     if (floatAi.open) floatAi.open();
   };
 
+  /* ---- every search box on a Market Community page really searches: Enter opens search.html with results (there is always a result) ---- */
+  window.gmSearch = function (q) { q = String(q || "").trim(); if (!q) { toast("Type what you are looking for."); return; } location.href = "search.html?q=" + encodeURIComponent(q); };
+  function wireSearch() {
+    [].forEach.call(document.querySelectorAll(".gm-search input"), function (i) {
+      i.removeAttribute("onkeydown");
+      i.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); window.gmSearch(i.value); } });
+    });
+  }
   function start() {
+    wireSearch();
     loadCurrency(function () {
-      var tog = curToggle(), top = document.querySelector(".gm-top");
-      var slot = document.querySelector("[data-cur-slot]");
-      if (slot) slot.appendChild(tog); else if (top) { tog.style.marginLeft = "auto"; top.appendChild(tog); }
+      /* No Naira/Dollar buttons here any more: the ONE choice on the Home page applies to every page (prices repaint when it changes). */
       paintMoney(); new MutationObserver(function () { paintMoney(); }).observe(document.body, { childList: true, subtree: true });
     });
     if (document.body.getAttribute("data-gm-bar") === "none") { document.body.appendChild(t); return; }   // pages with their own header and bottom bar (Marketplace, Videos, Product)

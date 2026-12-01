@@ -32,6 +32,42 @@ function findJob(level, category) {
   const job = CATALOG.tiers[key].jobs.find((j) => j.name.toLowerCase() === want); if (!job) return null;
   return { tier: key, label: CATALOG.tiers[key].label, job: job.name, group: job.group, usd: job.usd };
 }
+// ---- ANY product or service can be advertised: when a search is not in the price list it is placed in the level that fits and charged that level's starting price ----
+const cleanJobText = (t) => String(t == null ? "" : t).replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+const KEYWORDS = {
+  national: /\b(national|nationwide|federal|government|ministry|presidential|country[- ]?wide|state[- ]?wide|public (?:notice|service|information)|census|election)\b/,
+  company: /\b(company|companies|corporation|corporate|plc|limited|ltd|enterprise|conglomerate|group of companies|multinational|bank|insurance|telecom|airline|oil and gas|manufacturer|manufacturing plant|brand campaign|product launch)\b/,
+  "big-business": /\b(school|college|university|hospital|clinic chain|hotel|resort|supermarket|mall|factory|franchise|chain|distribution|logistics|real estate developer|estate|dealership|showroom|pharmacy chain|media house|tv station|radio station)\b/,
+  "small-business": /\b(shop|store|stores|restaurant|salon|boutique|bakery|cafe|kitchen|barber|tailor|workshop|wholesale|retail|supplier|supplies|distributor|cement|building materials|plumbing|electrical|mechanic|laundry|pharmacy|gym|studio|agency|business|trading|vendor|market|cleaning|catering|farm|poultry|printing|construction|builder|contractor)\b/,
+};
+const TIER_ORDER = ["national", "company", "big-business", "small-business", "personal"];
+function classifyAd(text) {
+  const t = cleanJobText(text).toLowerCase();
+  for (const k of TIER_ORDER) if (KEYWORDS[k] && KEYWORDS[k].test(t)) return k;
+  return "personal";   // one person selling or offering something (a pen, a book, a lesson) is a Personal ad
+}
+function customQuote(level, text, rate) {
+  const key = LEVEL_BY_LABEL[String(level || "").trim().toLowerCase()]; const name = cleanJobText(text);
+  if (!key || name.length < 2) return null;
+  const r = Number(rate) > 0 ? Number(rate) : 1500, usd = CATALOG.tiers[key].min;
+  return { tier: key, label: CATALOG.tiers[key].label, job: name, group: "Custom advert", usd, custom: true, ngn: Math.round(usd * r), kobo: Math.round(usd * r) * 100, currency: "NGN", rate: r };
+}
+function searchAds(q, rate) {
+  const text = cleanJobText(q); const r = Number(rate) > 0 ? Number(rate) : 1500;
+  const words = text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1);
+  const found = [];
+  if (words.length) Object.keys(CATALOG.tiers).forEach((k) => CATALOG.tiers[k].jobs.forEach((j) => {
+    const hay = (j.name + " " + j.group).toLowerCase(); let score = 0;
+    if (hay.includes(text.toLowerCase())) score += 10;
+    words.forEach((w) => { if (hay.includes(w)) score += 2; });
+    if (score) found.push({ score, tier: k, label: CATALOG.tiers[k].label, job: j.name, group: j.group, usd: j.usd, ngn: Math.round(j.usd * r), custom: false });
+  }));
+  found.sort((a, b) => b.score - a.score || a.usd - b.usd);
+  const tier = classifyAd(text);
+  const suggestion = text.length >= 2 ? customQuote(CATALOG.tiers[tier].label, text, r) : null;
+  const levels = Object.keys(CATALOG.tiers).map((k) => ({ tier: k, label: CATALOG.tiers[k].label, usd: CATALOG.tiers[k].min, ngn: Math.round(CATALOG.tiers[k].min * r) }));
+  return { query: text, matches: found.slice(0, 12).map(({ score, ...x }) => x), suggestion, levels };
+}
 // the amount Paystack is asked for, in naira (the commerce file turns naira into kobo)
 function quoteFor(level, category, rate) {
   const j = findJob(level, category); if (!j) return null;
@@ -142,8 +178,9 @@ module.exports = function makeAdJobs({ app, db, requireAuth, requireAdmin, comme
     res.json({ success: true, ngnPerUsd: r, tiers: Object.keys(CATALOG.tiers).map((k) => ({ key: k, ...CATALOG.tiers[k], jobs: CATALOG.tiers[k].jobs.map((j) => ({ ...j, ngn: Math.round(j.usd * r) })) })) });
   });
   // ---- step 3a: the official price (server only) ----
+  app.get("/api/ads/search", (req, res) => { res.json({ success: true, ngnPerUsd: ngnPerUsd(), ...searchAds(req.query.q, ngnPerUsd()) }); });   // always answers: a listed job, or a price for the person's own product
   app.get("/api/ads/quote", requireAuth, (req, res) => {
-    const q = quoteFor(req.query.level, req.query.category, ngnPerUsd());
+    const q = quoteFor(req.query.level, req.query.category, ngnPerUsd()) || (req.query.custom === "1" ? customQuote(req.query.level, req.query.category, ngnPerUsd()) : null);
     if (!q) return bad(res, 404, "That job is not in the Vico price list. Please choose it again.");
     res.json({ success: true, amount: q.kobo, currency: q.currency, usd: q.usd, ngn: q.ngn, ngnPerUsd: q.rate, package: q.label + " — " + q.job, level: q.label, category: q.job });
   });
@@ -154,7 +191,8 @@ module.exports = function makeAdJobs({ app, db, requireAuth, requireAdmin, comme
   });
   app.post("/api/ads/paystack/initialize", requireAuth, async (req, res) => {
     try { await ready;
-      const q = quoteFor((req.body || {}).level, (req.body || {}).category, ngnPerUsd());
+      const b0 = req.body || {};
+      const q = quoteFor(b0.level, b0.category, ngnPerUsd()) || (b0.custom ? customQuote(b0.level, b0.category, ngnPerUsd()) : null);
       if (!q) return bad(res, 404, "That job is not in the Vico price list. Please choose it again.");
       const open = await db.get(`SELECT COUNT(*) AS n FROM ad_job_orders WHERE user_email = ? AND status = 'pending_payment' AND created_at > ?`, [req.userEmail, now() - DAY]);
       let order = await db.get("SELECT id FROM ad_job_orders WHERE user_email = ? AND tier = ? AND job = ? AND status = 'pending_payment' AND amount_ngn = ? ORDER BY id DESC LIMIT 1", [req.userEmail, q.tier, q.job, q.ngn]);
@@ -318,4 +356,4 @@ module.exports = function makeAdJobs({ app, db, requireAuth, requireAdmin, comme
     } catch (e) { console.error(e); bad(res, 500, "Could not save the decision."); } });
   return { ready };
 };
-Object.assign(module.exports, { findJob, quoteFor, normText, normPhone, compareIdentity, stageOf, sniffImage, sniffVideo, cleanProfile, cleanIdentity, encryptBuf, decryptBuf, CATALOG, ID_TYPES, PLACEMENT_CHOICES });
+Object.assign(module.exports, { findJob, quoteFor, classifyAd, customQuote, searchAds, cleanJobText, normText, normPhone, compareIdentity, stageOf, sniffImage, sniffVideo, cleanProfile, cleanIdentity, encryptBuf, decryptBuf, CATALOG, ID_TYPES, PLACEMENT_CHOICES });
