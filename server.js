@@ -3146,7 +3146,11 @@ const giftPrices = {
 // =====================================================
 
 app.get(
-  "/api/wallet/:userId", asSelf("param.userId"),
+  "/api/wallet/:userId",
+  // /api/wallet/balance and /api/wallet/history belong to the VicoPay Wallet (vico-wallet.js, registered further down). Without this line this old
+  // creator-wallet route caught them first and answered "You can only access your own account." (balance stayed 0 after a recharge).
+  (req, res, next) => (req.params.userId === "balance" || req.params.userId === "history") ? next("route") : next(),
+  asSelf("param.userId"),
   async (req, res) => {
 
     const userId = req.params.userId;
