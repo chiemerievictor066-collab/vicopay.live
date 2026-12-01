@@ -18,5 +18,7 @@ module.exports = function makeFans({ app, db, store, vip, requireAuth, getAuthEm
     const row=await db.get('UPDATE fan_members SET points=points+? WHERE host_id=? AND user_id=? RETURNING points',[points,host,sender]);
     return row ? {updated:true,points:Number(row.points),level:levelOf(row.points)} : {updated:false};
   }
-  return { onViewerJoin, onGift, levelOf, levels:LEVELS.slice() };
+  // server.js calls fans.migrate() at startup like every other module. Fan tables (fan_members) are created by the main database migration, so there is nothing more to create here.
+  async function migrate() {}
+  return { migrate, onViewerJoin, onGift, levelOf, levels:LEVELS.slice() };
 };
