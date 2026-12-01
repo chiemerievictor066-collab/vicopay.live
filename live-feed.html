@@ -225,17 +225,14 @@ function slideHTML(r){
     '<div class="shade"></div>' +
     '<div class="top"><div class="host"><a href="' + prof + '">' + U.avatar(r.displayName, false, null, 38, r.avatar) + '</a><div><a class="nm" href="' + prof + '">' + U.esc(r.displayName) + '</a><button class="fl" data-act="people"><span class="fc">' + U.num(r.followers) + '</span> followers</button></div></div>' +
     '<button class="follow" data-act="follow">+ Follow</button><span class="grow"></span><button class="xbtn" data-act="more" aria-label="More">⋯</button><span class="pill">👁 <b class="vc">' + U.num(r.viewers) + '</b></span><button class="xbtn" data-act="close" aria-label="Back to live room">✕</button></div>' +
-    '<div class="meta"><span class="badge">LIVE</span><span class="mt">' + U.esc(r.title) + '</span><span class="views"><b class="vw">' + U.num(r.views || 0) + '</b> <i class="vl" style="font-style:normal">' + (Number(r.views) === 1 ? "view" : "views") + '</i></span></div>' +
+    '<div class="meta"><span class="badge">LIVE</span><span class="mt">' + U.esc(r.title) + '</span></div>' +
     '<div class="starm"><div class="row"><span>⭐ <b class="sn">0</b><span class="sa"></span></span><i class="sg">/ 3,000</i></div><em><u></u></em></div>' +
     '<div class="own">This is your live. <a href="Go-Live.html">Open your studio</a></div>' +
     '<div class="pk"><div class="t">⚔️ PK Battle · <span class="clock">0:00</span></div><div class="bar"><i style="width:50%"></i></div><div class="sc"><span class="pa"></span><span class="pb"></span></div></div>' +
     '<div class="rail">' +
       '<button class="rb" data-act="love"><span class="ic">❤️</span><span class="lc">0</span></button>' +
-      '<button class="rb" data-act="chat"><span class="ic">💬</span>Chat</button>' +
-      '<button class="rb gift" data-act="gift"><span class="ic">🎁</span>Gift</button>' +
       '<button class="rb" data-act="pk"><span class="ic">⚔️</span>PK</button>' +
       '<button class="rb" data-act="fans"><span class="ic">💜</span>Fans</button>' +
-      '<button class="rb" data-act="people"><span class="ic">👥</span>Followers</button>' +
       '<button class="rb call" data-act="call"><span class="ic">📹</span>Video Call</button>' +
       '<button class="rb" data-act="share"><span class="ic">↗️</span>Share</button>' +
       '<a class="rb" href="Go-Live.html"><span class="ic">🎥</span>Go Live</a>' +
@@ -483,7 +480,7 @@ async function poll(){
   const d = await U.api("/api/live/events/" + enc(st.room.roomId) + "?since=" + st.lastEv + "&k=" + guestKey);
   if (cur !== st) return;
   if (d.ended) { markEnded(st); return; }
-  $(".vc", st.el).textContent = U.num(d.viewers); $(".vw", st.el).textContent = U.num(d.views); $(".vl", st.el).textContent = Number(d.views) === 1 ? "view" : "views"; $(".lc", st.el).textContent = U.num(d.loves);
+  $(".vc", st.el).textContent = U.num(d.viewers);  $(".lc", st.el).textContent = U.num(d.loves);
   if (d.stars !== undefined) paintStars($(".starm", st.el), d.stars);
   if (d.promoted !== undefined && st.panel) st.panel.set({ promoted: d.promoted });
   (d.events || []).forEach(ev => {
