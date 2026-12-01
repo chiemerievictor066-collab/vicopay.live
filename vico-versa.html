@@ -2,22 +2,43 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0a2fc4">
 <title>Update to Vico Versa - VicoPay Live</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0a2fc4}
-body{display:flex;align-items:center;justify-content:center;overflow:auto}
-.poster{position:relative;aspect-ratio:1024/1536;width:min(100vw,calc(100dvh * 1024 / 1536));margin:0 auto}
-.poster img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
-.hit{position:absolute;display:block;border-radius:22px;text-decoration:none;-webkit-tap-highlight-color:rgba(255,255,255,.25);cursor:pointer}
-.hit:active{background:rgba(255,255,255,.18)}.hit:focus-visible{outline:3px solid #fff;outline-offset:2px}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0a2fc4;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.poster{position:relative;width:100%;max-width:600px;margin:0 auto;line-height:0}
+.poster img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.hit{position:absolute;display:block;border-radius:22px;-webkit-tap-highlight-color:rgba(255,255,255,.25)}
+.hit:active{background:rgba(255,255,255,.18)}
+/* shown only if the poster picture is missing, so the page is never a blank blue screen */
+.fb{display:none;max-width:520px;margin:0 auto;padding:24px 16px;line-height:1.3}
+.fb h1{font-size:26px;margin:0 0 6px}.fb p{margin:0 0 16px;opacity:.9}
+.fb .g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fb a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 10px;border-radius:20px;background:#143ee0;border:2px solid #ffc83d;color:#fff;text-decoration:none;font-weight:800;text-align:center}.fb a span{font-size:34px}
+.fb a.back{margin-top:14px;flex-direction:row;justify-content:center;background:transparent}
+body.nopic .poster{display:none}body.nopic .fb{display:block}
 </style></head><body>
-<main class="poster">
-  <img src="vico-versa-poster.jpg" alt="Update to Vico Versa today. Make Ad, Forex Trading, VIP, Vico Messaging, Marketplace and Vico Studios." decoding="async">
-  <a class="hit" href="vico-ad-center.html" aria-label="Create Ad" style="left:1.95%;top:42.64%;width:31.54%;height:16.41%"></a>
-  <a class="hit" href="forex.html" aria-label="Start Trading" style="left:34.96%;top:42.64%;width:30.66%;height:16.41%"></a>
-  <a class="hit" href="vip-watch.html" aria-label="Go to VIP" style="left:66.99%;top:42.64%;width:31.25%;height:16.41%"></a>
-  <a class="hit" href="vico-messages.html" aria-label="Open Messaging" style="left:1.95%;top:60.22%;width:31.54%;height:16.93%"></a>
-  <a class="hit" href="vico-marketplace.html" aria-label="Go to Marketplace" style="left:34.96%;top:60.22%;width:30.66%;height:16.93%"></a>
-  <a class="hit" href="vico-studio.html" aria-label="Go to Vico Studios" style="left:66.99%;top:60.22%;width:31.25%;height:16.93%"></a>
-  <a class="hit" href="global-market-community.html" aria-label="Go back to Global Home" style="left:7.81%;top:92.32%;width:49.80%;height:6.12%"></a>
+<main class="poster" id="poster">
+  <img id="pic" src="vico-versa-poster.jpg" alt="Update to Vico Versa today. Make Ad, Forex Trading, VIP, Vico Messaging, Marketplace and Vico Studios." decoding="async">
+    <a class="hit" href="vico-ad-center.html" aria-label="Create Ad" style="left:1.95%;top:42.64%;width:31.54%;height:16.41%"></a>
+    <a class="hit" href="forex.html" aria-label="Start Trading" style="left:34.96%;top:42.64%;width:30.66%;height:16.41%"></a>
+    <a class="hit" href="vip-watch.html" aria-label="Go to VIP" style="left:66.99%;top:42.64%;width:31.25%;height:16.41%"></a>
+    <a class="hit" href="vico-messages.html" aria-label="Open Messaging" style="left:1.95%;top:60.22%;width:31.54%;height:16.93%"></a>
+    <a class="hit" href="vico-marketplace.html" aria-label="Go to Marketplace" style="left:34.96%;top:60.22%;width:30.66%;height:16.93%"></a>
+    <a class="hit" href="vico-studio.html" aria-label="Go to Vico Studios" style="left:66.99%;top:60.22%;width:31.25%;height:16.93%"></a>
+    <a class="hit" href="global-market-community.html" aria-label="Go back to Global Home" style="left:7.81%;top:92.32%;width:49.80%;height:6.12%"></a>
 </main>
-<script src="auth.js"></script><script>if(window.VicoAuth&&VicoAuth.requireLogin)VicoAuth.requireLogin();</script>
+<section class="fb" id="fb">
+  <h1>👑 Update to Vico Versa</h1><p>Unlock more power. Enjoy greater benefits!</p>
+  <div class="g">
+    <a href="vico-ad-center.html"><span>📢</span>Make Ad</a>
+    <a href="forex.html"><span>📈</span>Forex Trading</a>
+    <a href="vip-watch.html"><span>👑</span>VIP</a>
+    <a href="vico-messages.html"><span>💬</span>Vico Messaging</a>
+    <a href="vico-marketplace.html"><span>🛍️</span>Market Place</a>
+    <a href="vico-studio.html"><span>🎬</span>Vico Studios</a>
+  </div>
+  <a class="back" href="global-market-community.html">← Go Back to Global Home</a>
+</section>
+<script>
+(function(){var p=document.getElementById("pic");function bad(){document.body.classList.add("nopic");}
+p.addEventListener("error",bad);if(p.complete&&p.naturalWidth===0)bad();})();
+</script>
 </body></html>
