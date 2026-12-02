@@ -128,8 +128,8 @@ load();
 })();
 </script><script>/*vico-menu*/
 /* =====================================================
-   VicoPay Live — Dashboard menu (the "three dashes" at the top right)
-   Tap the three dashes and a panel slides in from the right (about a quarter of the screen on a
+   VicoPay Live — Dashboard menu (the "three dashes" at the top left)
+   Tap the three dashes and a panel slides in from the left (about a quarter of the screen on a
    computer) listing every page of the website BY NAME. Tap a name and that page opens.
    The server adds this script to every page automatically (see server.js), so a new page only needs
    one line in the PAGES list below.
@@ -202,13 +202,13 @@ load();
 
   var css = document.createElement("style");
   css.textContent =
-    "#vmBtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);right:8px;z-index:9500;width:38px;height:38px;display:grid;place-items:center;padding:0;border:1px solid #ffffff66;border-radius:12px;" +
+    "#vmBtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:8px;z-index:9500;width:38px;height:38px;display:grid;place-items:center;padding:0;border:1px solid #ffffff66;border-radius:12px;" +
     "background:linear-gradient(135deg,#6d28d9,#2b5cff);color:#fff;box-shadow:0 4px 14px rgba(30,20,100,.4);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}" +
     "#vmBtn:hover,#vmBtn:focus-visible{transform:scale(1.07)}#vmBtn svg{width:22px;height:22px}" +
     "#vmShade{position:fixed;inset:0;z-index:9600;background:rgba(8,6,30,.45);opacity:0;pointer-events:none;transition:opacity .22s}" +
     "#vmShade.open{opacity:1;pointer-events:auto}" +
-    "#vmPanel{position:fixed;top:0;right:0;bottom:0;z-index:9700;width:max(300px,25vw);max-width:92vw;background:#fff;color:#14224d;display:flex;flex-direction:column;" +
-    "box-shadow:-10px 0 34px rgba(20,10,80,.3);transform:translateX(104%);transition:transform .25s ease;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;visibility:hidden}" +
+    "#vmPanel{position:fixed;top:0;left:0;bottom:0;z-index:9700;width:max(300px,25vw);max-width:92vw;background:#fff;color:#14224d;display:flex;flex-direction:column;" +
+    "box-shadow:10px 0 34px rgba(20,10,80,.3);transform:translateX(-104%);transition:transform .25s ease;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;visibility:hidden}" +
     "#vmPanel.open{transform:none;visibility:visible}" +
     "#vmPanel .vm-head{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 12px;background:linear-gradient(135deg,#4c1d95,#2b5cff);color:#fff}" +
     "#vmPanel .vm-title{font-weight:900;font-size:18px;margin-right:auto;letter-spacing:.2px}" +
@@ -302,11 +302,11 @@ load();
     place(); setTimeout(place, 700); setTimeout(place, 2200); window.addEventListener("resize", place);
   }
 
-  // If one of the page's own buttons already sits in the top-right corner, slide the menu button to the left of it
+  // If one of the page's own buttons already sits in the top-right corner, slide the menu button to the right of it
   // so nothing is covered.
   function place() {
     if (!btn) return;
-    btn.style.right = "8px";
+    btn.style.left = "8px";
     function blocker() {
       var r = btn.getBoundingClientRect(), pts = [[r.left + r.width / 2, r.top + r.height / 2], [r.left + 4, r.top + r.height / 2], [r.right - 4, r.top + r.height / 2], [r.left + r.width / 2, r.top + 4], [r.left + r.width / 2, r.bottom - 4]];
       for (var i = 0; i < pts.length; i++) {
@@ -322,9 +322,9 @@ load();
     }
     for (var k = 0; k < 8; k++) {
       var h = blocker(); if (!h) return;
-      var hr = h.getBoundingClientRect(), right = window.innerWidth - hr.left + 6;
-      if (right > window.innerWidth * 0.6) { btn.style.right = "8px"; return; }   // not a small corner button: leave it be
-      btn.style.right = right + "px";
+      var hr = h.getBoundingClientRect(), left = hr.right + 6;
+      if (left > window.innerWidth * 0.6) { btn.style.left = "8px"; return; }   // not a small corner button: leave it be
+      btn.style.left = left + "px";
     }
   }
 

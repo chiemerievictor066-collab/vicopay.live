@@ -3,8 +3,8 @@
 </style></head><body><main class="wrap"><section class="hero"><div class="shield"><div class="crown">👑</div><h1>VICO<br>TRUSTED<br>BUSINESS</h1><b>Shop with Confidence ★★★★★</b></div><div class="panel"><div class="topline"><h2 id="biz">Your Vico Business</h2><span class="badge" id="status">CHECKING STATUS</span></div><div class="stats"><div class="stat"><b id="followers">0</b><span>Followers</span></div><div class="stat"><b id="likes">0</b><span>Genuine Likes</span></div><div class="stat"><b id="rating">0.0/5</b><span>Customer Rating</span></div><div class="stat"><b id="views">0</b><span>Product Views</span></div></div><div class="bar">🛡 Why customers trust this business</div><div class="checks"><p>✅ Consistent product delivery and completed orders.</p><p>✅ Positive, moderated customer reviews.</p><p>✅ Genuine followers and likes.</p><p>✅ Good customer service and business history.</p><p>✅ Reputation and fraud checks by Vico Pay.</p><p>✅ Recognition from the Vico Pay community.</p></div><div class="progress"><div><b id="pFollowers">0 / 1,000</b>Followers</div><div><b id="pLikes">0 / 1M</b>Genuine likes</div><div><b id="pReviews">0 / 20</b>Positive reviews</div><div><b id="pRating">0.0 / 4.0</b>Average rating</div></div><div class="notice" id="message">Loading your trusted-business progress…</div></div></section><div class="bar">🏆 How a business earns the Vico Trusted Business badge</div><section class="steps"><div class="step"><b>1 🏪</b>Build a business history on Vico Pay.</div><div class="step"><b>2 🛒</b>Complete customer orders successfully.</div><div class="step"><b>3 ⭐</b>Receive positive customer reviews.</div><div class="step"><b>4 👥</b>Reach 1,000 followers and 1 million genuine likes.</div><div class="step"><b>5 🛡</b>Pass Vico reputation and fraud checks.</div><div class="step"><b>6 🏆</b>Receive your Vico Trusted Business badge.</div></section><section class="milestone"><h2>Starting Milestone</h2><strong>1,000 Followers</strong><strong>1 Million Genuine Likes</strong><p>Plus at least 20 approved customer reviews with an average rating of 4.0/5 or higher.</p><p>Final trusted status is awarded only after Vico Pay's manual review.</p></section><div class="foot">Vico Pay Live · Trusted Business. A Better Shopping Experience.</div></main><script>
 document.getElementById('biz').textContent='Bright Star Electronics';document.getElementById('status').textContent='✓ TRUSTED';document.getElementById('followers').textContent='12,800';document.getElementById('likes').textContent='1,400,000';document.getElementById('rating').textContent='4.9/5';document.getElementById('views').textContent='85,420';document.getElementById('pFollowers').textContent='12,800 / 1,000';document.getElementById('pLikes').textContent='1,400,000 / 1M';document.getElementById('pReviews').textContent='256 / 20';document.getElementById('pRating').textContent='4.9 / 4.0';document.getElementById('message').textContent='Preview only: This business has reached the milestones and passed Vico Pay manual review.';</script><script>/*vico-menu*/
 /* =====================================================
-   VicoPay Live — Dashboard menu (the "three dashes" at the top right)
-   Tap the three dashes and a panel slides in from the right (about a quarter of the screen on a
+   VicoPay Live — Dashboard menu (the "three dashes" at the top left)
+   Tap the three dashes and a panel slides in from the left (about a quarter of the screen on a
    computer) listing every page of the website BY NAME. Tap a name and that page opens.
    The server adds this script to every page automatically (see server.js), so a new page only needs
    one line in the PAGES list below.
@@ -77,13 +77,13 @@ document.getElementById('biz').textContent='Bright Star Electronics';document.ge
 
   var css = document.createElement("style");
   css.textContent =
-    "#vmBtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);right:8px;z-index:9500;width:38px;height:38px;display:grid;place-items:center;padding:0;border:1px solid #ffffff66;border-radius:12px;" +
+    "#vmBtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:8px;z-index:9500;width:38px;height:38px;display:grid;place-items:center;padding:0;border:1px solid #ffffff66;border-radius:12px;" +
     "background:linear-gradient(135deg,#6d28d9,#2b5cff);color:#fff;box-shadow:0 4px 14px rgba(30,20,100,.4);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}" +
     "#vmBtn:hover,#vmBtn:focus-visible{transform:scale(1.07)}#vmBtn svg{width:22px;height:22px}" +
     "#vmShade{position:fixed;inset:0;z-index:9600;background:rgba(8,6,30,.45);opacity:0;pointer-events:none;transition:opacity .22s}" +
     "#vmShade.open{opacity:1;pointer-events:auto}" +
-    "#vmPanel{position:fixed;top:0;right:0;bottom:0;z-index:9700;width:max(300px,25vw);max-width:92vw;background:#fff;color:#14224d;display:flex;flex-direction:column;" +
-    "box-shadow:-10px 0 34px rgba(20,10,80,.3);transform:translateX(104%);transition:transform .25s ease;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;visibility:hidden}" +
+    "#vmPanel{position:fixed;top:0;left:0;bottom:0;z-index:9700;width:max(300px,25vw);max-width:92vw;background:#fff;color:#14224d;display:flex;flex-direction:column;" +
+    "box-shadow:10px 0 34px rgba(20,10,80,.3);transform:translateX(-104%);transition:transform .25s ease;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;visibility:hidden}" +
     "#vmPanel.open{transform:none;visibility:visible}" +
     "#vmPanel .vm-head{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 12px;background:linear-gradient(135deg,#4c1d95,#2b5cff);color:#fff}" +
     "#vmPanel .vm-title{font-weight:900;font-size:18px;margin-right:auto;letter-spacing:.2px}" +
@@ -177,11 +177,11 @@ document.getElementById('biz').textContent='Bright Star Electronics';document.ge
     place(); setTimeout(place, 700); setTimeout(place, 2200); window.addEventListener("resize", place);
   }
 
-  // If one of the page's own buttons already sits in the top-right corner, slide the menu button to the left of it
+  // If one of the page's own buttons already sits in the top-right corner, slide the menu button to the right of it
   // so nothing is covered.
   function place() {
     if (!btn) return;
-    btn.style.right = "8px";
+    btn.style.left = "8px";
     function blocker() {
       var r = btn.getBoundingClientRect(), pts = [[r.left + r.width / 2, r.top + r.height / 2], [r.left + 4, r.top + r.height / 2], [r.right - 4, r.top + r.height / 2], [r.left + r.width / 2, r.top + 4], [r.left + r.width / 2, r.bottom - 4]];
       for (var i = 0; i < pts.length; i++) {
@@ -197,9 +197,9 @@ document.getElementById('biz').textContent='Bright Star Electronics';document.ge
     }
     for (var k = 0; k < 8; k++) {
       var h = blocker(); if (!h) return;
-      var hr = h.getBoundingClientRect(), right = window.innerWidth - hr.left + 6;
-      if (right > window.innerWidth * 0.6) { btn.style.right = "8px"; return; }   // not a small corner button: leave it be
-      btn.style.right = right + "px";
+      var hr = h.getBoundingClientRect(), left = hr.right + 6;
+      if (left > window.innerWidth * 0.6) { btn.style.left = "8px"; return; }   // not a small corner button: leave it be
+      btn.style.left = left + "px";
     }
   }
 
