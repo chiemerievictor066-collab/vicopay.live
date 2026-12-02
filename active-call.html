@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#050f3d">
+<title>VicoPay Call</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#050f3d;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(48px + env(safe-area-inset-top)) 20px calc(36px + env(safe-area-inset-bottom));background:radial-gradient(120% 70% at 50% 0,#1f3fd1 0,#0a1a6b 55%,#050f3d 100%)}
+#rv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#000}
+#lv{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:104px;height:150px;object-fit:cover;border-radius:16px;border:2px solid #ffffff88;display:none;background:#000;transform:scaleX(-1);z-index:3}
+.mid,.top,.ctl{position:relative;z-index:2;text-align:center}
+.top{font-weight:700;opacity:.9;letter-spacing:.02em;text-shadow:0 1px 8px #000a}
+.av{width:150px;height:150px;border-radius:50%;margin:0 auto 16px;background:#16309a;display:grid;place-items:center;font-size:60px;font-weight:800;overflow:hidden;border:3px solid #ffffff55}.av img{width:100%;height:100%;object-fit:cover}
+.ringing .av{animation:pulse 1.6s ease-out infinite}@keyframes pulse{0%{box-shadow:0 0 0 0 #4fa3ff99}100%{box-shadow:0 0 0 34px #4fa3ff00}}
+h1{margin:0;font-size:28px;text-shadow:0 1px 8px #000a}#st{margin:8px 0 0;font-size:19px;font-weight:700;text-shadow:0 1px 8px #000a}#sub{margin:6px 0 0;opacity:.85;min-height:22px;text-shadow:0 1px 8px #000a}
+#sub a{color:#ffe27a;font-weight:800}
+.video-on .mid .av{display:none}
+.ctl{display:flex;gap:22px;justify-content:center;align-items:flex-start}.ctl div{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-weight:700;text-shadow:0 1px 6px #000a}
+.ctl button{width:64px;height:64px;border-radius:50%;border:0;background:#ffffff26;color:#fff;font-size:26px;cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(8px)}.ctl button.off{background:#fff;color:#0a1a6b}.ctl button.end{background:#e5173f;width:72px;height:72px}
+@media(prefers-reduced-motion:reduce){.ringing .av{animation:none}}
+</style></head><body>
+<div id="stage" class="ringing">
+  <video id="rv" autoplay playsinline></video><video id="lv" autoplay playsinline muted></video>
+  <div class="top" id="kind">VicoPay call</div>
+  <div class="mid"><div class="av" id="av">👤</div><h1 id="nm">…</h1><p id="st">Calling…</p><p id="sub"></p></div>
+  <div class="ctl" id="ctl"></div>
+</div>
+<div id="sink" hidden></div>
+<script src="auth.js"></script><script>if(window.VicoAuth&&VicoAuth.requireLogin)VicoAuth.requireLogin();</script>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.22.3/dist/livekit-client.umd.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (i) { return document.getElementById(i); }, q = new URLSearchParams(location.search);
+  var c = { id: q.get("call") || "", to: (q.get("to") || "").replace(/^@/, ""), kind: q.get("kind") === "video" ? "video" : "voice", incoming: q.get("incoming") === "1", state: "calling", tracks: [], room: null, muted: false, camOff: false, facing: "user", ended: false, t0: 0 };
+  var tone = null, poll = null, tick = null;
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (x) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[x]; }); }
+  function api(path, body) { return fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { d.__status = r.status; return d; }); }); }
+  function dur(s) { s = Math.max(0, Math.floor(s)); var m = Math.floor(s / 60), x = s % 60; return (m < 10 ? "0" : "") + m + ":" + (x < 10 ? "0" : "") + x; }
+  document.title = (c.kind === "video" ? "VicoPay video call" : "VicoPay voice call");
+  $("kind").textContent = "VicoPay " + c.kind + " call";
+  $("stage").classList.toggle("video-on", c.kind === "video");
+
+  /* ---- status words: Calling, Ringing, Connected, Ended ---- */
+  function status(word, sub, ringing) { $("st").textContent = word; $("sub").innerHTML = sub || ""; $("stage").classList.toggle("ringing", !!ringing); }
+  function peer(p) { if (!p) return; $("nm").textContent = p.displayName || p.handle || "VicoPay user"; $("av").innerHTML = p.avatar ? '<img alt="" src="' + esc(p.avatar) + '">' : esc(String(p.displayName || "?").charAt(0).toUpperCase()); }
+
+  /* ---- sounds: outgoing "ringing" tone for the caller ---- */
+  function ringback(on) {
+    clearInterval(tone); tone = null; if (!on) return;
+    var A = window.AudioContext || window.webkitAudioContext; if (!A) return; var ac = new A();
+    function beep() { try { var o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 425; g.gain.value = 0.12; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 1.0); } catch (e) { } }
+    beep(); tone = setInterval(beep, 3200);
+  }
+
+  function mediaError(e) {
+    var n = e && e.name; if (n === "NotAllowedError" || n === "PermissionDeniedError") return "Allow the microphone" + (c.kind === "video" ? " and camera" : "") + " in your browser to make calls.";
+    if (n === "NotFoundError") return "No " + (c.kind === "video" ? "camera or " : "") + "microphone was found.";
+    if (!window.isSecureContext) return "Calls need a secure (https) connection."; return "Could not start your microphone" + (c.kind === "video" ? " or camera" : "") + ".";
+  }
+  function getTracks() { return window.LivekitClient.createLocalTracks({ audio: true, video: c.kind === "video" ? { facingMode: "user" } : false }); }
+  function showLocal() { if (c.kind !== "video") return; var v = c.tracks.filter(function (t) { return t.kind === "video"; })[0]; if (v) { v.attach($("lv")); $("lv").style.display = "block"; } }
+
+  function connectRoom() {
+    var LK = window.LivekitClient;
+    return api("/api/vm/calls/" + encodeURIComponent(c.id) + "/token", {}).then(function (t) {
+      if (!t.success) throw new Error(t.message || "Could not connect the call.");
+      var room = new LK.Room({ adaptiveStream: true, dynacast: true }); c.room = room;
+      room.on(LK.RoomEvent.TrackSubscribed, function (track) {
+        if (track.kind === "video") { track.attach($("rv")); $("rv").style.display = "block"; } else { $("sink").appendChild(track.attach()); }
+        markConnected();
+      });
+      room.on(LK.RoomEvent.ParticipantDisconnected, function () { if (c.state === "connected") finish("Ended", "The other person left the call."); });
+      return room.connect(t.url, t.token).then(function () {
+        if (room.startAudio) room.startAudio().catch(function () { });
+        return Promise.all(c.tracks.map(function (tr) { return room.localParticipant.publishTrack(tr); }));
+      });
+    });
+  }
+  function markConnected() {
+    if (c.ended || c.state === "connected") return; c.state = "connected"; c.t0 = Date.now(); ringback(false);
+    status("Connected", "", false); $("sub").textContent = "00:00"; clearInterval(tick); tick = setInterval(function () { $("sub").textContent = dur((Date.now() - c.t0) / 1000); }, 1000); controls();
+  }
+
+  /* ---- end of call ---- */
+  function finish(word, sub, back) {
+    if (c.ended) return; c.ended = true; ringback(false); clearInterval(poll); clearInterval(tick);
+    try { if (c.room) c.room.disconnect(); } catch (e) { } c.tracks.forEach(function (t) { try { t.stop(); } catch (e) { } });
+    status(word, sub || "", false); $("ctl").innerHTML = '<div><button type="button" id="bk" aria-label="Back">←</button>Back</div>'; $("bk").onclick = goBack;
+    if (back !== false) setTimeout(goBack, 3500);
+  }
+  function goBack() { if (document.referrer && history.length > 1) history.back(); else location.href = "calls.html"; }
+  function hangup() {
+    if (c.ended) return; var path = c.state === "connected" ? "end" : (c.incoming ? "decline" : "cancel");
+    if (c.id) api("/api/vm/calls/" + encodeURIComponent(c.id) + "/" + path, {});
+    finish("Ended", c.state === "connected" ? "Call time " + dur((Date.now() - c.t0) / 1000) : "");
+  }
+
+  /* ---- watch what the server says: ringing -> active -> ended ---- */
+  function watch() {
+    clearInterval(poll);
+    poll = setInterval(function () {
+      if (c.ended || !c.id) return;
+      api("/api/vm/calls/" + encodeURIComponent(c.id)).then(function (d) {
+        if (c.ended || !d.success) { if (d.__status === 404 && !c.ended) finish("Ended", ""); return; }
+        if (d.status === "ringing") { status(c.incoming ? "Connecting…" : (c.calleeOnline === false ? "Calling…" : "Ringing…"), "", true); }
+        else if (d.status === "active") { if (c.state !== "connected") { status("Connecting…", "", false); } }
+        else if (d.status === "declined") finish("Ended", "Call declined");
+        else if (d.status === "missed") finish("Ended", c.incoming ? "Missed call" : "No answer");
+        else finish("Ended", d.status === "cancelled" ? "" : "Call ended");
+      }).catch(function () { });
+    }, 2000);
+  }
+
+  function controls() {
+    var h = '<div><button type="button" id="bm" class="' + (c.muted ? "off" : "") + '" aria-label="Mute">' + (c.muted ? "🔇" : "🎤") + '</button>' + (c.muted ? "Unmute" : "Mute") + '</div>';
+    if (c.kind === "video") h += '<div><button type="button" id="bc" class="' + (c.camOff ? "off" : "") + '" aria-label="Camera">🎥</button>' + (c.camOff ? "Camera on" : "Camera off") + '</div><div><button type="button" id="bs" aria-label="Switch camera">🔄</button>Flip</div>';
+    h += '<div><button type="button" class="end" id="be" aria-label="End call">📞</button>' + (c.state === "connected" ? "End" : (c.incoming ? "Reject" : "Cancel")) + '</div>';
+    $("ctl").innerHTML = h;
+    $("be").onclick = hangup;
+    $("bm").onclick = function () { c.muted = !c.muted; c.tracks.forEach(function (t) { if (t.kind === "audio") (c.muted ? t.mute() : t.unmute()); }); controls(); };
+    if ($("bc")) $("bc").onclick = function () { c.camOff = !c.camOff; c.tracks.forEach(function (t) { if (t.kind === "video") (c.camOff ? t.mute() : t.unmute()); }); $("lv").style.display = c.camOff ? "none" : "block"; controls(); };
+    if ($("bs")) $("bs").onclick = function () { c.facing = c.facing === "user" ? "environment" : "user"; var v = c.tracks.filter(function (t) { return t.kind === "video"; })[0]; if (v && v.restartTrack) v.restartTrack({ facingMode: c.facing }).then(function () { $("lv").style.transform = c.facing === "user" ? "scaleX(-1)" : "none"; }).catch(function () { }); };
+  }
+
+  /* ---- start ---- */
+  function fail(msg, walletUrl) { finish("Ended", esc(msg) + (walletUrl ? ' <a href="' + esc(walletUrl) + '">Open wallet</a>' : ""), false); }
+  function begin() {
+    if (!window.LivekitClient) return fail("Calling could not load. Check your connection and refresh the page.");
+    if (!c.incoming && !c.to) return fail("Choose someone to call first.");
+    controls(); status(c.incoming ? "Connecting…" : "Calling…", "", !c.incoming);
+    getTracks().then(function (tracks) {
+      c.tracks = tracks; showLocal();
+      if (c.incoming) {   // someone is calling me and I pressed Accept
+        return api("/api/vm/calls/" + encodeURIComponent(c.id)).then(function (info) { peer(info["with"]); return api("/api/vm/calls/" + encodeURIComponent(c.id) + "/accept", {}); }).then(function (d) {
+          if (!d.success) { return fail(d.message || "The call has ended."); }
+          peer(d["with"]); c.state = "connecting"; watch();
+          return connectRoom().catch(function (e) { if (!c.ended) { api("/api/vm/calls/" + encodeURIComponent(c.id) + "/end", {}); fail(e.message || "Could not connect the call."); } });
+        });
+      }
+      return api("/api/vm/calls/start", { handle: c.to, kind: c.kind }).then(function (d) {
+        if (!d.success) { if (d.insufficient) return fail(d.message, d.walletUrl); return fail(d.message || "Could not place the call."); }
+        c.id = d.callId; c.calleeOnline = d.calleeOnline; peer(d["with"]);
+        status(d.calleeOnline === false ? "Calling…" : "Ringing…", d.calleeOnline === false ? "They are not on VicoPay right now. They get a notification." : "", true); ringback(true); watch();
+        return connectRoom().catch(function (e) { if (!c.ended) { api("/api/vm/calls/" + encodeURIComponent(c.id) + "/cancel", {}); fail(e.message || "Could not connect the call."); } });
+      });
+    }, function (e) { fail(mediaError(e)); });
+  }
+  if (c.incoming && !c.id) fail("This call is no longer available."); else begin();
+})();
+</script></body></html>

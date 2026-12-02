@@ -118,3 +118,12 @@
     });
   };
 })();
+
+/* VicoPay calls anywhere: signed-in people get the incoming-call screen (ringtone, Accept / Reject) on every page. See vico-call-ui.js. */
+(function () {
+  try {
+    if (!window.VicoAuth || !VicoAuth.isSignedIn() || window.__vicoCallUiLoading) return;
+    window.__vicoCallUiLoading = true;
+    var s = document.createElement("script"); s.src = "vico-call-ui.js"; s.defer = true; document.head.appendChild(s);
+  } catch (e) { }
+})();

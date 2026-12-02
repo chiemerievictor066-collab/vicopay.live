@@ -15,7 +15,7 @@ const RING_MS = 45 * 1000;          // how long a phone rings
 const STALE_RING_MS = 70 * 1000;    // a "ringing" row older than this was never answered (server restarted)
 const MAX_CALL_MS = 6 * 60 * 60 * 1000;
 
-module.exports = function makeMessageCalls({ app, db, requireAuth, requireActivated, store, hub, isBlocked, logCall, callAccess, env, wallet, notifyOffline, adPhoneOf }) {
+module.exports = function makeMessageCalls({ app, db, requireAuth, requireActivated, store, hub, isBlocked, logCall, callAccess, env, wallet, notifyOffline, notifyCall, adPhoneOf }) {
   env = env || process.env;
   const lc = (v) => String(v || "").trim().toLowerCase();
   const now = () => Date.now();
@@ -47,6 +47,8 @@ module.exports = function makeMessageCalls({ app, db, requireAuth, requireActiva
     const payload = { callId: call.id, status, duration, kind: call.kind, ...(extra || {}) };
     hub.push(call.caller, "call_update", { ...payload, with: who(call.callee) });
     hub.push(call.callee, "call_update", { ...payload, with: who(call.caller) });
+    // the callee's phone is still ringing / showing a notification: stop it, and leave a "Missed call" if they never answered
+    if (notifyCall && !call.answered_at) Promise.resolve(notifyCall(call.callee, call.caller, call, "end", status)).catch(() => {});
     return true;
   }
 
@@ -117,7 +119,8 @@ module.exports = function makeMessageCalls({ app, db, requireAuth, requireActiva
         if (have < need) return res.status(402).json({ success: false, insufficient: true, balance: have, walletUrl: WALLET_URL,
           message: "You have insufficient balance to make this call. You have \u20a6" + (Number(have) || 0).toLocaleString("en-NG") + ". Recharge your wallet to continue." });
       }
-      const peer = await db.get("SELECT phone_verified_at FROM vm_profiles WHERE email = ? AND phone IS NOT NULL", [other]);
+      // A registered person whose account email is verified can be called even without a verified phone number (unless VM_REQUIRE_PHONE=on).
+      const peer = await db.get(env.VM_REQUIRE_PHONE === "on" ? "SELECT phone_verified_at FROM vm_profiles WHERE email = ? AND phone IS NOT NULL" : "SELECT email FROM vm_profiles WHERE email = ? AND (phone IS NOT NULL OR email_verified_at IS NOT NULL)", [other]);
       await store.users.warm([me, other]);
       const advPending = !peer && notifyOffline && adPhoneOf ? !!(await adPhoneOf(other)) : false;   // an advertiser who has not verified yet can still be rung: they get a notification
       if (!peer && !advPending) return bad(res, 409, store.displayNameOf(other) + " has not activated Vico Message yet, so they cannot receive calls. You can still send a message.", { notActivated: true });
@@ -136,7 +139,9 @@ module.exports = function makeMessageCalls({ app, db, requireAuth, requireActiva
         return res.status(409).json({ success: false, busy: true, message: store.displayNameOf(other) + " is on another call." });
       }
       const online = hub.push(other, "call_incoming", { callId: id, kind, from: who(me), expiresInMs: RING_MS });
-      if (!online && notifyOffline) notifyOffline(other, me, "call");
+      // phone notification for every device (the page itself hides it when VicoPay is open and visible); the old text alert is only the last resort
+      if (notifyCall) Promise.resolve(notifyCall(other, me, call, "incoming")).then((r) => { if (!online && !(r && r.sent) && notifyOffline) notifyOffline(other, me, "call"); }).catch(() => { if (!online && notifyOffline) notifyOffline(other, me, "call"); });
+      else if (!online && notifyOffline) notifyOffline(other, me, "call");
       const tm = setTimeout(async () => { try { const c = await db.get("SELECT * FROM vm_calls WHERE id = ?", [id]); if (c && c.status === "ringing") await finish(c, "missed"); } catch (_) { /* ignore */ } }, RING_MS);
       if (tm.unref) tm.unref(); timers.set(id, tm);
       res.json({ success: true, callId: id, kind, with: who(other), calleeOnline: online, ringMs: RING_MS });
@@ -155,6 +160,7 @@ module.exports = function makeMessageCalls({ app, db, requireAuth, requireActiva
       await store.users.warm([c.caller, c.callee]);
       hub.push(c.caller, "call_update", { callId: c.id, status: "active", kind: c.kind, with: who(c.callee) });
       hub.push(c.callee, "call_update", { callId: c.id, status: "active", kind: c.kind, with: who(c.caller) });   // answered on another tab? the others stop ringing
+      if (notifyCall) Promise.resolve(notifyCall(c.callee, c.caller, c, "end", "answered")).catch(() => {});   // and the other phones stop ringing too
       res.json({ success: true, callId: c.id, kind: c.kind, with: who(c.caller) });
     } catch (e) { console.error("VM CALL ACCEPT:", e); bad(res, 500, "Could not answer the call."); }
   });
@@ -190,11 +196,13 @@ module.exports = function makeMessageCalls({ app, db, requireAuth, requireActiva
   });
   app.get("/api/vm/calls/history", requireAuth, async (req, res) => {
     try { await ready; const me = lc(req.userEmail);
-      const rows = await db.all("SELECT id, caller, callee, kind, status, created_at, answered_at, ended_at FROM vm_calls WHERE (caller = ? OR callee = ?) AND status NOT IN ('ringing') ORDER BY created_at DESC LIMIT 60", [me, me]);
+      const lim = Math.max(1, Math.min(100, Number(req.query.limit) || 60)), before = Number(req.query.before) || 0;   // older calls: pass the "at" of the last one you have as ?before=
+      const rows = await db.all("SELECT id, caller, callee, kind, status, created_at, answered_at, ended_at FROM vm_calls WHERE (caller = ? OR callee = ?) AND status NOT IN ('ringing')" + (before ? " AND created_at < ?" : "") + " ORDER BY created_at DESC LIMIT " + (lim + 1), before ? [me, me, before] : [me, me]);
+      const more = rows.length > lim; if (more) rows.pop();
       const others = rows.map((r) => (r.caller === me ? r.callee : r.caller)); await store.users.warm(others);
       res.json({ success: true, calls: rows.map((r) => { const out = r.caller === me, o = out ? r.callee : r.caller;
         return { callId: r.id, ...who(o), kind: r.kind, direction: out ? "out" : "in", status: r.status, at: Number(r.created_at),
-          duration: r.answered_at && r.ended_at ? Math.max(0, Math.round((Number(r.ended_at) - Number(r.answered_at)) / 1000)) : 0 }; }) });
+          duration: r.answered_at && r.ended_at ? Math.max(0, Math.round((Number(r.ended_at) - Number(r.answered_at)) / 1000)) : 0 }; }), more });
     } catch (e) { console.error("VM CALL HISTORY:", e); bad(res, 500, "Could not load your calls."); }
   });
   app.get("/api/vm/calls/:id", requireAuth, async (req, res) => {

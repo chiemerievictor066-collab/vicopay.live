@@ -65,6 +65,20 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
       if (n.ok && allow("alert-sms:" + n.e164, 3, 24 * HOUR)) await phoneLib.sendSms({ to: n.e164, text: "VicoPay: " + body + " Open " + (env.APP_URL || "vicopay.live") + "/vico-messages.html", axios, env });
     } catch (e) { console.error("VM OFFLINE ALERT:", e.message); }
   }
+  // Incoming-call phone notification (Web Push for browsers, Firebase for the Android app). phase: "incoming" | "end".
+  // The Android app and vico-sw.js read payload.data.type (call_incoming / call_end) and ring, show Accept / Reject, or stop ringing.
+  async function notifyCall(to, fromEmail, call, phase, status) {
+    try {
+      if (!push.anyReady()) return { sent: 0 };
+      await users.warm([fromEmail]);
+      const name = displayNameOf(fromEmail), word = call.kind === "video" ? "video" : "voice";
+      const data = { type: phase === "incoming" ? "call_incoming" : "call_end", callId: call.id, kind: call.kind === "video" ? "video" : "voice", fromHandle: publicHandle(fromEmail), fromName: name, fromAvatar: avatarUrl(fromEmail) || "", status: status || "", ts: Date.now() };
+      const payload = phase === "incoming"
+        ? { title: name + " is calling you", body: "VicoPay " + word + " call · tap to answer", tag: "call-" + call.id, url: "incoming-call.html?call=" + encodeURIComponent(call.id) + "&kind=" + data.kind, ttl: 45, dataOnly: true, data }
+        : { title: (status === "missed" || status === "cancelled") ? "Missed " + word + " call" : "Call ended", body: name, tag: "call-" + call.id, url: "calls.html", ttl: 600, dataOnly: true, data };
+      return await push.sendToUser(to, payload);
+    } catch (e) { console.error("VM CALL PUSH:", e.message); return { sent: 0 }; }
+  }
   const SCHEMA = [
     ...push.SCHEMA,
     `CREATE TABLE IF NOT EXISTS dm_conversations (id BIGSERIAL PRIMARY KEY, user_a TEXT NOT NULL, user_b TEXT NOT NULL, created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL, UNIQUE(user_a,user_b), CHECK(user_a <> user_b))`,
@@ -123,7 +137,8 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
       for (const r of set) { try { r.write(frame); } catch (_) { /* closed; its close handler removes it */ } }
       return true;
     },
-    online: (email) => { const s = conns.get(lc(email)); return !!(s && s.size); }
+    online: (email) => { const s = conns.get(lc(email)); return !!(s && s.size); },
+    list: () => Array.from(conns.keys())
   };
 
   // ---------- accounts ----------
@@ -486,6 +501,16 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
     } catch (e) { console.error("VM ADVERTISERS:", e); bad(res, 500, "Could not load advertisers."); }
   });
 
+  // everything the Call settings page shows: am I visible as online, and who have I blocked
+  app.get("/api/call/settings", requireAuth, requireActivated, async (req, res) => {
+    try {
+      await ready; const me = lc(req.userEmail), p = await profile(me);
+      const rows = await db.all("SELECT blocked FROM vm_blocks WHERE blocker = ? ORDER BY created_at DESC LIMIT 200", [me]);
+      const list = rows.map((r) => lc(r.blocked)); if (list.length) await users.warm(list);
+      res.json({ success: true, showOnline: !p || Number(p.show_online) !== 0, pushDevices: await push.counts(me), pushReady: push.webReady(), publicKey: push.publicKey(),
+        blocked: list.map((e) => ({ handle: publicHandle(e), displayName: displayNameOf(e), avatar: avatarUrl(e) })) });
+    } catch (e) { console.error("VM CALL SETTINGS:", e); bad(res, 500, "Could not load your call settings."); }
+  });
   app.post("/api/vm/block", requireAuth, requireActivated, async (req, res) => {
     try { const me = lc(req.userEmail), other = await target(req.body && req.body.handle);
       if (!other || other === me) return bad(res, 400, "That contact cannot be blocked.");
@@ -525,6 +550,26 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
       if (!set.size) { conns.delete(me); db.run("UPDATE vm_profiles SET last_seen_at = ? WHERE email = ?", [now(), me]).catch(() => {}); }
     });
     try { await deliverPending(me); } catch (e) { console.error("VM DELIVER:", e.message); }
+  });
+
+  // ---------- who is online and free to take a call (registered, signed-in people with VicoPay open anywhere) ----------
+  app.get("/api/presence/online", requireAuth, requireActivated, async (req, res) => {
+    try {
+      await ready; const me = lc(req.userEmail), q = String(req.query.q || "").trim().toLowerCase();
+      const emails = hub.list().filter((e) => e !== me).slice(0, 400);
+      if (emails.length) await users.warm(emails);
+      const hidden = await db.all("SELECT email FROM vm_profiles WHERE show_online = 0", []).catch(() => []);
+      const hide = new Set(hidden.map((r) => lc(r.email)));
+      const blocks = await db.all("SELECT blocker, blocked FROM vm_blocks WHERE blocker = ? OR blocked = ?", [me, me]);
+      const blk = new Set(blocks.map((b) => (lc(b.blocker) === me ? lc(b.blocked) : lc(b.blocker))));
+      const t = now();
+      const busyRows = emails.length ? await db.all("SELECT caller, callee FROM vm_calls WHERE (status = 'active' AND answered_at > ?) OR (status = 'ringing' AND created_at > ?)", [t - 6 * 3600 * 1000, t - 70 * 1000]).catch(() => []) : [];
+      const busy = new Set(); busyRows.forEach((r) => { busy.add(lc(r.caller)); busy.add(lc(r.callee)); });
+      let list = emails.filter((e) => !hide.has(e) && !blk.has(e)).map((e) => ({ handle: publicHandle(e), displayName: displayNameOf(e), avatar: avatarUrl(e), status: busy.has(e) ? "busy" : "available" }));
+      if (q) list = list.filter((u) => (u.displayName + " " + u.handle).toLowerCase().includes(q));
+      list.sort((a, b) => (a.status === b.status ? String(a.displayName).localeCompare(String(b.displayName)) : a.status === "available" ? -1 : 1));
+      res.json({ success: true, users: list.slice(0, 100), total: list.length });
+    } catch (e) { console.error("VM PRESENCE:", e); res.status(500).json({ success: false, message: "Could not load who is online." }); }
   });
 
   app.post("/api/vm/typing", requireAuth, requireActivated, async (req, res) => {
@@ -767,7 +812,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
     hub.push(a, "message", { with: publicHandle(b), name: displayNameOf(b), message: { ...base, mine: true, state: "delivered" } });
     hub.push(b, "message", { with: publicHandle(a), name: displayNameOf(a), message: { ...base, mine: false } });
   }
-  const calls = makeMessageCalls({ app, db, requireAuth, requireActivated, store, hub, isBlocked, logCall, callAccess, env, wallet: charging() ? wallet : null, notifyOffline, adPhoneOf });
+  const calls = makeMessageCalls({ app, db, requireAuth, requireActivated, store, hub, isBlocked, logCall, callAccess, env, wallet: charging() ? wallet : null, notifyOffline, notifyCall, adPhoneOf });
 
   return { migrate: ready, hub, calls };
 };
