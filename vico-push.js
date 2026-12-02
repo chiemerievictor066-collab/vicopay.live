@@ -155,7 +155,7 @@ function makePush({ db, axios, env }) {
   async function sendWeb(d, payload) {
     const body = encryptWebPush(JSON.stringify(payload), d.p256dh, d.auth);
     const r = await http().post(d.endpoint, body, { timeout: 10000, maxRedirects: 0, validateStatus: () => true,
-      headers: { Authorization: vapidHeader(d.endpoint, vapid), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "600", Urgency: "high" } });
+      headers: { Authorization: vapidHeader(d.endpoint, vapid), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: String(Math.max(10, Math.min(600, Number(payload.ttl) || 600))), Urgency: "high" } });
     if (r.status >= 200 && r.status < 300) return "ok";
     if (r.status === 404 || r.status === 410) return "gone";
     console.error("VICO PUSH (web) status", r.status);
@@ -165,7 +165,10 @@ function makePush({ db, axios, env }) {
     const data = {}; for (const k of Object.keys(payload.data || {})) data[k] = String(payload.data[k]);
     const token = await fcmAccess();
     const r = await http().post("https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(sa.projectId) + "/messages:send",
-      { message: { token: d.endpoint, notification: { title: payload.title, body: payload.body }, data, android: { priority: "HIGH", ttl: "600s", notification: { tag: payload.tag || "vm" } } } },
+      { message: payload.dataOnly
+        // a call: NO notification block, so the VicoPay Android app is always woken to ring and show its full-screen call screen
+        ? { token: d.endpoint, data: Object.assign({ title: String(payload.title || ""), body: String(payload.body || "") }, data), android: { priority: "HIGH", ttl: (Number(payload.ttl) || 45) + "s" } }
+        : { token: d.endpoint, notification: { title: payload.title, body: payload.body }, data, android: { priority: "HIGH", ttl: "600s", notification: { tag: payload.tag || "vm" } } } },
       { timeout: 10000, validateStatus: () => true, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" } });
     if (r.status >= 200 && r.status < 300) return "ok";
     const err = r.data && r.data.error, codes = [err && err.status].concat(((err && err.details) || []).map((x) => x && x.errorCode)).filter(Boolean);

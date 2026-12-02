@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#050f3d">
+<title>Call settings - VicoPay</title>
+<style>
+:root{--line:#2a3f9a;--mute:#9fb2ea}*{box-sizing:border-box}html,body{margin:0}
+body{background:radial-gradient(120% 60% at 50% -10%,#1e3cc9 0,#0a1a6b 45%,#050f3d 100%) fixed;color:#f4f7ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100dvh;padding-bottom:40px}
+a{color:inherit;text-decoration:none}.wrap{max-width:560px;margin:0 auto;padding:12px}
+.top{display:flex;align-items:center;gap:10px;padding:6px 2px 12px}.top h1{margin:0;font-size:22px;flex:1}.top h1 small{display:block;color:var(--mute);font-size:13px;font-weight:600}
+.bk{width:42px;height:42px;border-radius:50%;background:#ffffff14;display:grid;place-items:center;font-size:20px}
+h2{font-size:14px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin:20px 4px 8px}
+.card{background:#ffffff10;border:1px solid #ffffff18;border-radius:18px;padding:4px 14px}
+.set{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid #ffffff14}.set:first-child{border-top:0}.set .tx{flex:1;min-width:0}.set b{display:block;font-size:16px}.set small{color:var(--mute);font-weight:600;line-height:1.35}
+.sw{position:relative;width:54px;height:32px;flex:none;border:0;border-radius:16px;background:#ffffff33;cursor:pointer;transition:background .2s}.sw:after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}.sw[aria-checked=true]{background:#19b84a}.sw[aria-checked=true]:after{transform:translateX(22px)}
+.btn{border:0;border-radius:14px;padding:11px 14px;background:linear-gradient(135deg,#1f8bff,#3158ff);color:#fff;font:800 14px system-ui;cursor:pointer;flex:none}.btn.g{background:#ffffff22}.btn:disabled{opacity:.5}
+.bl{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #ffffff14}.bl:first-child{border-top:0}.bl .av{width:42px;height:42px;border-radius:50%;background:#16309a;display:grid;place-items:center;font-weight:800;overflow:hidden;flex:none}.bl .av img{width:100%;height:100%;object-fit:cover}.bl b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.none{color:var(--mute);font-weight:700;padding:14px 0}
+#msg{position:fixed;left:12px;right:12px;bottom:18px;max-width:536px;margin:0 auto;background:#fff;color:#0a1a6b;border-radius:14px;padding:12px 14px;font-weight:700;display:none;box-shadow:0 10px 30px #0008}
+</style></head><body>
+<div class="wrap">
+  <header class="top"><a class="bk" href="calls.html" aria-label="Back">←</a><h1>Call settings<small>Online status, ringing and privacy</small></h1></header>
+
+  <h2>Who can see me</h2>
+  <div class="card"><div class="set"><div class="tx"><b>Show me as online</b><small>When this is on, people see you in the Online list and can call you.</small></div><button class="sw" id="sOnline" role="switch" aria-checked="true" aria-label="Show me as online"></button></div></div>
+
+  <h2>Incoming calls</h2>
+  <div class="card">
+    <div class="set"><div class="tx"><b>Call notifications on this phone</b><small id="pushTxt">Ring this phone for a VicoPay call even when VicoPay is closed.</small></div><button class="btn" id="pushBtn" type="button">Turn on</button></div>
+    <div class="set"><div class="tx"><b>Ringtone sound</b><small>The VicoPay ringtone when someone calls.</small></div><button class="btn g" id="pv" type="button">Play</button><button class="sw" id="sSound" role="switch" aria-checked="true" aria-label="Ringtone sound"></button></div>
+    <div class="set"><div class="tx"><b>Deep vibration</b><small>Buzz in rhythm with the ringtone.</small></div><button class="sw" id="sVib" role="switch" aria-checked="true" aria-label="Vibration"></button></div>
+  </div>
+
+  <h2>Blocked people</h2>
+  <div class="card" id="bl"><div class="none">Loading…</div></div>
+</div>
+<div id="msg" role="status"></div>
+<script src="auth.js"></script><script>if(window.VicoAuth&&VicoAuth.requireLogin)VicoAuth.requireLogin();</script>
+<script src="vico-ring.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, st = { publicKey: "", pushReady: false };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function say(t) { var m = $("msg"); m.textContent = t; m.style.display = "block"; clearTimeout(say.t); say.t = setTimeout(function () { m.style.display = "none"; }, 5000); }
+  function api(p, body) { return fetch(p, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }); }).catch(function () { return { success: false, message: "No connection." }; }); }
+  function sw(el, on) { el.setAttribute("aria-checked", on ? "true" : "false"); }
+  function pref(k) { try { return localStorage.getItem(k) !== "off"; } catch (e) { return true; } }
+  function setPref(k, on) { try { localStorage.setItem(k, on ? "on" : "off"); } catch (e) { } }
+
+  /* ---- online status ---- */
+  $("sOnline").onclick = function () { var on = this.getAttribute("aria-checked") !== "true"; sw(this, on); api("/api/vm/profile", { showOnline: on }).then(function (d) { if (!d.success) { sw($("sOnline"), !on); say(d.message || "Could not save."); } }); };
+  /* ---- sound and vibration (saved on this phone) ---- */
+  sw($("sSound"), pref("vicoCallSound")); sw($("sVib"), pref("vicoCallVibrate"));
+  $("sSound").onclick = function () { var on = this.getAttribute("aria-checked") !== "true"; sw(this, on); setPref("vicoCallSound", on); };
+  $("sVib").onclick = function () { var on = this.getAttribute("aria-checked") !== "true"; sw(this, on); setPref("vicoCallVibrate", on); if (on && navigator.vibrate) navigator.vibrate(VicoRing.pattern.slice(0, 4)); };
+  $("pv").onclick = function () { VicoRing.preview(); };
+
+  /* ---- phone notifications for calls (Web Push) ---- */
+  function supported() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+  function keyBytes(b64) { var r = atob((b64 + "===".slice((b64.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")), o = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
+  function same(buf, u8) { if (!buf) return false; var a = new Uint8Array(buf); if (a.length !== u8.length) return false; for (var i = 0; i < a.length; i++) if (a[i] !== u8[i]) return false; return true; }
+  function current() { if (!supported()) return Promise.resolve(null); return navigator.serviceWorker.getRegistration("/").then(function (reg) { return reg ? reg.pushManager.getSubscription() : null; }); }
+  function paintPush() {
+    var b = $("pushBtn"), t = $("pushTxt");
+    if (!supported()) { b.hidden = true; t.textContent = "This browser cannot show call notifications. Use Chrome on Android, or the VicoPay Android app."; return; }
+    if (!st.pushReady) { b.hidden = true; t.textContent = "Call notifications are not switched on by VicoPay yet."; return; }
+    if (Notification.permission === "denied") { b.hidden = true; t.textContent = "Notifications are blocked for VicoPay in this browser. Allow them in the browser's site settings, then come back."; return; }
+    current().then(function (sub) { b.hidden = false; b.textContent = sub ? "Turn off" : "Turn on"; b.dataset.on = sub ? "1" : ""; t.textContent = sub ? "On. This phone will ring for VicoPay calls even when VicoPay is closed." : "Ring this phone for a VicoPay call even when VicoPay is closed."; });
+  }
+  $("pushBtn").onclick = function () {
+    var b = this; b.disabled = true;
+    if (b.dataset.on) {
+      current().then(function (sub) { if (!sub) return; var ep = sub.endpoint; return sub.unsubscribe().then(function () { return api("/api/vm/push/unsubscribe", { endpoint: ep }); }); }).then(function () { b.disabled = false; paintPush(); say("Call notifications are off on this phone."); });
+      return;
+    }
+    var key = keyBytes(st.publicKey);
+    navigator.serviceWorker.register("vico-sw.js", { scope: "/" }).then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
+      return Notification.requestPermission().then(function (perm) {
+        if (perm !== "granted") throw new Error("Notifications were not allowed.");
+        return reg.pushManager.getSubscription().then(function (sub) { if (sub && !same(sub.options && sub.options.applicationServerKey, key)) return sub.unsubscribe().then(function () { return null; }); return sub; })
+          .then(function (sub) { return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }); })
+          .then(function (sub) { return api("/api/vm/push/subscribe", { subscription: sub.toJSON() }); });
+      });
+    }).then(function (d) { if (!d.success) throw new Error(d.message || "Could not turn on call notifications."); say("Done. This phone will now ring for VicoPay calls."); })
+      .catch(function (e) { say(e.message || "Could not turn on call notifications."); }).then(function () { b.disabled = false; paintPush(); });
+  };
+
+  /* ---- blocked people ---- */
+  function drawBlocked(l) {
+    $("bl").innerHTML = l.length ? l.map(function (u) { return '<div class="bl"><div class="av">' + (u.avatar ? '<img alt="" src="' + esc(u.avatar) + '">' : esc(String(u.displayName || "?").charAt(0).toUpperCase())) + '</div><b>' + esc(u.displayName || u.handle) + '</b><button class="btn g" type="button" data-h="' + encodeURIComponent(u.handle) + '">Unblock</button></div>'; }).join("") : '<div class="none">You have not blocked anyone.</div>';
+  }
+  $("bl").onclick = function (e) { var b = e.target.closest("button[data-h]"); if (!b) return; b.disabled = true; api("/api/vm/unblock", { handle: decodeURIComponent(b.dataset.h) }).then(function (d) { if (d.success) { b.closest(".bl").remove(); if (!$("bl").querySelector(".bl")) drawBlocked([]); say("Unblocked."); } else { b.disabled = false; say(d.message || "Could not unblock."); } }); };
+
+  api("/api/call/settings").then(function (d) {
+    if (!d.success) { $("bl").innerHTML = '<div class="none">' + esc(d.message || "Could not load your settings. Verify your VicoPay account email first.") + "</div>"; paintPush(); return; }
+    st.publicKey = d.publicKey || ""; st.pushReady = !!(d.pushReady && d.publicKey); sw($("sOnline"), !!d.showOnline); drawBlocked(d.blocked || []); paintPush();
+  });
+})();
+</script></body></html>

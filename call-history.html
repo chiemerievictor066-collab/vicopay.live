@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#050f3d">
+<title>Call history - VicoPay</title>
+<style>
+:root{--line:#2a3f9a;--mute:#9fb2ea}*{box-sizing:border-box}html,body{margin:0}
+body{background:radial-gradient(120% 60% at 50% -10%,#1e3cc9 0,#0a1a6b 45%,#050f3d 100%) fixed;color:#f4f7ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100dvh;padding-bottom:40px}
+a{color:inherit;text-decoration:none}.wrap{max-width:560px;margin:0 auto;padding:12px}
+.top{display:flex;align-items:center;gap:10px;padding:6px 2px 12px}.top h1{margin:0;font-size:22px;flex:1}.top h1 small{display:block;color:var(--mute);font-size:13px;font-weight:600}
+.bk{width:42px;height:42px;border-radius:50%;background:#ffffff14;display:grid;place-items:center;font-size:20px}
+.tabs{display:flex;gap:6px;background:#0a1c78aa;border:1px solid var(--line);border-radius:26px;padding:5px;margin-bottom:12px;overflow-x:auto}.tabs button{flex:1;border:0;border-radius:22px;padding:10px 12px;background:transparent;color:#dfe8ff;font:800 14px system-ui;cursor:pointer;white-space:nowrap}.tabs button.on{background:linear-gradient(135deg,#1f8bff,#3158ff);color:#fff}
+.day{margin:14px 4px 6px;color:var(--mute);font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.row{display:flex;align-items:center;gap:12px;background:#ffffff10;border:1px solid #ffffff18;border-radius:18px;padding:10px 12px;margin-bottom:8px}
+.av{width:48px;height:48px;border-radius:50%;background:#16309a;display:grid;place-items:center;font-weight:800;flex:none}.av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.who{flex:1;min-width:0}.who b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who small{color:var(--mute);font-weight:600}.who small.miss{color:#ff6b86}
+.act{display:flex;gap:8px}.act button{width:42px;height:42px;border-radius:50%;border:0;font-size:19px;cursor:pointer;color:#fff;background:#19b84a}.act button.v{background:#2f6bff}
+.empty{text-align:center;color:var(--mute);font-weight:700;padding:34px 12px;background:#ffffff0d;border-radius:20px}
+.more{display:block;width:100%;margin-top:8px;border:0;border-radius:16px;padding:13px;background:#ffffff18;color:#fff;font:800 15px system-ui;cursor:pointer}
+</style></head><body>
+<div class="wrap">
+  <header class="top"><a class="bk" href="calls.html" aria-label="Back">←</a><h1>Call history<small id="sum">Received, missed and outgoing calls</small></h1></header>
+  <div class="tabs" id="tabs"><button class="on" data-f="all">All</button><button data-f="missed">Missed</button><button data-f="in">Received</button><button data-f="out">Outgoing</button></div>
+  <div id="list" aria-live="polite"></div><button class="more" id="more" type="button" hidden>Load older calls</button>
+</div>
+<script src="auth.js"></script><script>if(window.VicoAuth&&VicoAuth.requireLogin)VicoAuth.requireLogin();</script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, all = [], f = "all", more = false;
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function isMissed(c) { return c.direction === "in" && (c.status === "missed" || c.status === "cancelled"); }
+  function dur(s) { s = Number(s) || 0; return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+  function dayLabel(t) { var d = new Date(t), n = new Date(), y = new Date(Date.now() - 864e5); if (d.toDateString() === n.toDateString()) return "Today"; if (d.toDateString() === y.toDateString()) return "Yesterday"; return d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" }); }
+  function time(t) { return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+  function word(c) {
+    var w = c.kind === "video" ? "video" : "voice";
+    if (isMissed(c)) return "↙ Missed " + w + " call";
+    if (c.direction === "out") return "↗ " + (c.status === "declined" ? "Declined" : c.status === "missed" ? "No answer" : c.status === "cancelled" ? "Cancelled" : "Outgoing " + w + (c.duration ? " · " + dur(c.duration) : ""));
+    return "↙ " + (c.status === "declined" ? "You declined" : "Received " + w + (c.duration ? " · " + dur(c.duration) : ""));
+  }
+  function draw() {
+    var l = all.filter(function (c) { return f === "all" || (f === "missed" && isMissed(c)) || (f === "in" && c.direction === "in") || (f === "out" && c.direction === "out"); });
+    var miss = all.filter(isMissed).length; $("sum").textContent = all.length ? all.length + " calls" + (miss ? " · " + miss + " missed" : "") : "Received, missed and outgoing calls";
+    var h = "", last = "";
+    l.forEach(function (c) {
+      var dl = dayLabel(c.at); if (dl !== last) { h += '<div class="day">' + esc(dl) + "</div>"; last = dl; }
+      var e = encodeURIComponent(c.handle);
+      h += '<div class="row"><div class="av">' + (c.avatar ? '<img alt="" src="' + esc(c.avatar) + '">' : esc(String(c.displayName || "?").charAt(0).toUpperCase())) + '</div><div class="who"><b>' + esc(c.displayName || c.handle) + '</b><small class="' + (isMissed(c) ? "miss" : "") + '">' + esc(word(c)) + " · " + time(c.at) + '</small></div><div class="act"><button type="button" data-c="voice" data-h="' + e + '" aria-label="Voice call">📞</button><button class="v" type="button" data-c="video" data-h="' + e + '" aria-label="Video call">🎥</button></div></div>';
+    });
+    $("list").innerHTML = h || '<div class="empty">' + (f === "all" ? "No calls yet." : "Nothing here.") + "</div>";
+    $("more").hidden = !more;
+  }
+  function load(before) {
+    return fetch("/api/vm/calls/history?limit=50" + (before ? "&before=" + before : "")).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
+      if (!d.success) { $("list").innerHTML = '<div class="empty">' + esc(d.message || "Could not load your calls.") + "</div>"; return; }
+      all = before ? all.concat(d.calls || []) : (d.calls || []); more = !!d.more; draw();
+    }).catch(function () { $("list").innerHTML = '<div class="empty">Could not load your calls.</div>'; });
+  }
+  $("tabs").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; f = b.dataset.f; [].forEach.call($("tabs").children, function (x) { x.classList.toggle("on", x === b); }); draw(); };
+  $("more").onclick = function () { if (all.length) load(all[all.length - 1].at); };
+  $("list").onclick = function (e) { var b = e.target.closest("button[data-c]"); if (b) location.href = "active-call.html?to=" + b.dataset.h + "&kind=" + b.dataset.c; };
+  load();
+})();
+</script></body></html>

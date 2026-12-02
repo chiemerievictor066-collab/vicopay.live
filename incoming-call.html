@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#050f3d">
+<title>Incoming VicoPay call</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#050f3d;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#s{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(56px + env(safe-area-inset-top)) 24px calc(48px + env(safe-area-inset-bottom));background:radial-gradient(120% 70% at 50% 0,#1f3fd1 0,#0a1a6b 55%,#050f3d 100%)}
+.t{font-weight:700;opacity:.85;letter-spacing:.02em}.av{width:150px;height:150px;border-radius:50%;margin:26px auto 18px;background:#16309a;display:grid;place-items:center;font-size:60px;font-weight:800;overflow:hidden;border:3px solid #ffffff55}.av img{width:100%;height:100%;object-fit:cover}
+.ring .av{animation:pulse 1.6s ease-out infinite}@keyframes pulse{0%{box-shadow:0 0 0 0 #4fa3ff99}100%{box-shadow:0 0 0 36px #4fa3ff00}}
+h1{margin:0;font-size:30px}p{margin:8px 0 0;opacity:.88;font-size:17px;min-height:24px}
+.row{display:flex;gap:64px;justify-content:center;width:100%}.row div{display:flex;flex-direction:column;align-items:center;gap:10px;font-weight:700}
+button.c{width:76px;height:76px;border-radius:50%;border:0;font-size:32px;color:#fff;cursor:pointer;display:grid;place-items:center}.rej{background:#e5173f;box-shadow:0 10px 26px #e5173f88}.acc{background:#19b84a;box-shadow:0 10px 26px #19b84a88}
+.ring .acc{animation:shake 1.2s ease-in-out infinite}@keyframes shake{0%,100%{transform:rotate(0)}10%,30%{transform:rotate(-12deg)}20%,40%{transform:rotate(12deg)}50%{transform:rotate(0)}}
+.done .row.a{display:none}.row.b{display:none}.done .row.b{display:flex}.row.b a{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#ffffff26;color:#fff;font-size:26px;text-decoration:none}
+@media(prefers-reduced-motion:reduce){.ring .av,.ring .acc{animation:none}}
+</style></head><body>
+<div id="s" class="ring">
+  <div class="t" id="k">VicoPay call…</div>
+  <div><div class="av" id="av">👤</div><h1 id="nm">…</h1><p id="st">is calling you</p></div>
+  <div class="row a"><div><button class="c rej" id="rj" type="button" aria-label="Reject">✕</button>Reject</div><div><button class="c acc" id="ac" type="button" aria-label="Accept">📞</button>Accept</div></div>
+  <div class="row b"><div><a id="cbv" href="#" aria-label="Call back">📞</a>Call back</div><div><a href="calls.html" aria-label="Calls">🕘</a>Calls</div></div>
+</div>
+<script src="auth.js"></script><script>if(window.VicoAuth&&VicoAuth.requireLogin)VicoAuth.requireLogin();</script>
+<script src="vico-ring.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, q = new URLSearchParams(location.search);
+  var id = q.get("call") || "", kind = q.get("kind") === "video" ? "video" : "voice", action = q.get("action") || "", ended = false, timer = null, who = null;
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function api(p, body) { return fetch(p, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { d.__s = r.status; return d; }); }); }
+  $("k").textContent = "VicoPay " + kind + " call…"; document.title = "Incoming VicoPay " + kind + " call";
+  function peer(p) { if (!p) return; who = p; $("nm").textContent = p.displayName || p.handle || "VicoPay user"; $("av").innerHTML = p.avatar ? '<img alt="" src="' + esc(p.avatar) + '">' : esc(String(p.displayName || "?").charAt(0).toUpperCase()); }
+  function done(msg) {
+    if (ended) return; ended = true; clearInterval(timer); if (window.VicoRing) VicoRing.stop();
+    $("s").className = "done"; $("st").textContent = msg;
+    if (who && who.handle) $("cbv").href = "active-call.html?to=" + encodeURIComponent(who.handle) + "&kind=" + kind; else $("cbv").style.display = "none";
+  }
+  function accept() { if (ended) return; ended = true; if (window.VicoRing) VicoRing.stop(); location.href = "active-call.html?call=" + encodeURIComponent(id) + "&kind=" + kind + "&incoming=1"; }
+  function reject() { if (ended) return; api("/api/vm/calls/" + encodeURIComponent(id) + "/decline", {}); done("Call rejected"); setTimeout(function () { try { window.close(); } catch (e) { } }, 1200); }
+  $("ac").onclick = accept; $("rj").onclick = reject;
+  if (!id) { done("This call is no longer available."); return; }
+  api("/api/vm/calls/" + encodeURIComponent(id)).then(function (d) {
+    if (!d.success) { done(d.__s === 404 ? "This call is no longer available." : (d.message || "Could not load the call.")); return; }
+    peer(d["with"]);
+    if (d.status !== "ringing") { done(d.status === "missed" || d.status === "cancelled" ? "Missed call" : d.status === "active" ? "This call was answered on another device." : "Call ended"); return; }
+    if (action === "accept") { accept(); return; }
+    if (action === "reject") { reject(); return; }
+    if (window.VicoRing) VicoRing.start();
+    timer = setInterval(function () {   // the caller may hang up, or it may time out
+      api("/api/vm/calls/" + encodeURIComponent(id)).then(function (s) { if (s.success && s.status !== "ringing") done(s.status === "missed" || s.status === "cancelled" ? "Missed call" : s.status === "active" ? "Answered on another device" : "Call ended"); });
+    }, 2000);
+  });
+})();
+</script></body></html>
