@@ -37,21 +37,20 @@ function updateCount(){let n=room?Math.max(0,room.remoteParticipants.size-1):0;$
   var PAGES = [
     ["Main", [
       ["home.html", "Home"], ["live-room.html", "Live Room"], ["watch-live.html", "Watch Live"], ["Go-Live.html", "Go Live"],
-      ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"],
-      ["settings.html", "Settings"]
+      ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"]
     ]],
     ["Live & Creators", [
       ["hosts.html", "Host Ranking"], ["gifters.html", "Gifter Ranking"], ["pk-battles.html", "PK Battles"], ["fan-club.html", "Fan Club"],
       ["product-live.html", "Go Live with a Product"], ["creator-partnership.html", "Creator Partnership"],
-      ["host-wallet.html", "Host Wallet"], ["creator-withdrawal.html", "Withdrawal"]
+      ["host-wallet.html", "Host Wallet"]
     ]],
     ["VIP", [
       ["vip-watch.html", "VIP Watch Live"], ["vip-go-live.html", "VIP Go Live"], ["vip-profile.html", "My VIP"],
-      ["vip-upgrade.html", "Upgrade to VIP"], ["vip-gift-shop.html", "VIP Gift Shop"]
+      ["vip-upgrade.html", "Upgrade to VIP"]
     ]],
     ["Wallet & Coins", [
       ["wallet.html", "Wallet"], ["vico-wallet.html", "Vico Wallet"], ["gifters-wallet.html", "Gifter Wallet"], ["buy-coin.html", "Buy Coins"],
-      ["coin-history.html", "Coin History"], ["gift-shop.html", "Gift Shop"], ["my-gifts.html", "My Gifts"]
+      ["coin-history.html", "Coin History"], ["my-gifts.html", "My Gifts"]
     ]],
     ["Global Market", [
       ["global-market-community.html", "Global Market Community"], ["vico-versa.html", "Vico Versa"], ["vico-marketplace.html", "Marketplace"],
@@ -70,10 +69,8 @@ function updateCount(){let n=room?Math.max(0,room.remoteParticipants.size-1):0;$
     ["Help & Information", [
       ["help-center.html", "Help Center"], ["contact.html", "Contact"], ["about.html", "About Us"],
       ["community-guidelines.html", "Community Guidelines"], ["terms.html", "Terms of Service"], ["privacy.html", "Privacy Policy"]
-    ]],
-    ["Account", [
-      ["welcome-page.html", "Welcome"], ["join-now.html", "Sign In"], ["signup.html", "Create Account"]
     ]]
+
   ];
 
   function esc(t) { var d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; }
@@ -106,11 +103,41 @@ function updateCount(){let n=room?Math.max(0,room.remoteParticipants.size-1):0;$
     "#vmPanel .vm-note{flex:1;font-size:12px;font-weight:700;color:#b42318;padding-left:4px;opacity:0;transition:opacity .2s}#vmPanel .vm-note.show{opacity:1}" +
     "#vmLock{width:26px;height:26px;display:grid;place-items:center;border:0;background:transparent;color:#14224d;opacity:.28;cursor:pointer;border-radius:8px;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}" +
     "#vmLock:hover{opacity:.5}#vmLock svg{width:14px;height:14px}" +
+    "#vmPanel .vm-acct{border-top:1px solid #e3efe7;padding:6px 8px;display:flex;flex-direction:column;gap:2px}#vmPanel .vm-acct a,#vmPanel .vm-acct button{display:block;text-align:left;width:100%;box-sizing:border-box;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#14224d;text-decoration:none;font:700 15px system-ui,sans-serif;cursor:pointer}#vmPanel .vm-acct a:hover,#vmPanel .vm-acct button:hover{background:#e6f6ec}#vmPanel .vm-acct .out{color:#b42318}" +
+    "#vmPanel .vm-lockmsg{padding:26px 16px;text-align:center;color:#14224d;font-weight:700;line-height:1.5}#vmPanel .vm-lockmsg a{display:inline-block;margin-top:12px;background:#16a34a;color:#fff;text-decoration:none;font-weight:800;padding:11px 18px;border-radius:12px}" +
     "body.vm-lock{overflow:hidden}" +
     "@media print{#vmRail,#vmShade,#vmPanel{display:none!important}html{padding-left:0!important}}";
   document.head.appendChild(css);
 
-  var rail, btn, shade, panel, find, list, note;
+  var rail, btn, shade, panel, find, list, note, acct;
+
+  // Who may use the menu: only someone signed in whose email AND phone number are verified.
+  var gate = { state: "checking" };   // checking | ok | signin | verify
+  function lockedHtml() {
+    if (gate.state === "checking") return '<div class="vm-lockmsg">Checking your account…</div>';
+    if (gate.state === "signin") return '<div class="vm-lockmsg">Please sign in to open the pages.<br><a href="join-now.html">Sign in</a></div>';
+    return '<div class="vm-lockmsg">Verify your email and phone number to use VicoPay.<br><a href="verify-phone.html">Verify now</a></div>';
+  }
+  function checkGate() {
+    function go() {
+      if (!window.VicoAuth || !VicoAuth.isSignedIn()) { gate.state = "signin"; return draw(); }
+      var c = null; try { c = sessionStorage.getItem("vmGateOk"); } catch (e) { /* ignore */ }
+      if (c === "1") { gate.state = "ok"; return draw(); }
+      fetch("/api/vm/status").then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
+        if (d && d.success && d.emailVerified && d.phoneVerified) { gate.state = "ok"; try { sessionStorage.setItem("vmGateOk", "1"); } catch (e) { /* ignore */ } }
+        else gate.state = (d && d.success) ? "verify" : "signin";
+        draw();
+      }).catch(function () { gate.state = "verify"; draw(); });
+    }
+    if (window.VicoAuth) return go();
+    var sc = document.createElement("script"); sc.src = "auth.js"; sc.onload = go; sc.onerror = function () { gate.state = "signin"; draw(); }; document.head.appendChild(sc);
+  }
+  function draw() {
+    if (!list) return;
+    list.innerHTML = gate.state === "ok" ? listHtml(find ? find.value : "") : lockedHtml();
+    if (find) find.style.display = gate.state === "ok" ? "" : "none";
+    if (acct) acct.style.display = gate.state === "ok" ? "" : "none";
+  }
 
   function listHtml(q) {
     q = (q || "").trim().toLowerCase();
@@ -167,17 +194,20 @@ function updateCount(){let n=room?Math.max(0,room.remoteParticipants.size-1):0;$
       '<div class="vm-head"><div class="vm-title">VicoPay Menu</div><button type="button" class="vm-x" aria-label="Close menu">✕</button></div>' +
       '<input class="vm-find" type="search" placeholder="Find a page…" aria-label="Find a page" autocomplete="off">' +
       '<nav class="vm-list"></nav>' +
+      '<div class="vm-acct"><a href="settings.html">⚙️ Settings</a><button type="button" class="out" id="vmOut">Sign out</button></div>' +
       '<div class="vm-foot"><span class="vm-note" role="status"></span>' +
       '<button type="button" id="vmLock" aria-label="Restricted" title="Restricted"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button></div>';
     document.body.appendChild(rail); document.body.appendChild(shade); document.body.appendChild(panel);
     find = panel.querySelector(".vm-find"); list = panel.querySelector(".vm-list"); note = panel.querySelector(".vm-note");
-    list.innerHTML = listHtml("");
+    acct = panel.querySelector(".vm-acct");
+    draw(); checkGate();
+    document.getElementById("vmOut").addEventListener("click", function () { try { sessionStorage.removeItem("vmGateOk"); } catch (e) { /* ignore */ } if (window.VicoAuth && VicoAuth.signOut) VicoAuth.signOut(); else location.href = "join-now.html"; });
 
     btn.addEventListener("click", function () { panel.classList.contains("open") ? close() : open(); });
     shade.addEventListener("click", close);
     panel.querySelector(".vm-x").addEventListener("click", close);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && panel.classList.contains("open")) close(); });
-    find.addEventListener("input", function () { list.innerHTML = listHtml(find.value); });
+    find.addEventListener("input", function () { draw(); });
     list.addEventListener("click", function (e) {
       var a = e.target.closest && e.target.closest("a[href]");
       if (a && a.getAttribute("href") === here) { e.preventDefault(); close(); }   // already on this page

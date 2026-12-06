@@ -11,7 +11,7 @@
     var bar = document.createElement("div"); bar.id = "vmRecharge"; bar.setAttribute("role", "alert");
     bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));z-index:99999;max-width:520px;margin:0 auto;background:#031c5d;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);font:600 14px/1.35 system-ui,sans-serif";
     var t = document.createElement("div"); t.style.flex = "1"; t.textContent = msg || "You have insufficient balance. Recharge your wallet to continue.";
-    var go = document.createElement("a"); go.href = /^[a-z0-9_.-]+\.html$/i.test(url || "") ? url : "wallet.html"; go.textContent = "Recharge wallet";
+    var go = document.createElement("a"); go.href = /^[a-z0-9_.-]+\.html$/i.test(url || "") ? url : "wallet.html"; go.textContent = "Recharge";
     go.style.cssText = "background:#ffc83d;color:#031c5d;text-decoration:none;font-weight:800;padding:9px 12px;border-radius:10px;white-space:nowrap";
     var x = document.createElement("button"); x.type = "button"; x.setAttribute("aria-label", "Dismiss"); x.textContent = "×";
     x.style.cssText = "background:none;border:0;color:#a9c6ec;font-size:22px;cursor:pointer;padding:0 2px";
@@ -669,8 +669,12 @@
   function setWallet(b) {
     b = Number(b); if (!isFinite(b)) return; S.walletBal = b;
     var el = $("walletBal"), btn = $("walletBtn"); if (!el || !btn) return;
-    el.textContent = b.toLocaleString("en-NG"); btn.classList.toggle("low", b < 20);
-    btn.setAttribute("aria-label", "VicoPay Wallet, balance " + b.toLocaleString("en-NG") + " naira");
+    // no amounts on screen: a green sign while there is credit, red when it has finished (tap it to recharge)
+    var r = S.rates || {}, need = Math.min.apply(null, [r.message, r.callMinute].filter(function (x) { return Number(x) > 0; }).concat([1]));
+    var empty = b < need;
+    el.textContent = "●"; btn.classList.toggle("low", empty);
+    btn.setAttribute("aria-label", empty ? "Your credit has finished. Recharge" : "Your credit is available");
+    btn.title = empty ? "Recharge" : "Credit available";
   }
   function loadWallet() { return api("/api/wallet/balance").then(function (d) { if (d && d.success) { S.rates = d.rates || S.rates; setWallet(d.balance); } }).catch(function () {}); }
 

@@ -70,6 +70,15 @@ body.gm.vs-page{background:#eef0ff;min-height:100vh;padding-bottom:84px}
 .rail .liked .cb{background:#ff1f4f!important;border-color:#fff!important}
 .rail .liked svg{fill:#fff!important;color:#fff!important}
 .rail .shared .cb{background:#16a34a!important;border-color:#fff!important}
+
+/* small half-screen gift panel (same idea as the live stream), not the full gift shop */
+#vgBack{position:fixed;inset:0;z-index:9300;background:rgba(0,0,0,.35);display:none}#vgBack.on{display:block}
+#vgSheet{position:fixed;left:0;right:0;bottom:0;z-index:9310;height:50vh;max-height:460px;background:#1b1140;color:#fff;border-radius:20px 20px 0 0;padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 10px);display:none;flex-direction:column;box-shadow:0 -10px 30px rgba(0,0,0,.4)}
+#vgSheet.on{display:flex}#vgSheet .vgh{display:flex;align-items:center;gap:10px;font-weight:900;margin-bottom:8px}#vgSheet .vgh span{margin-left:auto;font-size:13px;font-weight:700;color:#d9c9ff}#vgSheet .vgh a{color:#ffd24d;text-decoration:none;margin-left:8px}
+#vgSheet .vgx{background:#ffffff22;border:0;color:#fff;border-radius:10px;width:30px;height:30px;font-size:16px;cursor:pointer}
+#vgGrid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-content:start}
+#vgGrid button{background:#ffffff14;border:1px solid #ffffff22;border-radius:14px;color:#fff;padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 12px system-ui,sans-serif;cursor:pointer}
+#vgGrid button .e{font-size:28px;line-height:1.1}#vgGrid button:active{background:#7c2df044}
 </style></head>
 <body class="gm vs-page" data-gm-bar="none">
 <div class="vv">
@@ -173,7 +182,7 @@ $("rMore").onclick=function(){var v=feed[cur];if(!v)return;var w=(v._s||{}).webs
 $("rDl").onclick=function(){var v=feed[cur];if(!v)return;VicoSocial.download("/api/videos/"+v.id+"/download","vico-video-"+v.id+".mp4",true);};
 $("rLike").onclick=function(){if(!gmSignedIn()){gmNeedLogin();return;}var v=feed[cur];if(!v||v.liked)return;gmApi("/api/videos/"+v.id+"/like",{method:"POST",body:{}}).then(function(d){if(d.success){v.liked=d.liked;v.likes=d.likes;info(v);}else gmToast(d.message);});};
 $("rShare").onclick=function(){var v=feed[cur];if(!v)return;if(!sharedHas(v.id)){sharedAdd(v.id);gmApi("/api/videos/"+v.id+"/share",{method:"POST",body:{}});}info(v);VicoSocial.share(v.title,location.origin+"/vico-videos.html?v="+v.id);};
-$("rGift").onclick=function(){location.href="gift-shop.html";};
+$("rGift").onclick=function(){openGiftSheet();};
 $("rCom").onclick=function(){var v=feed[cur];$("cList").innerHTML="Loading…";$("mCom").classList.add("on");gmApi("/api/videos/"+v.id+"/comments").then(function(d){$("cList").innerHTML=(d.comments||[]).map(function(c){return '<div style="padding:8px 0;border-bottom:1px solid #eef2ff"><b>@'+S.esc(c.author.handle)+'</b> <span style="font-weight:600">'+S.esc(c.body)+'</span></div>';}).join("")||'<div style="color:#5d7096;font-weight:700;padding:8px 0">No comments yet.</div>';});};
 $("cGo").onclick=function(){if(!gmSignedIn()){gmNeedLogin();return;}var v=feed[cur];gmApi("/api/videos/"+v.id+"/comments",{body:{body:$("cIn").value}}).then(function(d){if(d.success){$("cIn").value="";v.comments++;info(v);$("rCom").click();}else gmToast(d.message);});};
 $("cX").onclick=function(){$("mCom").classList.remove("on");};
@@ -213,7 +222,31 @@ window.gmOnCurrency=function(){if(cur>=0)info(feed[cur]);};
 loadGrid();
 (function(){var w=new URLSearchParams(location.search).get("v");if(!w)return;gmApi("/api/videos?id="+encodeURIComponent(w)).then(function(d){if(d.videos&&d.videos.length){feed=d.videos.concat(grid.filter(function(x){return x.id!==d.videos[0].id;}));select(0,true);}});})();
 if(/[?&]upload=1/.test(location.search))setTimeout(function(){var b=$("upB");if(b)b.click();},500);
-</script><script>/*vico-menu*/
+</script><script>
+/* gift panel for a video: pick a gift and it is sent to the owner of the video */
+var VG_ICON={Rose:"🌹",Fire:"🔥",Strawberry:"🍓",Star:"⭐","Power Bike":"🏍️",Trophy:"🏆",Car:"🏎️",Silver:"🥈",Diamond:"💎",Gold:"🥇",Eagle:"🦅",Lion:"🦁",Dragon:"🐉",Elephant:"🐘",Whale:"🐋",Like:"👍"};
+function openGiftSheet(){
+  if(!gmSignedIn()){gmNeedLogin();return;}
+  var v=feed[cur];if(!v||!v.creator)return;
+  if(v.mine){gmToast("You can't send gifts to yourself.");return;}
+  var back=document.getElementById("vgBack"),sh=document.getElementById("vgSheet");
+  if(!back){back=document.createElement("div");back.id="vgBack";sh=document.createElement("div");sh.id="vgSheet";
+    sh.innerHTML='<div class="vgh">🎁 Send a gift<span id="vgBal"></span><button class="vgx" type="button" id="vgX" aria-label="Close">✕</button></div><div id="vgGrid"><div style="grid-column:1/-1;opacity:.8">Loading…</div></div>';
+    document.body.appendChild(back);document.body.appendChild(sh);
+    var shut=function(){back.classList.remove("on");sh.classList.remove("on");};
+    back.onclick=shut;document.getElementById("vgX").onclick=shut;
+    document.getElementById("vgGrid").onclick=function(e){var b=e.target.closest("button[data-g]");if(!b||b.disabled)return;var vv=feed[cur];b.disabled=true;
+      gmApi("/api/gifts/send",{method:"POST",body:{gift:b.dataset.g,hostId:vv.creator.handle}}).then(function(d){b.disabled=false;
+        if(d&&d.success!==false&&!d.message||d&&d.success){gmToast((VG_ICON[b.dataset.g]||"🎁")+" Sent!");if(d.coins!=null)document.getElementById("vgBal").innerHTML="🪙 "+Number(d.coins).toLocaleString()+' <a href="buy-coin.html">Buy coins</a>';}
+        else gmToast((d&&d.message)||"Gift failed.");});};}
+  back.classList.add("on");sh.classList.add("on");
+  gmApi("/api/gifts/catalog").then(function(d){var g=(d&&d.gifts)||[];
+    document.getElementById("vgGrid").innerHTML=g.map(function(x){return '<button type="button" data-g="'+S.esc(x.name)+'"><span class="e">'+(VG_ICON[x.name]||"🎁")+'</span><b>'+S.esc(x.name)+'</b><span>🪙 '+Number(x.price).toLocaleString()+'</span></button>';}).join("")||'<div style="grid-column:1/-1">No gifts available.</div>';});
+  var em=localStorage.getItem("vicoPayEmail")||"";
+  if(em)gmApi("/api/wallet/"+encodeURIComponent(em)).then(function(w){if(w&&w.coins!=null)document.getElementById("vgBal").innerHTML="🪙 "+Number(w.coins).toLocaleString()+' <a href="buy-coin.html">Buy coins</a>';});
+}
+</script>
+<script>/*vico-menu*/
 /* =====================================================
    VicoPay Live — permanent Dashboard rail (green strip on the LEFT edge with the three dashes)
    A permanent green strip sits on the left edge of every page and the page itself starts after it.
@@ -245,21 +278,20 @@ if(/[?&]upload=1/.test(location.search))setTimeout(function(){var b=$("upB");if(
   var PAGES = [
     ["Main", [
       ["home.html", "Home"], ["live-room.html", "Live Room"], ["watch-live.html", "Watch Live"], ["Go-Live.html", "Go Live"],
-      ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"],
-      ["settings.html", "Settings"]
+      ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"]
     ]],
     ["Live & Creators", [
       ["hosts.html", "Host Ranking"], ["gifters.html", "Gifter Ranking"], ["pk-battles.html", "PK Battles"], ["fan-club.html", "Fan Club"],
       ["product-live.html", "Go Live with a Product"], ["creator-partnership.html", "Creator Partnership"],
-      ["host-wallet.html", "Host Wallet"], ["creator-withdrawal.html", "Withdrawal"]
+      ["host-wallet.html", "Host Wallet"]
     ]],
     ["VIP", [
       ["vip-watch.html", "VIP Watch Live"], ["vip-go-live.html", "VIP Go Live"], ["vip-profile.html", "My VIP"],
-      ["vip-upgrade.html", "Upgrade to VIP"], ["vip-gift-shop.html", "VIP Gift Shop"]
+      ["vip-upgrade.html", "Upgrade to VIP"]
     ]],
     ["Wallet & Coins", [
       ["wallet.html", "Wallet"], ["vico-wallet.html", "Vico Wallet"], ["gifters-wallet.html", "Gifter Wallet"], ["buy-coin.html", "Buy Coins"],
-      ["coin-history.html", "Coin History"], ["gift-shop.html", "Gift Shop"], ["my-gifts.html", "My Gifts"]
+      ["coin-history.html", "Coin History"], ["my-gifts.html", "My Gifts"]
     ]],
     ["Global Market", [
       ["global-market-community.html", "Global Market Community"], ["vico-versa.html", "Vico Versa"], ["vico-marketplace.html", "Marketplace"],
@@ -278,10 +310,8 @@ if(/[?&]upload=1/.test(location.search))setTimeout(function(){var b=$("upB");if(
     ["Help & Information", [
       ["help-center.html", "Help Center"], ["contact.html", "Contact"], ["about.html", "About Us"],
       ["community-guidelines.html", "Community Guidelines"], ["terms.html", "Terms of Service"], ["privacy.html", "Privacy Policy"]
-    ]],
-    ["Account", [
-      ["welcome-page.html", "Welcome"], ["join-now.html", "Sign In"], ["signup.html", "Create Account"]
     ]]
+
   ];
 
   function esc(t) { var d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; }
@@ -314,11 +344,41 @@ if(/[?&]upload=1/.test(location.search))setTimeout(function(){var b=$("upB");if(
     "#vmPanel .vm-note{flex:1;font-size:12px;font-weight:700;color:#b42318;padding-left:4px;opacity:0;transition:opacity .2s}#vmPanel .vm-note.show{opacity:1}" +
     "#vmLock{width:26px;height:26px;display:grid;place-items:center;border:0;background:transparent;color:#14224d;opacity:.28;cursor:pointer;border-radius:8px;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}" +
     "#vmLock:hover{opacity:.5}#vmLock svg{width:14px;height:14px}" +
+    "#vmPanel .vm-acct{border-top:1px solid #e3efe7;padding:6px 8px;display:flex;flex-direction:column;gap:2px}#vmPanel .vm-acct a,#vmPanel .vm-acct button{display:block;text-align:left;width:100%;box-sizing:border-box;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#14224d;text-decoration:none;font:700 15px system-ui,sans-serif;cursor:pointer}#vmPanel .vm-acct a:hover,#vmPanel .vm-acct button:hover{background:#e6f6ec}#vmPanel .vm-acct .out{color:#b42318}" +
+    "#vmPanel .vm-lockmsg{padding:26px 16px;text-align:center;color:#14224d;font-weight:700;line-height:1.5}#vmPanel .vm-lockmsg a{display:inline-block;margin-top:12px;background:#16a34a;color:#fff;text-decoration:none;font-weight:800;padding:11px 18px;border-radius:12px}" +
     "body.vm-lock{overflow:hidden}" +
     "@media print{#vmRail,#vmShade,#vmPanel{display:none!important}html{padding-left:0!important}}";
   document.head.appendChild(css);
 
-  var rail, btn, shade, panel, find, list, note;
+  var rail, btn, shade, panel, find, list, note, acct;
+
+  // Who may use the menu: only someone signed in whose email AND phone number are verified.
+  var gate = { state: "checking" };   // checking | ok | signin | verify
+  function lockedHtml() {
+    if (gate.state === "checking") return '<div class="vm-lockmsg">Checking your account…</div>';
+    if (gate.state === "signin") return '<div class="vm-lockmsg">Please sign in to open the pages.<br><a href="join-now.html">Sign in</a></div>';
+    return '<div class="vm-lockmsg">Verify your email and phone number to use VicoPay.<br><a href="verify-phone.html">Verify now</a></div>';
+  }
+  function checkGate() {
+    function go() {
+      if (!window.VicoAuth || !VicoAuth.isSignedIn()) { gate.state = "signin"; return draw(); }
+      var c = null; try { c = sessionStorage.getItem("vmGateOk"); } catch (e) { /* ignore */ }
+      if (c === "1") { gate.state = "ok"; return draw(); }
+      fetch("/api/vm/status").then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
+        if (d && d.success && d.emailVerified && d.phoneVerified) { gate.state = "ok"; try { sessionStorage.setItem("vmGateOk", "1"); } catch (e) { /* ignore */ } }
+        else gate.state = (d && d.success) ? "verify" : "signin";
+        draw();
+      }).catch(function () { gate.state = "verify"; draw(); });
+    }
+    if (window.VicoAuth) return go();
+    var sc = document.createElement("script"); sc.src = "auth.js"; sc.onload = go; sc.onerror = function () { gate.state = "signin"; draw(); }; document.head.appendChild(sc);
+  }
+  function draw() {
+    if (!list) return;
+    list.innerHTML = gate.state === "ok" ? listHtml(find ? find.value : "") : lockedHtml();
+    if (find) find.style.display = gate.state === "ok" ? "" : "none";
+    if (acct) acct.style.display = gate.state === "ok" ? "" : "none";
+  }
 
   function listHtml(q) {
     q = (q || "").trim().toLowerCase();
@@ -375,17 +435,20 @@ if(/[?&]upload=1/.test(location.search))setTimeout(function(){var b=$("upB");if(
       '<div class="vm-head"><div class="vm-title">VicoPay Menu</div><button type="button" class="vm-x" aria-label="Close menu">✕</button></div>' +
       '<input class="vm-find" type="search" placeholder="Find a page…" aria-label="Find a page" autocomplete="off">' +
       '<nav class="vm-list"></nav>' +
+      '<div class="vm-acct"><a href="settings.html">⚙️ Settings</a><button type="button" class="out" id="vmOut">Sign out</button></div>' +
       '<div class="vm-foot"><span class="vm-note" role="status"></span>' +
       '<button type="button" id="vmLock" aria-label="Restricted" title="Restricted"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button></div>';
     document.body.appendChild(rail); document.body.appendChild(shade); document.body.appendChild(panel);
     find = panel.querySelector(".vm-find"); list = panel.querySelector(".vm-list"); note = panel.querySelector(".vm-note");
-    list.innerHTML = listHtml("");
+    acct = panel.querySelector(".vm-acct");
+    draw(); checkGate();
+    document.getElementById("vmOut").addEventListener("click", function () { try { sessionStorage.removeItem("vmGateOk"); } catch (e) { /* ignore */ } if (window.VicoAuth && VicoAuth.signOut) VicoAuth.signOut(); else location.href = "join-now.html"; });
 
     btn.addEventListener("click", function () { panel.classList.contains("open") ? close() : open(); });
     shade.addEventListener("click", close);
     panel.querySelector(".vm-x").addEventListener("click", close);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && panel.classList.contains("open")) close(); });
-    find.addEventListener("input", function () { list.innerHTML = listHtml(find.value); });
+    find.addEventListener("input", function () { draw(); });
     list.addEventListener("click", function (e) {
       var a = e.target.closest && e.target.closest("a[href]");
       if (a && a.getAttribute("href") === here) { e.preventDefault(); close(); }   // already on this page

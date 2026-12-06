@@ -212,6 +212,8 @@ button{font:inherit;color:inherit}
   .acts .pill{padding:8px 10px}
 }
 @media(prefers-reduced-motion:reduce){.typing i,.ringing .big{animation:none}}
+.vm-wallet{width:38px;padding:0!important;justify-content:center;background:#16a34a!important;color:#fff!important;font-size:18px!important}
+.vm-wallet.low{background:#dc2626!important;color:#fff!important}
 </style></head>
 <body class="gm" data-gm="messages">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -250,7 +252,8 @@ button{font:inherit;color:inherit}
     <header class="vm-head">
       <a class="vm-icon" href="global-market-community.html" aria-label="Back to Market Community"><svg class="i"><use href="#i-back"/></svg></a>
       <h1>Vico Message</h1>
-      <a class="vm-wallet" id="walletBtn" href="wallet.html" aria-label="VicoPay Wallet"><span aria-hidden="true">₦</span><span id="walletBal">Wallet</span></a>
+      <button class="vm-icon" id="listDial" type="button" aria-label="Dial a number" title="Dial a number" style="font-size:18px">⌨️</button>
+      <a class="vm-wallet" id="walletBtn" href="wallet.html" aria-label="VicoPay Wallet"><span id="walletBal" aria-hidden="true">●</span></a>
       <button class="vm-icon" id="openSettings" type="button" aria-label="Settings"><svg class="i"><use href="#i-gear"/></svg></button>
     </header>
     <nav class="vm-tabs" role="tablist" aria-label="Vico Message">
@@ -299,6 +302,7 @@ button{font:inherit;color:inherit}
         <div class="who"><b id="chName"></b><small id="chSub"></small></div>
         <button class="round" id="chVoice" type="button" aria-label="Voice call"><svg class="i"><use href="#i-phone"/></svg></button>
         <button class="round vid" id="chVideo" type="button" aria-label="Video call"><svg class="i"><use href="#i-video"/></svg></button>
+        <button class="round" id="chDial" type="button" aria-label="Dial a number" title="Dial a number" style="font-size:16px">⌨️</button>
         <button class="vm-icon" id="chMore" type="button" aria-label="More options" aria-haspopup="true"><svg class="i"><use href="#i-more"/></svg></button>
         <div class="menu" id="chMenu" hidden></div>
       </header>
@@ -332,57 +336,68 @@ button{font:inherit;color:inherit}
 
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.22.3/dist/livekit-client.umd.min.js"></script>
 <script src="auth.js"></script><script src="gm-nav.js"></script><script src="vico-messages-app.js"></script>
+<script>window.__vicoDialNoFab=true;</script>
+<script>document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("#chDial,#listDial");if(t&&window.VicoDial)window.VicoDial.open();});</script>
 <script>/*vico-dial*/
-/* Vico dial pad: type a phone number, see who owns it on Vico Pay, then call them over the internet */
+/* Vico dial pad: type a phone number, see who owns it on Vico Pay, tap the green button to call them over the internet */
 (function(){
   if(window.__vicoDial)return;window.__vicoDial=true;
   var css=document.createElement("style");
-  css.textContent="#vdFab{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:9000;height:52px;padding:0 18px;border:0;border-radius:26px;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;font:800 15px system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer}"+
+  css.textContent="#vdFab{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:9000;height:44px;padding:0 14px;border:0;border-radius:22px;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;font:800 14px system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer}"+
   "#vdBack{position:fixed;inset:0;z-index:9650;background:rgba(5,5,25,.6);display:none;align-items:flex-end;justify-content:center}#vdBack.on{display:flex}"+
   "#vdSheet{width:min(420px,100%);background:#fff;color:#14224d;border-radius:22px 22px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;max-height:94vh;overflow:auto}"+
   "#vdSheet h3{margin:0 0 10px;font-size:18px;display:flex;justify-content:space-between;align-items:center}#vdSheet h3 button{border:0;background:#eef1fb;border-radius:10px;width:34px;height:34px;font-size:18px;cursor:pointer}"+
   "#vdNum{width:100%;box-sizing:border-box;font-size:26px;font-weight:800;letter-spacing:1px;text-align:center;border:1px solid #d9e1f7;border-radius:14px;padding:12px;color:#14224d;background:#f6f8ff}"+
   "#vdRes{min-height:74px;margin:10px 0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;color:#5d7096;font-size:14px}"+
   "#vdRes .who{display:flex;align-items:center;gap:12px;width:100%;text-align:left}#vdRes .av{width:46px;height:46px;border-radius:50%;background:#16a34a;color:#fff;display:grid;place-items:center;font-weight:900;font-size:20px;overflow:hidden;flex:none}#vdRes .av img{width:100%;height:100%;object-fit:cover}"+
-  "#vdRes .who b{display:block;color:#14224d;font-size:16px}#vdRes .who small{color:#5d7096}#vdRes .go{margin-left:auto;display:flex;gap:8px}"+
-  "#vdRes .go button{width:46px;height:46px;border:0;border-radius:50%;font-size:20px;cursor:pointer;background:#16a34a;color:#fff}#vdRes .go button.v{background:#2b5cff}"+
-  "#vdPad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#vdPad button{height:54px;border:0;border-radius:14px;background:#eef1fb;color:#14224d;font-size:22px;font-weight:800;cursor:pointer}#vdPad button:active{background:#d9e1f7}";
+  "#vdRes .who b{display:block;color:#14224d;font-size:16px}#vdRes .who small{color:#5d7096}"+
+  "#vdPad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#vdPad button{height:54px;border:0;border-radius:14px;background:#eef1fb;color:#14224d;font-size:22px;font-weight:800;cursor:pointer}#vdPad button:active{background:#d9e1f7}"+
+  "#vdCall{width:100%;height:58px;margin-top:12px;border:0;border-radius:16px;background:#16a34a;color:#fff;font-size:19px;font-weight:900;cursor:pointer}#vdCall:active{background:#15803d}#vdCall:disabled{opacity:.6}";
   document.head.appendChild(css);
   var fab=document.createElement("button");fab.id="vdFab";fab.type="button";fab.textContent="📞 Dial";
   var back=document.createElement("div");back.id="vdBack";
   back.innerHTML='<div id="vdSheet" role="dialog" aria-label="Dial a number"><h3>Dial a number<button type="button" id="vdX" aria-label="Close">✕</button></h3>'+
    '<input id="vdNum" type="tel" inputmode="tel" autocomplete="off" placeholder="0803 000 0000" maxlength="20">'+
    '<div id="vdRes">Type the phone number</div>'+
-   '<div id="vdPad"></div></div>';
-  function add(){document.body.appendChild(fab);document.body.appendChild(back);init();}
+   '<div id="vdPad"></div><button type="button" id="vdCall">📞 Make call</button></div>';
+  function add(){if(!window.__vicoDialNoFab)document.body.appendChild(fab);document.body.appendChild(back);init();}
   function init(){
-    var $=function(i){return document.getElementById(i);},num=$("vdNum"),res=$("vdRes"),pad=$("vdPad"),timer=null,seq=0;
+    var $=function(i){return document.getElementById(i);},num=$("vdNum"),res=$("vdRes"),pad=$("vdPad"),timer=null,seq=0,found=null;
     "123456789*0#".split("").forEach(function(k){var b=document.createElement("button");b.type="button";b.textContent=k;b.onclick=function(){num.value+=k;changed();};pad.appendChild(b);});
     var plus=document.createElement("button");plus.type="button";plus.textContent="+";plus.onclick=function(){if(!num.value)num.value="+";changed();};
     var del=document.createElement("button");del.type="button";del.textContent="⌫";del.onclick=function(){num.value=num.value.slice(0,-1);changed();};
     var clr=document.createElement("button");clr.type="button";clr.textContent="C";clr.onclick=function(){num.value="";changed();};
     pad.appendChild(plus);pad.appendChild(clr);pad.appendChild(del);
     function esc(s){var d=document.createElement("div");d.textContent=s==null?"":String(s);return d.innerHTML;}
-    function changed(){
-      clearTimeout(timer);var d=num.value.replace(/\D/g,"");
-      if(d.length<7){res.textContent=d.length?"Keep typing the number…":"Type the phone number";return;}
-      res.textContent="Looking up this number…";var my=++seq;
-      timer=setTimeout(function(){
-        fetch("/api/vm/contacts/search?country=NG&q="+encodeURIComponent(num.value.trim())).then(function(r){return r.json().catch(function(){return {};}).then(function(j){j.__s=r.status;return j;});}).then(function(j){
-          if(my!==seq)return;
-          var p=j.people&&j.people[0];
-          if(p){
-            var h=encodeURIComponent(p.handle);
-            res.innerHTML='<div class="who"><div class="av">'+(p.avatar?'<img alt="" src="'+esc(p.avatar)+'">':esc(String(p.displayName||"?").charAt(0).toUpperCase()))+'</div><div><b>'+esc(p.displayName||p.handle)+'</b><small>'+esc(num.value.trim())+' · on Vico Pay</small></div><div class="go"><button type="button" data-k="voice" aria-label="Voice call">📞</button><button type="button" class="v" data-k="video" aria-label="Video call">🎥</button></div></div>';
-            [].forEach.call(res.querySelectorAll("button[data-k]"),function(b){b.onclick=function(){location.href="active-call.html?to="+h+"&kind="+b.dataset.k;};});
-          } else if(j.__s===403||j.__s===401){res.textContent=j.message||"Verify your account to use calls.";}
-          else if(j.__s===429){res.textContent=j.message||"Too many searches. Try again later.";}
-          else {res.textContent="This number is not on Vico Pay yet, or its owner has not verified it.";}
-        }).catch(function(){if(my===seq)res.textContent="Could not look up the number. Check your internet.";});
-      },350);
+    function goCall(kind){location.href="active-call.html?to="+encodeURIComponent(found.handle)+"&kind="+(kind||"voice");}
+    function lookup(then){
+      var my=++seq;found=null;res.textContent="Looking up this number…";
+      fetch("/api/vm/contacts/search?country=NG&q="+encodeURIComponent(num.value.trim())).then(function(r){return r.json().catch(function(){return {};}).then(function(j){j.__s=r.status;return j;});}).then(function(j){
+        if(my!==seq)return;
+        var p=j.people&&j.people[0];
+        if(p){
+          found=p;
+          res.innerHTML='<div class="who"><div class="av">'+(p.avatar?'<img alt="" src="'+esc(p.avatar)+'">':esc(String(p.displayName||"?").charAt(0).toUpperCase()))+'</div><div><b>'+esc(p.displayName||p.handle)+'</b><small>'+esc(num.value.trim())+' · on Vico Pay</small></div></div>';
+          if(then)then();
+        } else if(j.__s===403||j.__s===401){res.textContent=j.message||"Verify your account to use calls.";}
+        else if(j.__s===429){res.textContent=j.message||"Too many searches. Try again later.";}
+        else {res.textContent="This number is not on Vico Pay yet, or its owner has not verified it.";}
+      }).catch(function(){if(my===seq)res.textContent="Could not look up the number. Check your internet.";});
     }
+    function changed(){
+      clearTimeout(timer);found=null;var d=num.value.replace(/\D/g,"");
+      if(d.length<7){res.textContent=d.length?"Keep typing the number…":"Type the phone number";return;}
+      timer=setTimeout(function(){lookup();},350);
+    }
+    $("vdCall").onclick=function(){
+      var d=num.value.replace(/\D/g,"");
+      if(d.length<7){res.textContent="Type the full phone number first.";return;}
+      if(found)return goCall("voice");
+      clearTimeout(timer);lookup(function(){goCall("voice");});   // look the number up, then start the call
+    };
     num.addEventListener("input",function(){num.value=num.value.replace(/[^\d+*#\s()-]/g,"");changed();});
-    fab.onclick=function(){back.classList.add("on");setTimeout(function(){try{num.focus();}catch(e){}},50);};
+    function openIt(){back.classList.add("on");setTimeout(function(){try{num.focus();}catch(e){}},50);}
+    fab.onclick=openIt;window.VicoDial={open:openIt};
     function shut(){back.classList.remove("on");}
     $("vdX").onclick=shut;back.addEventListener("click",function(e){if(e.target===back)shut();});
   }
@@ -421,21 +436,20 @@ button{font:inherit;color:inherit}
   var PAGES = [
     ["Main", [
       ["home.html", "Home"], ["live-room.html", "Live Room"], ["watch-live.html", "Watch Live"], ["Go-Live.html", "Go Live"],
-      ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"],
-      ["settings.html", "Settings"]
+      ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"]
     ]],
     ["Live & Creators", [
       ["hosts.html", "Host Ranking"], ["gifters.html", "Gifter Ranking"], ["pk-battles.html", "PK Battles"], ["fan-club.html", "Fan Club"],
       ["product-live.html", "Go Live with a Product"], ["creator-partnership.html", "Creator Partnership"],
-      ["host-wallet.html", "Host Wallet"], ["creator-withdrawal.html", "Withdrawal"]
+      ["host-wallet.html", "Host Wallet"]
     ]],
     ["VIP", [
       ["vip-watch.html", "VIP Watch Live"], ["vip-go-live.html", "VIP Go Live"], ["vip-profile.html", "My VIP"],
-      ["vip-upgrade.html", "Upgrade to VIP"], ["vip-gift-shop.html", "VIP Gift Shop"]
+      ["vip-upgrade.html", "Upgrade to VIP"]
     ]],
     ["Wallet & Coins", [
       ["wallet.html", "Wallet"], ["vico-wallet.html", "Vico Wallet"], ["gifters-wallet.html", "Gifter Wallet"], ["buy-coin.html", "Buy Coins"],
-      ["coin-history.html", "Coin History"], ["gift-shop.html", "Gift Shop"], ["my-gifts.html", "My Gifts"]
+      ["coin-history.html", "Coin History"], ["my-gifts.html", "My Gifts"]
     ]],
     ["Global Market", [
       ["global-market-community.html", "Global Market Community"], ["vico-versa.html", "Vico Versa"], ["vico-marketplace.html", "Marketplace"],
@@ -454,10 +468,8 @@ button{font:inherit;color:inherit}
     ["Help & Information", [
       ["help-center.html", "Help Center"], ["contact.html", "Contact"], ["about.html", "About Us"],
       ["community-guidelines.html", "Community Guidelines"], ["terms.html", "Terms of Service"], ["privacy.html", "Privacy Policy"]
-    ]],
-    ["Account", [
-      ["welcome-page.html", "Welcome"], ["join-now.html", "Sign In"], ["signup.html", "Create Account"]
     ]]
+
   ];
 
   function esc(t) { var d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; }
@@ -490,11 +502,41 @@ button{font:inherit;color:inherit}
     "#vmPanel .vm-note{flex:1;font-size:12px;font-weight:700;color:#b42318;padding-left:4px;opacity:0;transition:opacity .2s}#vmPanel .vm-note.show{opacity:1}" +
     "#vmLock{width:26px;height:26px;display:grid;place-items:center;border:0;background:transparent;color:#14224d;opacity:.28;cursor:pointer;border-radius:8px;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}" +
     "#vmLock:hover{opacity:.5}#vmLock svg{width:14px;height:14px}" +
+    "#vmPanel .vm-acct{border-top:1px solid #e3efe7;padding:6px 8px;display:flex;flex-direction:column;gap:2px}#vmPanel .vm-acct a,#vmPanel .vm-acct button{display:block;text-align:left;width:100%;box-sizing:border-box;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#14224d;text-decoration:none;font:700 15px system-ui,sans-serif;cursor:pointer}#vmPanel .vm-acct a:hover,#vmPanel .vm-acct button:hover{background:#e6f6ec}#vmPanel .vm-acct .out{color:#b42318}" +
+    "#vmPanel .vm-lockmsg{padding:26px 16px;text-align:center;color:#14224d;font-weight:700;line-height:1.5}#vmPanel .vm-lockmsg a{display:inline-block;margin-top:12px;background:#16a34a;color:#fff;text-decoration:none;font-weight:800;padding:11px 18px;border-radius:12px}" +
     "body.vm-lock{overflow:hidden}" +
     "@media print{#vmRail,#vmShade,#vmPanel{display:none!important}html{padding-left:0!important}}";
   document.head.appendChild(css);
 
-  var rail, btn, shade, panel, find, list, note;
+  var rail, btn, shade, panel, find, list, note, acct;
+
+  // Who may use the menu: only someone signed in whose email AND phone number are verified.
+  var gate = { state: "checking" };   // checking | ok | signin | verify
+  function lockedHtml() {
+    if (gate.state === "checking") return '<div class="vm-lockmsg">Checking your account…</div>';
+    if (gate.state === "signin") return '<div class="vm-lockmsg">Please sign in to open the pages.<br><a href="join-now.html">Sign in</a></div>';
+    return '<div class="vm-lockmsg">Verify your email and phone number to use VicoPay.<br><a href="verify-phone.html">Verify now</a></div>';
+  }
+  function checkGate() {
+    function go() {
+      if (!window.VicoAuth || !VicoAuth.isSignedIn()) { gate.state = "signin"; return draw(); }
+      var c = null; try { c = sessionStorage.getItem("vmGateOk"); } catch (e) { /* ignore */ }
+      if (c === "1") { gate.state = "ok"; return draw(); }
+      fetch("/api/vm/status").then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
+        if (d && d.success && d.emailVerified && d.phoneVerified) { gate.state = "ok"; try { sessionStorage.setItem("vmGateOk", "1"); } catch (e) { /* ignore */ } }
+        else gate.state = (d && d.success) ? "verify" : "signin";
+        draw();
+      }).catch(function () { gate.state = "verify"; draw(); });
+    }
+    if (window.VicoAuth) return go();
+    var sc = document.createElement("script"); sc.src = "auth.js"; sc.onload = go; sc.onerror = function () { gate.state = "signin"; draw(); }; document.head.appendChild(sc);
+  }
+  function draw() {
+    if (!list) return;
+    list.innerHTML = gate.state === "ok" ? listHtml(find ? find.value : "") : lockedHtml();
+    if (find) find.style.display = gate.state === "ok" ? "" : "none";
+    if (acct) acct.style.display = gate.state === "ok" ? "" : "none";
+  }
 
   function listHtml(q) {
     q = (q || "").trim().toLowerCase();
@@ -551,17 +593,20 @@ button{font:inherit;color:inherit}
       '<div class="vm-head"><div class="vm-title">VicoPay Menu</div><button type="button" class="vm-x" aria-label="Close menu">✕</button></div>' +
       '<input class="vm-find" type="search" placeholder="Find a page…" aria-label="Find a page" autocomplete="off">' +
       '<nav class="vm-list"></nav>' +
+      '<div class="vm-acct"><a href="settings.html">⚙️ Settings</a><button type="button" class="out" id="vmOut">Sign out</button></div>' +
       '<div class="vm-foot"><span class="vm-note" role="status"></span>' +
       '<button type="button" id="vmLock" aria-label="Restricted" title="Restricted"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button></div>';
     document.body.appendChild(rail); document.body.appendChild(shade); document.body.appendChild(panel);
     find = panel.querySelector(".vm-find"); list = panel.querySelector(".vm-list"); note = panel.querySelector(".vm-note");
-    list.innerHTML = listHtml("");
+    acct = panel.querySelector(".vm-acct");
+    draw(); checkGate();
+    document.getElementById("vmOut").addEventListener("click", function () { try { sessionStorage.removeItem("vmGateOk"); } catch (e) { /* ignore */ } if (window.VicoAuth && VicoAuth.signOut) VicoAuth.signOut(); else location.href = "join-now.html"; });
 
     btn.addEventListener("click", function () { panel.classList.contains("open") ? close() : open(); });
     shade.addEventListener("click", close);
     panel.querySelector(".vm-x").addEventListener("click", close);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && panel.classList.contains("open")) close(); });
-    find.addEventListener("input", function () { list.innerHTML = listHtml(find.value); });
+    find.addEventListener("input", function () { draw(); });
     list.addEventListener("click", function (e) {
       var a = e.target.closest && e.target.closest("a[href]");
       if (a && a.getAttribute("href") === here) { e.preventDefault(); close(); }   // already on this page

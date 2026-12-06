@@ -5,7 +5,8 @@ module.exports = function makeVicoCalls({ app, db, requireAuth, store, vip, live
   const now = () => Date.now();
   const STAR_GATE = 9000;
   const ngnPerUsd = () => Number(process.env.NGN_PER_USD) || 1500;   // same rate the Ad Center uses
-  const feeForStars = (earned) => earned >= 9000 ? 1 : earned >= 6000 ? 2 : earned >= 3000 ? 3 : 4;
+  const FLAT_FEE_USD = 2;   // one fixed fee for everybody below 9,000 stars (no $4 / $3 / $2 / $1 steps)
+  const feeForStars = () => FLAT_FEE_USD;
   const ready = (async () => {
     const sql = [
       `CREATE TABLE IF NOT EXISTS vico_call_requests (id TEXT PRIMARY KEY, caller TEXT NOT NULL, host TEXT NOT NULL, room_id TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'live', listing_id BIGINT, status TEXT NOT NULL, payment_reference TEXT, created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL)`,
@@ -22,10 +23,10 @@ module.exports = function makeVicoCalls({ app, db, requireAuth, store, vip, live
   const stars = async (email) => { try { return Number(await vip.lifetimeStars(email)) || 0; } catch (_) { return 0; } };
   async function access(caller, host) {
     const [callerVip, hostVip, earned] = await Promise.all([isVip(caller), isVip(host), stars(caller)]);
-    const gate = !callerVip && hostVip;
+    const gate = !callerVip && hostVip && earned < STAR_GATE;   // 9,000+ stars: no fee
     const feeUsd = feeForStars(earned);
     const paid = await db.get("SELECT id FROM vico_call_requests WHERE caller=? AND host=? AND status='paid_access' ORDER BY created_at DESC LIMIT 1", [caller,host]);
-    return { callerVip, hostVip, stars:earned, threshold:STAR_GATE, ngnPerUsd:ngnPerUsd(), feeNgn:Math.round(feeUsd*ngnPerUsd()), requiresPayment:gate && !paid, paidAccess:!!paid, free:!gate || !!paid, feeUsd, feeTier: earned >= 9000 ? '9,000+ stars' : earned >= 6000 ? '6,000–8,999 stars' : earned >= 3000 ? '3,000–5,999 stars' : '0–2,999 stars' };
+    return { callerVip, hostVip, stars:earned, threshold:STAR_GATE, ngnPerUsd:ngnPerUsd(), feeNgn:Math.round(feeUsd*ngnPerUsd()), requiresPayment:gate && !paid, paidAccess:!!paid, free:!gate || !!paid, feeUsd, feeTier: earned >= STAR_GATE ? '9,000+ stars' : 'under 9,000 stars' };
   }
   app.get('/api/calls/access/:handle', requireAuth, async (req,res) => {
     await ready;

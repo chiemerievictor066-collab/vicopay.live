@@ -125,7 +125,7 @@ module.exports = function makeMessageCalls({ app, db, requireAuth, requireActiva
       const advPending = !peer && notifyOffline && adPhoneOf ? !!(await adPhoneOf(other)) : false;   // an advertiser who has not verified yet can still be rung: they get a notification
       if (!peer && !advPending) return bad(res, 409, store.displayNameOf(other) + " has not activated Vico Message yet, so they cannot receive calls. You can still send a message.", { notActivated: true });
       if (await inCall(me)) return bad(res, 409, "You are already on a call.");
-      if (callAccess && env.VM_VIP_CALL_GATE !== "off") {
+      if (callAccess && env.VM_VIP_CALL_GATE === "on") {   // normal calls are never VIP-gated (only wallet credit); set VM_VIP_CALL_GATE=on to bring the gate back
         let a = null; try { a = await callAccess(me, other); } catch (e) { console.error("VM VIP GATE:", e.message); }
         if (a && a.requiresPayment) return bad(res, 402, "Private calls with this VIP are paid. Join their live stream to request a call.", { vipGate: true });
       }
