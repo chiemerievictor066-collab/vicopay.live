@@ -1,7 +1,7 @@
 /* =====================================================
    Vico Pay Live — round "three dots" share button
    Add to a page with:   <script src="share-menu.js"></script>
-   It puts a circle button (three dots) on the page. Tapping it opens WhatsApp, Facebook, Instagram, TikTok, Telegram,
+   It puts a circle button (three dots) on the page. Tapping it opens Facebook, Instagram, TikTok, Telegram,
    X, LinkedIn, Reddit, Invite Friends, Share (phone share sheet), Save and Download.
    Everything shares YOUR personal invite link (from /api/referrals/me), so friends who join through it count for your rewards.
    To move the button, change the --vsm-top / --vsm-right values below.
@@ -78,7 +78,6 @@
   }
 
   var ITEMS = [
-    ["WhatsApp", "💬", "#25d366", function () { open("https://wa.me/?text=" + enc(text())); }],
     ["Facebook", "f", "#1877f2", function () { open("https://www.facebook.com/sharer/sharer.php?u=" + enc(info.link) + "&quote=" + enc(text())); }],
     ["Instagram", "📷", "linear-gradient(135deg,#f58529,#dd2a7b,#8134af)", function () { copy(function () { toast("Link copied. Paste it in Instagram."); open("https://www.instagram.com/"); }); }],
     ["TikTok", "♪", "#111", function () { copy(function () { toast("Link copied. Paste it in TikTok."); open("https://www.tiktok.com/"); }); }],

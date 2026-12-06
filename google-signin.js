@@ -6,8 +6,9 @@
   "use strict";
   function where(data) {
     // new account (or questions not answered yet) -> the welcome questions; returning account -> straight to the home page
-    if (data && data.onboarded) return (window.VicoAuth && VicoAuth.nextUrl) ? VicoAuth.nextUrl("home.html") : "home.html";
-    return "welcome-page.html";
+    var dest = (data && data.onboarded) ? ((window.VicoAuth && VicoAuth.nextUrl) ? VicoAuth.nextUrl("home.html") : "home.html") : "welcome-page.html";
+    try { sessionStorage.setItem("vicoAfterAuth", dest); } catch (e) { /* private mode */ }
+    return "verify-phone.html";   // everyone verifies their phone number (and agrees to the terms) before entering
   }
   window.VicoGoogle = {
     start: function (o) {

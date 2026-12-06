@@ -70,8 +70,8 @@ body.gm.vs-page{background:#f6f8ff;min-height:100vh}
   <label class="gm-lab">Where (city or area, optional)</label><input class="gm-in" id="fL" maxlength="60">
   <label class="gm-lab">Description</label><textarea class="gm-in" id="fD" rows="3" maxlength="1000"></textarea>
   <label class="gm-lab">How will buyers get it?</label>
-  <div class="mk-wrap" id="fMode"><button type="button" class="vb-chip on" data-v="vico">Buy Now on Vico (Paystack)</button><button type="button" class="vb-chip" data-v="direct">Directly with me (phone / WhatsApp)</button></div>
-  <div id="fDirect" style="display:none"><div class="mk-wrap" style="margin-top:8px" id="fCm"><button type="button" class="vb-chip on" data-v="whatsapp">WhatsApp</button><button type="button" class="vb-chip" data-v="phone">Phone call</button></div><label class="gm-lab">Your number</label><input class="gm-in" id="fN" inputmode="tel" maxlength="20" placeholder="0803 000 0000"></div>
+  <div class="mk-wrap" id="fMode"><button type="button" class="vb-chip on" data-v="vico">Buy Now on Vico (Paystack)</button><button type="button" class="vb-chip" data-v="direct">Directly with me (phone / Vico Message)</button></div>
+  <div id="fDirect" style="display:none"><div class="mk-wrap" style="margin-top:8px" id="fCm"><button type="button" class="vb-chip on" data-v="whatsapp">Vico Message</button><button type="button" class="vb-chip" data-v="phone">Phone call</button></div><label class="gm-lab">Your number</label><input class="gm-in" id="fN" inputmode="tel" maxlength="20" placeholder="0803 000 0000"></div>
   <label class="gm-lab" style="display:flex;align-items:center;gap:9px;margin-top:12px"><input id="fCall" type="checkbox" checked style="width:18px;height:18px"> Allow buyers to request a video call when I am live</label><div style="font-size:12px;color:#64748b">The video-call button appears on this product page while you are livestreaming.</div><label class="gm-lab">Photo</label><input type="file" id="fI" accept="image/*"><div id="fPrev" style="margin-top:8px"></div>
   <div class="err" id="fE" style="color:#dc2626;font-weight:700;font-size:13.5px;min-height:18px;margin-top:8px"></div>
   <div style="display:flex;gap:10px;margin-top:12px"><button class="gm-btn" id="fSave" type="button">Post item</button><button class="gm-btn blue" id="fCancel" type="button">Cancel</button></div>
@@ -164,13 +164,13 @@ gmApi("/api/market/sponsored").then(function(d){(d.ads||[]).forEach(function(a){
   var PAGES = [
     ["Main", [
       ["home.html", "Home"], ["live-room.html", "Live Room"], ["watch-live.html", "Watch Live"], ["Go-Live.html", "Go Live"],
-      ["search.html", "Search"], ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"],
-      ["live-room-dashboard.html", "Creator Dashboard"], ["settings.html", "Settings"]
+      ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"],
+      ["settings.html", "Settings"]
     ]],
     ["Live & Creators", [
       ["hosts.html", "Host Ranking"], ["gifters.html", "Gifter Ranking"], ["pk-battles.html", "PK Battles"], ["fan-club.html", "Fan Club"],
-      ["animal-filters.html", "Animal Filters"], ["product-live.html", "Go Live with a Product"], ["creator-partnership.html", "Creator Partnership"],
-      ["host-wallet.html", "Live Room Wallet"], ["creator-withdrawal.html", "Withdrawal"], ["payout-setup.html", "Payout Account"]
+      ["product-live.html", "Go Live with a Product"], ["creator-partnership.html", "Creator Partnership"],
+      ["host-wallet.html", "Host Wallet"], ["creator-withdrawal.html", "Withdrawal"]
     ]],
     ["VIP", [
       ["vip-watch.html", "VIP Watch Live"], ["vip-go-live.html", "VIP Go Live"], ["vip-profile.html", "My VIP"],
@@ -184,7 +184,7 @@ gmApi("/api/market/sponsored").then(function(d){(d.ads||[]).forEach(function(a){
       ["global-market-community.html", "Global Market Community"], ["vico-versa.html", "Vico Versa"], ["vico-marketplace.html", "Marketplace"],
       ["vico-videos.html", "Videos"], ["vico-studio.html", "Vico Studio"], ["vico-messages.html", "Messages"], ["calls.html", "Calls"],
       ["call-history.html", "Call History"], ["call-settings.html", "Call Settings"], ["vico-business-center.html", "Business Center"],
-      ["vico-trusted-business.html", "Trusted Business"], ["global-enquiry.html", "Make an Enquiry"]
+      ["global-enquiry.html", "Make an Enquiry"]
     ]],
     ["Advertising", [
       ["vico-ad-center.html", "Vico Ad Center"], ["ad-sense-home.html", "Ad Center Home"], ["personal-ads.html", "Personal Ads"],
@@ -192,8 +192,7 @@ gmApi("/api/market/sponsored").then(function(d){(d.ads||[]).forEach(function(a){
       ["national-ads.html", "National Ads"]
     ]],
     ["Competitions & Rewards", [
-      ["campaigns.html", "Competitions"], ["campaign-apply.html", "Apply for a Competition"], ["appreciation.html", "Appreciation Rewards"],
-      ["invite-friends.html", "Invite Friends"], ["forex.html", "Forex Academy"], ["motivational-page.html", "Your Moment"]
+      ["campaigns.html", "Competitions"], ["campaign-apply.html", "Apply for a Competition"],       ["invite-friends.html", "Invite Friends"], ["forex.html", "Forex Academy"]
     ]],
     ["Help & Information", [
       ["help-center.html", "Help Center"], ["contact.html", "Contact"], ["about.html", "About Us"],

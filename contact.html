@@ -43,7 +43,7 @@ footer a{margin:0 8px;text-decoration:none}
 <div class="grid" id="channels">
 <div class="card"><b>🎧 Help Center</b>Find answers fast or open a support ticket.<br><a href="help-center.html">Open Help Center</a></div>
 <div class="card" id="emailCard" style="display:none"><b>✉️ Email</b><a id="emailLink" href="#"></a></div>
-<div class="card" id="waCard" style="display:none"><b>💬 WhatsApp</b><a id="waLink" href="#" target="_blank" rel="noopener">Chat with support</a></div>
+<div class="card" id="waCard"><b>💬 Vico Message</b><a id="waLink" href="vico-messages.html">Chat on Vico Message</a> &nbsp;·&nbsp; <a id="callLink" href="calls.html">📞 Call</a></div>
 </div>
 <p class="small" id="reply"></p>
 <h2>Send us a message</h2>
@@ -72,7 +72,6 @@ footer a{margin:0 8px;text-decoration:none}
   var cfg=await api("/api/support/config");
   if(cfg._ok){
     if(cfg.email){$("emailCard").style.display="block";$("emailLink").textContent=cfg.email;$("emailLink").href="mailto:"+cfg.email;}
-    if(cfg.whatsapp){$("waCard").style.display="block";$("waLink").href="https://wa.me/"+cfg.whatsapp;}
     if(cfg.replyTime)$("reply").textContent="Typical reply time: "+cfg.replyTime;
     var cats=cfg.categories&&cfg.categories.length?cfg.categories:["other"];
     $("cat").innerHTML=cats.map(function(c){return '<option value="'+VicoUI.esc(c)+'">'+VicoUI.esc(c.charAt(0).toUpperCase()+c.slice(1))+"</option>";}).join("");
@@ -120,13 +119,13 @@ footer a{margin:0 8px;text-decoration:none}
   var PAGES = [
     ["Main", [
       ["home.html", "Home"], ["live-room.html", "Live Room"], ["watch-live.html", "Watch Live"], ["Go-Live.html", "Go Live"],
-      ["search.html", "Search"], ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"],
-      ["live-room-dashboard.html", "Creator Dashboard"], ["settings.html", "Settings"]
+      ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"],
+      ["settings.html", "Settings"]
     ]],
     ["Live & Creators", [
       ["hosts.html", "Host Ranking"], ["gifters.html", "Gifter Ranking"], ["pk-battles.html", "PK Battles"], ["fan-club.html", "Fan Club"],
-      ["animal-filters.html", "Animal Filters"], ["product-live.html", "Go Live with a Product"], ["creator-partnership.html", "Creator Partnership"],
-      ["host-wallet.html", "Live Room Wallet"], ["creator-withdrawal.html", "Withdrawal"], ["payout-setup.html", "Payout Account"]
+      ["product-live.html", "Go Live with a Product"], ["creator-partnership.html", "Creator Partnership"],
+      ["host-wallet.html", "Host Wallet"], ["creator-withdrawal.html", "Withdrawal"]
     ]],
     ["VIP", [
       ["vip-watch.html", "VIP Watch Live"], ["vip-go-live.html", "VIP Go Live"], ["vip-profile.html", "My VIP"],
@@ -140,7 +139,7 @@ footer a{margin:0 8px;text-decoration:none}
       ["global-market-community.html", "Global Market Community"], ["vico-versa.html", "Vico Versa"], ["vico-marketplace.html", "Marketplace"],
       ["vico-videos.html", "Videos"], ["vico-studio.html", "Vico Studio"], ["vico-messages.html", "Messages"], ["calls.html", "Calls"],
       ["call-history.html", "Call History"], ["call-settings.html", "Call Settings"], ["vico-business-center.html", "Business Center"],
-      ["vico-trusted-business.html", "Trusted Business"], ["global-enquiry.html", "Make an Enquiry"]
+      ["global-enquiry.html", "Make an Enquiry"]
     ]],
     ["Advertising", [
       ["vico-ad-center.html", "Vico Ad Center"], ["ad-sense-home.html", "Ad Center Home"], ["personal-ads.html", "Personal Ads"],
@@ -148,8 +147,7 @@ footer a{margin:0 8px;text-decoration:none}
       ["national-ads.html", "National Ads"]
     ]],
     ["Competitions & Rewards", [
-      ["campaigns.html", "Competitions"], ["campaign-apply.html", "Apply for a Competition"], ["appreciation.html", "Appreciation Rewards"],
-      ["invite-friends.html", "Invite Friends"], ["forex.html", "Forex Academy"], ["motivational-page.html", "Your Moment"]
+      ["campaigns.html", "Competitions"], ["campaign-apply.html", "Apply for a Competition"],       ["invite-friends.html", "Invite Friends"], ["forex.html", "Forex Academy"]
     ]],
     ["Help & Information", [
       ["help-center.html", "Help Center"], ["contact.html", "Contact"], ["about.html", "About Us"],

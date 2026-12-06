@@ -59,6 +59,17 @@ body.gm.vs-page{background:#eef0ff;min-height:100vh;padding-bottom:84px}
  .ban .cl{font-size:38px}.ban .wn{padding:10px 14px;font-size:14px}.ban{padding:14px}
  body.pl-open .vs-nav{display:none}
 }
+
+/* smaller side buttons so nothing is covered (notification bell etc.) */
+.rail{gap:5px!important;bottom:70px!important;right:8px!important}
+.rail .av{width:40px!important;height:40px!important;border-width:2px!important;font-size:18px!important}
+.rail .plus{width:18px!important;height:18px!important;font-size:14px!important;line-height:18px!important;bottom:-6px!important}
+.rail .cb{width:36px!important;height:36px!important;font-size:18px!important}
+.rail .cb svg{width:20px!important;height:20px!important}
+.rail button{font-size:11px!important;gap:1px!important}
+.rail .liked .cb{background:#ff1f4f!important;border-color:#fff!important}
+.rail .liked svg{fill:#fff!important;color:#fff!important}
+.rail .shared .cb{background:#16a34a!important;border-color:#fff!important}
 </style></head>
 <body class="gm vs-page" data-gm-bar="none">
 <div class="vv">
@@ -105,6 +116,12 @@ body.gm.vs-page{background:#eef0ff;min-height:100vh;padding-bottom:84px}
 
 <script src="auth.js"></script><script src="gm-nav.js"></script><script src="vico-shell.js"></script><script src="vico-buy.js"></script><script src="vico-social.js"></script>
 <script>
+/* one share per video per person: remembered on this device, no counter shown */
+function sharedList(){try{return JSON.parse(localStorage.getItem("vicoSharedVideos")||"[]");}catch(e){return [];}}
+function sharedHas(id){return sharedList().indexOf(String(id))!==-1;}
+function sharedAdd(id){try{var l=sharedList();l.push(String(id));localStorage.setItem("vicoSharedVideos",JSON.stringify(l.slice(-500)));}catch(e){}}
+</script>
+<script>
 var S=VicoShell,tab="foryou",cat="",feed=[],grid=[],cur=-1,MAXS=90,CATS=["Shopping","Business","Lifestyle","Entertainment"],MORE=["Tech","Earn","Deals","Community","Other"],wasPlaying=true;
 function $(i){return document.getElementById(i);}
 function fmtN(n){n=Number(n)||0;return n>=1e6?(n/1e6).toFixed(1)+"M":n>=1e3?(n/1e3).toFixed(1)+"K":String(n);}
@@ -139,7 +156,7 @@ function info(v){var c=v.creator,st=v._s||{},fo=v.mine||v.following||st.followin
  $("rLike").className=v.liked?"liked":"";$("rLike").innerHTML='<span class="cb">'+S.icon("heart",30)+'</span><span>'+fmtN(v.likes)+'</span>';
  $("rCom").innerHTML='<span class="cb">'+S.icon("chat",28)+'</span><span>'+fmtN(v.comments)+'</span>';
  $("rSave").className=st.saved?"saved":"";$("rSave").innerHTML='<span class="cb">'+(st.saved?"🔖":"🏷️")+'</span><span>'+(st.saved?"Saved":"Save")+'</span>';
- $("rShare").innerHTML='<span class="cb">'+S.icon("share",28)+'</span><span>'+fmtN(v.shares)+'</span>';$("rGift").innerHTML='<span class="cb">'+S.icon("gift",30)+'</span>';
+ $("rShare").className=sharedHas(v.id)?"shared":"";$("rShare").innerHTML='<span class="cb">'+S.icon("share",28)+'</span><span>'+(sharedHas(v.id)?"Shared":"Share")+'</span>';$("rGift").innerHTML='<span class="cb">'+S.icon("gift",30)+'</span>';
  $("rDl").innerHTML='<span class="cb">⬇️</span><span>Download</span>';
  $("rMore").innerHTML='<span class="cb" style="font-size:28px;font-weight:900;letter-spacing:1px;padding-bottom:7px'+(st.website?';background:#2b8cff;border-color:#fff':'')+'">⋯</span><span>'+(st.website?"Website":"Link")+'</span>';
  var pr=v.product?'<div class="prod"><b>'+S.esc(v.product.title)+' · '+gmM(v.product.price)+'</b><button class="vs-btn" id="pBuy" type="button">Buy Now</button></div>':"";
@@ -154,8 +171,8 @@ $("rAv").onclick=function(){var v=feed[cur];if(v&&!v.mine&&!(v.following||(v._s&
 $("rSave").onclick=function(){var v=feed[cur];if(!v)return;VicoSocial.save("video",v.id).then(function(d){if(d.success){v._s=v._s||{};v._s.saved=d.saved;info(v);gmToast(d.saved?"Saved to your list (Saved tab).":"Removed from Saved.");}else if(d.message)gmToast(d.message);});};
 $("rMore").onclick=function(){var v=feed[cur];if(!v)return;var w=(v._s||{}).website;if(w)window.open(w,"_blank","noopener,noreferrer");else gmToast("This creator has not linked another website.");};
 $("rDl").onclick=function(){var v=feed[cur];if(!v)return;VicoSocial.download("/api/videos/"+v.id+"/download","vico-video-"+v.id+".mp4",true);};
-$("rLike").onclick=function(){if(!gmSignedIn()){gmNeedLogin();return;}var v=feed[cur];gmApi("/api/videos/"+v.id+"/like",{method:"POST",body:{}}).then(function(d){if(d.success){v.liked=d.liked;v.likes=d.likes;info(v);}else gmToast(d.message);});};
-$("rShare").onclick=function(){var v=feed[cur];gmApi("/api/videos/"+v.id+"/share",{method:"POST",body:{}});v.shares++;info(v);VicoSocial.share(v.title,location.origin+"/vico-videos.html?v="+v.id);};
+$("rLike").onclick=function(){if(!gmSignedIn()){gmNeedLogin();return;}var v=feed[cur];if(!v||v.liked)return;gmApi("/api/videos/"+v.id+"/like",{method:"POST",body:{}}).then(function(d){if(d.success){v.liked=d.liked;v.likes=d.likes;info(v);}else gmToast(d.message);});};
+$("rShare").onclick=function(){var v=feed[cur];if(!v)return;if(!sharedHas(v.id)){sharedAdd(v.id);gmApi("/api/videos/"+v.id+"/share",{method:"POST",body:{}});}info(v);VicoSocial.share(v.title,location.origin+"/vico-videos.html?v="+v.id);};
 $("rGift").onclick=function(){location.href="gift-shop.html";};
 $("rCom").onclick=function(){var v=feed[cur];$("cList").innerHTML="Loading…";$("mCom").classList.add("on");gmApi("/api/videos/"+v.id+"/comments").then(function(d){$("cList").innerHTML=(d.comments||[]).map(function(c){return '<div style="padding:8px 0;border-bottom:1px solid #eef2ff"><b>@'+S.esc(c.author.handle)+'</b> <span style="font-weight:600">'+S.esc(c.body)+'</span></div>';}).join("")||'<div style="color:#5d7096;font-weight:700;padding:8px 0">No comments yet.</div>';});};
 $("cGo").onclick=function(){if(!gmSignedIn()){gmNeedLogin();return;}var v=feed[cur];gmApi("/api/videos/"+v.id+"/comments",{body:{body:$("cIn").value}}).then(function(d){if(d.success){$("cIn").value="";v.comments++;info(v);$("rCom").click();}else gmToast(d.message);});};
@@ -228,13 +245,13 @@ if(/[?&]upload=1/.test(location.search))setTimeout(function(){var b=$("upB");if(
   var PAGES = [
     ["Main", [
       ["home.html", "Home"], ["live-room.html", "Live Room"], ["watch-live.html", "Watch Live"], ["Go-Live.html", "Go Live"],
-      ["search.html", "Search"], ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"],
-      ["live-room-dashboard.html", "Creator Dashboard"], ["settings.html", "Settings"]
+      ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"],
+      ["settings.html", "Settings"]
     ]],
     ["Live & Creators", [
       ["hosts.html", "Host Ranking"], ["gifters.html", "Gifter Ranking"], ["pk-battles.html", "PK Battles"], ["fan-club.html", "Fan Club"],
-      ["animal-filters.html", "Animal Filters"], ["product-live.html", "Go Live with a Product"], ["creator-partnership.html", "Creator Partnership"],
-      ["host-wallet.html", "Live Room Wallet"], ["creator-withdrawal.html", "Withdrawal"], ["payout-setup.html", "Payout Account"]
+      ["product-live.html", "Go Live with a Product"], ["creator-partnership.html", "Creator Partnership"],
+      ["host-wallet.html", "Host Wallet"], ["creator-withdrawal.html", "Withdrawal"]
     ]],
     ["VIP", [
       ["vip-watch.html", "VIP Watch Live"], ["vip-go-live.html", "VIP Go Live"], ["vip-profile.html", "My VIP"],
@@ -248,7 +265,7 @@ if(/[?&]upload=1/.test(location.search))setTimeout(function(){var b=$("upB");if(
       ["global-market-community.html", "Global Market Community"], ["vico-versa.html", "Vico Versa"], ["vico-marketplace.html", "Marketplace"],
       ["vico-videos.html", "Videos"], ["vico-studio.html", "Vico Studio"], ["vico-messages.html", "Messages"], ["calls.html", "Calls"],
       ["call-history.html", "Call History"], ["call-settings.html", "Call Settings"], ["vico-business-center.html", "Business Center"],
-      ["vico-trusted-business.html", "Trusted Business"], ["global-enquiry.html", "Make an Enquiry"]
+      ["global-enquiry.html", "Make an Enquiry"]
     ]],
     ["Advertising", [
       ["vico-ad-center.html", "Vico Ad Center"], ["ad-sense-home.html", "Ad Center Home"], ["personal-ads.html", "Personal Ads"],
@@ -256,8 +273,7 @@ if(/[?&]upload=1/.test(location.search))setTimeout(function(){var b=$("upB");if(
       ["national-ads.html", "National Ads"]
     ]],
     ["Competitions & Rewards", [
-      ["campaigns.html", "Competitions"], ["campaign-apply.html", "Apply for a Competition"], ["appreciation.html", "Appreciation Rewards"],
-      ["invite-friends.html", "Invite Friends"], ["forex.html", "Forex Academy"], ["motivational-page.html", "Your Moment"]
+      ["campaigns.html", "Competitions"], ["campaign-apply.html", "Apply for a Competition"],       ["invite-friends.html", "Invite Friends"], ["forex.html", "Forex Academy"]
     ]],
     ["Help & Information", [
       ["help-center.html", "Help Center"], ["contact.html", "Contact"], ["about.html", "About Us"],

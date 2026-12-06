@@ -15,7 +15,7 @@
     ["Go-Live.html", "Go Live"],
     ["profile.html", "Profile"],
     ["live-room-dashboard.html", "Creator Dashboard"],
-    ["host-wallet.html", "Live Room Wallet"],
+    ["host-wallet.html", "Host Wallet"],
     ["creator-withdrawal.html", "Withdrawal"],
     ["hosts.html", "Host Ranking"],
     ["gifters.html", "Gifter Ranking"],

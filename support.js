@@ -1,6 +1,6 @@
 // =====================================================
 // VicoPay Live — Help Center support tickets
-//   Public:    GET  /api/support/config                    -> support email / WhatsApp shown on the Help Center
+//   Public:    GET  /api/support/config                    -> support email / Vico Message shown on the Help Center
 //   Signed in: POST /api/support/tickets                   -> open a ticket
 //              GET  /api/support/tickets                   -> my tickets
 //              GET  /api/support/tickets/:id               -> one ticket with its messages (only the owner)

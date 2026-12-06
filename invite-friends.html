@@ -93,7 +93,6 @@ h2{font-size:19px;margin:0 0 10px;color:#f5c542;text-align:center}
 
   <div class="sec" id="shareSec"><h2>Share With Friends</h2>
     <div class="share">
-      <button class="btn purple" onclick="via('wa')">💬 WhatsApp</button>
       <button class="btn purple" onclick="via('fb')">f Facebook</button>
       <button class="btn purple" onclick="via('tg')">✈ Telegram</button>
       <button class="btn gold" onclick="copyLink()">🔗 Copy Link</button>
@@ -118,7 +117,7 @@ function copyText(t,ok){if(navigator.clipboard&&navigator.clipboard.writeText){n
 function copyCode(){if(D)copyText(D.code,"Invite code copied.");}
 function copyLink(){if(D)copyText(D.link,"Invite link copied.");}
 function shareLink(){if(!D)return;if(navigator.share){navigator.share({title:"Vico Pay Live",text:msg(),url:D.link}).catch(function(){});}else{copyText(D.link,"Link copied. Your device has no share sheet.");}}
-function via(k){if(!D)return;var u={wa:"https://wa.me/?text="+encodeURIComponent(msg()),fb:"https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(D.link),tg:"https://t.me/share/url?url="+encodeURIComponent(D.link)+"&text="+encodeURIComponent(msg())}[k];window.open(u,"_blank","noopener");}
+function via(k){if(!D)return;var u={fb:"https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(D.link),tg:"https://t.me/share/url?url="+encodeURIComponent(D.link)+"&text="+encodeURIComponent(msg())}[k];window.open(u,"_blank","noopener");}
 function render(d){
   D=d; $("code").textContent=d.code; $("link").textContent=d.link; $("off").style.display=d.enabled?"none":"block";$("verifyBar").style.display=d.emailVerified===false?"block":"none";
   var s=d.stats; $("sTotal").textContent=s.totalInvites; $("sOk").textContent=s.successful; $("sPend").textContent=s.pending; $("sCoins").textContent=s.coinsEarned.toLocaleString();
@@ -164,13 +163,13 @@ fetch("/api/referrals/me").then(function(r){return r.json();}).then(function(d){
   var PAGES = [
     ["Main", [
       ["home.html", "Home"], ["live-room.html", "Live Room"], ["watch-live.html", "Watch Live"], ["Go-Live.html", "Go Live"],
-      ["search.html", "Search"], ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"],
-      ["live-room-dashboard.html", "Creator Dashboard"], ["settings.html", "Settings"]
+      ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"],
+      ["settings.html", "Settings"]
     ]],
     ["Live & Creators", [
       ["hosts.html", "Host Ranking"], ["gifters.html", "Gifter Ranking"], ["pk-battles.html", "PK Battles"], ["fan-club.html", "Fan Club"],
-      ["animal-filters.html", "Animal Filters"], ["product-live.html", "Go Live with a Product"], ["creator-partnership.html", "Creator Partnership"],
-      ["host-wallet.html", "Live Room Wallet"], ["creator-withdrawal.html", "Withdrawal"], ["payout-setup.html", "Payout Account"]
+      ["product-live.html", "Go Live with a Product"], ["creator-partnership.html", "Creator Partnership"],
+      ["host-wallet.html", "Host Wallet"], ["creator-withdrawal.html", "Withdrawal"]
     ]],
     ["VIP", [
       ["vip-watch.html", "VIP Watch Live"], ["vip-go-live.html", "VIP Go Live"], ["vip-profile.html", "My VIP"],
@@ -184,7 +183,7 @@ fetch("/api/referrals/me").then(function(r){return r.json();}).then(function(d){
       ["global-market-community.html", "Global Market Community"], ["vico-versa.html", "Vico Versa"], ["vico-marketplace.html", "Marketplace"],
       ["vico-videos.html", "Videos"], ["vico-studio.html", "Vico Studio"], ["vico-messages.html", "Messages"], ["calls.html", "Calls"],
       ["call-history.html", "Call History"], ["call-settings.html", "Call Settings"], ["vico-business-center.html", "Business Center"],
-      ["vico-trusted-business.html", "Trusted Business"], ["global-enquiry.html", "Make an Enquiry"]
+      ["global-enquiry.html", "Make an Enquiry"]
     ]],
     ["Advertising", [
       ["vico-ad-center.html", "Vico Ad Center"], ["ad-sense-home.html", "Ad Center Home"], ["personal-ads.html", "Personal Ads"],
@@ -192,8 +191,7 @@ fetch("/api/referrals/me").then(function(r){return r.json();}).then(function(d){
       ["national-ads.html", "National Ads"]
     ]],
     ["Competitions & Rewards", [
-      ["campaigns.html", "Competitions"], ["campaign-apply.html", "Apply for a Competition"], ["appreciation.html", "Appreciation Rewards"],
-      ["invite-friends.html", "Invite Friends"], ["forex.html", "Forex Academy"], ["motivational-page.html", "Your Moment"]
+      ["campaigns.html", "Competitions"], ["campaign-apply.html", "Apply for a Competition"],       ["invite-friends.html", "Invite Friends"], ["forex.html", "Forex Academy"]
     ]],
     ["Help & Information", [
       ["help-center.html", "Help Center"], ["contact.html", "Contact"], ["about.html", "About Us"],

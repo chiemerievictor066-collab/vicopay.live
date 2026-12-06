@@ -1,5 +1,5 @@
 // =====================================================
-// Vico Message — voice and video calls between two people (WhatsApp style)
+// Vico Message — voice and video calls between two people (chat style)
 // =====================================================
 // The server only does the "phone" part: ringing, answering, declining, missed calls, busy, the call log and a LiveKit token.
 // The audio/video itself flows through the SAME LiveKit account as Go Live (LIVEKIT_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET).

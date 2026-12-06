@@ -13,7 +13,7 @@ const ADVERTISER_TYPES = ["Individual advertiser", "Small business", "Registered
 const CATEGORIES = ["Restaurant & Food", "Fashion", "Supermarket & Groceries", "Technology", "Real Estate", "Hotels & Travel", "Education", "Transportation", "Beauty", "Professional Services", "Electronics", "Health", "Other"];
 const AD_TYPES = { product: "Product ad", business: "Business ad", image: "Image / banner ad", event: "Event promotion" };
 const EVENT_KINDS = ["Concert", "Business event", "Product launch", "Online class", "Live shopping event", "Special promotion"];
-const OBJECTIVES = ["Get more website visits", "Get more WhatsApp chats", "Promote a product", "Promote my business", "Promote my live stream", "Promote an event"];
+const OBJECTIVES = ["Get more website visits", "Get more Vico Message chats", "Promote a product", "Promote my business", "Promote my live stream", "Promote an event"];
 const LANGUAGES = ["Any", "English", "Hausa", "Yoruba", "Igbo", "Pidgin", "French"];
 const AUDIENCES = { auto: "Automatic audience", custom: "Custom audience", broad: "Broad audience" };
 // The 10 places an ad can appear. `version` is the launch stage: only the placements an admin has switched ON can be chosen, the rest show

@@ -36,7 +36,7 @@ function findJob(level, category) {
 const cleanJobText = (t) => String(t == null ? "" : t).replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
 const KEYWORDS = {
   national: /\b(national|nationwide|federal|government|ministry|presidential|country[- ]?wide|state[- ]?wide|public (?:notice|service|information)|census|election)\b/,
-  company: /\b(company|companies|corporation|corporate|plc|limited|ltd|enterprise|conglomerate|group of companies|multinational|bank|insurance|telecom|airline|oil and gas|manufacturer|manufacturing plant|brand campaign|product launch)\b/,
+  company: /\b(solar|inverter|renewable|energy|petroleum|petrol|mining|aviation|shipping|pharmaceutical|real estate company|construction company|company|companies|corporation|corporate|plc|limited|ltd|enterprise|conglomerate|group of companies|multinational|bank|insurance|telecom|airline|oil and gas|manufacturer|manufacturing plant|brand campaign|product launch)\b/,
   "big-business": /\b(school|college|university|hospital|clinic chain|hotel|resort|supermarket|mall|factory|franchise|chain|distribution|logistics|real estate developer|estate|dealership|showroom|pharmacy chain|media house|tv station|radio station)\b/,
   "small-business": /\b(shop|store|stores|restaurant|salon|boutique|bakery|cafe|kitchen|barber|tailor|workshop|wholesale|retail|supplier|supplies|distributor|cement|building materials|plumbing|electrical|mechanic|laundry|pharmacy|gym|studio|agency|business|trading|vendor|market|cleaning|catering|farm|poultry|printing|construction|builder|contractor)\b/,
 };

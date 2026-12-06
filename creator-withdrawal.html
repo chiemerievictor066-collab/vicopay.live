@@ -461,6 +461,20 @@ footer {
 
 </div>
 
+        <!-- PAYOUT ACCOUNT (moved here from the old Payout page) -->
+
+        <div class="form-group" id="payoutBox" style="border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:14px;margin-bottom:18px">
+            <label style="font-weight:800">🏦 Your bank account for payouts</label>
+            <div id="pcCurrent" style="margin:6px 0 10px;font-size:14px">Loading…</div>
+            <label for="pcBank">Bank</label>
+            <select id="pcBank"><option value="">Loading banks…</option></select>
+            <label for="pcAcct" style="margin-top:10px;display:block">Account number</label>
+            <input type="text" id="pcAcct" inputmode="numeric" maxlength="10" placeholder="10-digit account number" autocomplete="off">
+            <button type="button" id="pcSave" style="margin-top:12px;width:100%;padding:12px;border:0;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;background:#16a34a;color:#fff">Verify &amp; save account</button>
+            <div id="pcMsg" style="margin-top:8px;font-size:14px;font-weight:700"></div>
+        </div>
+
+
         <!-- WITHDRAWAL METHOD -->
 
         <div class="form-group">
@@ -1199,6 +1213,42 @@ withdrawal request be accepted.
 </script>
 
 
+<script>
+/* Bank account verify + save (this used to be the separate Payout page) */
+(function(){
+  function $(i){return document.getElementById(i);}
+  function esc(t){var d=document.createElement("div");d.textContent=t==null?"":String(t);return d.innerHTML;}
+  async function call(p,body){var r=await fetch(p,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});var d={};try{d=await r.json();}catch(e){}d._ok=r.ok&&d.success!==false;return d;}
+  function fill(rec){ // copy the verified account into the withdrawal form below
+    if(!rec)return;
+    if($("accountName")&&!$("accountName").value)$("accountName").value=rec.accountName||"";
+    if($("bankName")&&!$("bankName").value)$("bankName").value=rec.bankName||"";
+    if($("method")&&!$("method").value)$("method").value="bank";
+  }
+  async function load(){
+    var b=await call("/api/payouts/banks"),r=await call("/api/payouts/recipient");
+    $("pcBank").innerHTML='<option value="">Choose your bank</option>'+((b.banks||[]).map(function(x){return '<option value="'+esc(x.code)+'">'+esc(x.name)+'</option>';}).join(""));
+    if(r._ok&&r.recipient){$("pcCurrent").innerHTML='✅ <b>'+esc(r.recipient.accountName)+'</b><br>'+esc(r.recipient.bankName)+' ····'+esc(r.recipient.accountLast4);fill(r.recipient);}
+    else $("pcCurrent").textContent="No bank account saved yet.";
+  }
+  function say(t,ok){var m=$("pcMsg");m.textContent=t;m.style.color=ok?"#4ade80":"#f87171";}
+  $("pcSave").addEventListener("click",async function(){
+    var bankCode=$("pcBank").value,num=$("pcAcct").value.trim();
+    if(!bankCode)return say("Choose your bank.");
+    if(!/^\d{10}$/.test(num))return say("Enter your 10-digit account number.");
+    this.disabled=true;say("Verifying your account…",true);
+    var d=await call("/api/payouts/recipient",{bankCode:bankCode,accountNumber:num});this.disabled=false;
+    if(!d._ok)return say(d.message||"Could not save the account.");
+    say("Saved. Account holder: "+d.recipient.accountName+(d.recipient.cooldownHours?" · payouts paused for "+d.recipient.cooldownHours+"h (security check)":""),true);
+    if($("accountNumber"))$("accountNumber").value=num;
+    if($("accountName"))$("accountName").value=d.recipient.accountName||"";
+    if($("bankName"))$("bankName").value=d.recipient.bankName||"";
+    if($("method"))$("method").value="bank";
+    $("pcAcct").value="";load();
+  });
+  load();
+})();
+</script>
 <script>/*vico-menu*/
 /* =====================================================
    VicoPay Live — permanent Dashboard rail (green strip on the LEFT edge with the three dashes)
@@ -1231,13 +1281,13 @@ withdrawal request be accepted.
   var PAGES = [
     ["Main", [
       ["home.html", "Home"], ["live-room.html", "Live Room"], ["watch-live.html", "Watch Live"], ["Go-Live.html", "Go Live"],
-      ["search.html", "Search"], ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"],
-      ["live-room-dashboard.html", "Creator Dashboard"], ["settings.html", "Settings"]
+      ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"],
+      ["settings.html", "Settings"]
     ]],
     ["Live & Creators", [
       ["hosts.html", "Host Ranking"], ["gifters.html", "Gifter Ranking"], ["pk-battles.html", "PK Battles"], ["fan-club.html", "Fan Club"],
-      ["animal-filters.html", "Animal Filters"], ["product-live.html", "Go Live with a Product"], ["creator-partnership.html", "Creator Partnership"],
-      ["host-wallet.html", "Live Room Wallet"], ["creator-withdrawal.html", "Withdrawal"], ["payout-setup.html", "Payout Account"]
+      ["product-live.html", "Go Live with a Product"], ["creator-partnership.html", "Creator Partnership"],
+      ["host-wallet.html", "Host Wallet"], ["creator-withdrawal.html", "Withdrawal"]
     ]],
     ["VIP", [
       ["vip-watch.html", "VIP Watch Live"], ["vip-go-live.html", "VIP Go Live"], ["vip-profile.html", "My VIP"],
@@ -1251,7 +1301,7 @@ withdrawal request be accepted.
       ["global-market-community.html", "Global Market Community"], ["vico-versa.html", "Vico Versa"], ["vico-marketplace.html", "Marketplace"],
       ["vico-videos.html", "Videos"], ["vico-studio.html", "Vico Studio"], ["vico-messages.html", "Messages"], ["calls.html", "Calls"],
       ["call-history.html", "Call History"], ["call-settings.html", "Call Settings"], ["vico-business-center.html", "Business Center"],
-      ["vico-trusted-business.html", "Trusted Business"], ["global-enquiry.html", "Make an Enquiry"]
+      ["global-enquiry.html", "Make an Enquiry"]
     ]],
     ["Advertising", [
       ["vico-ad-center.html", "Vico Ad Center"], ["ad-sense-home.html", "Ad Center Home"], ["personal-ads.html", "Personal Ads"],
@@ -1259,8 +1309,7 @@ withdrawal request be accepted.
       ["national-ads.html", "National Ads"]
     ]],
     ["Competitions & Rewards", [
-      ["campaigns.html", "Competitions"], ["campaign-apply.html", "Apply for a Competition"], ["appreciation.html", "Appreciation Rewards"],
-      ["invite-friends.html", "Invite Friends"], ["forex.html", "Forex Academy"], ["motivational-page.html", "Your Moment"]
+      ["campaigns.html", "Competitions"], ["campaign-apply.html", "Apply for a Competition"],       ["invite-friends.html", "Invite Friends"], ["forex.html", "Forex Academy"]
     ]],
     ["Help & Information", [
       ["help-center.html", "Help Center"], ["contact.html", "Contact"], ["about.html", "About Us"],

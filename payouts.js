@@ -135,7 +135,7 @@ module.exports = function payoutsModule(ctx) {
   const naira = (kobo) => "₦" + (Number(kobo || 0) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const notify = (email, text) =>
-    db.run("INSERT INTO notifications (user_id, text, link, created_at) VALUES (?,?,?,?)", [lc(email), String(text).slice(0, 200), "payout-setup.html", Date.now()])
+    db.run("INSERT INTO notifications (user_id, text, link, created_at) VALUES (?,?,?,?)", [lc(email), String(text).slice(0, 200), "creator-withdrawal.html", Date.now()])
       .catch(() => { });
   async function mailApprover(subject, text, html) {
     try { await sendMail({ to: cfg().approverEmail, subject, text, html }); return true; }

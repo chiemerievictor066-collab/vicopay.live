@@ -1,5 +1,5 @@
 // =====================================================
-// Vico Message — WhatsApp-style chat + calls for Vico Pay Live
+// Vico Message — chat-style chat + calls for Vico Pay Live
 // =====================================================
 // 1. Activation: a person verifies their VicoPay account email (using the existing email-verify / Resend flow) and sets a name.
 //    Email verification confirms control of the email address; it does not verify ownership of a phone number.

@@ -1,6 +1,6 @@
 /* Vico Pay — "Buy Now". VicoBuy.open(item): item = { id, title, price (Naira), saleMode: "vico" | "direct" }.
    saleMode "vico"   -> pay on Vico with Paystack (the money is held until you confirm you received the item).
-   saleMode "direct" -> the seller deals directly: opens the seller's WhatsApp chat or phone call. */
+   saleMode "direct" -> the seller deals directly: opens Vico Message chat or a Vico call with the seller. */
 (function () {
   "use strict";
   if (window.VicoBuy) return;
@@ -32,7 +32,7 @@
       var m = box(), b = document.getElementById("vbBody");
       b.innerHTML = '<h2 style="margin:0 0 4px">' + gmEsc(it.title) + '</h2><div style="font-size:24px;font-weight:900;color:#4c1d95">' + gmM(it.price) + '</div>' +
         '<p style="font-weight:600;color:#5d7096">This seller deals directly with buyers. Agree the price, payment and delivery with the seller. Vico does not hold money for direct deals, so never pay before you are sure.</p>' +
-        '<div style="display:flex;gap:10px;flex-wrap:wrap"><a class="gm-btn" target="_blank" rel="noopener" href="' + gmEsc(d.link) + '">' + (d.mode === "phone" ? "📞 Call " : "💬 WhatsApp ") + gmEsc(d.number) + '</a><button class="gm-btn blue" id="vbX" type="button">Close</button></div>';
+        '<div style="display:flex;gap:10px;flex-wrap:wrap"><a class="gm-btn" href="vico-messages.html">💬 Vico Message</a><a class="gm-btn" href="calls.html">📞 Call ' + gmEsc(d.number) + '</a><button class="gm-btn blue" id="vbX" type="button">Close</button></div>';
       document.getElementById("vbX").onclick = close; m.classList.add("on");
     });
   }
