@@ -47,10 +47,10 @@ body{min-height:100vh;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Ar
   <button class="cta" id="pay" type="button"><span class="di">💎</span><span><b>Get Promotional Duration</b><span class="s" id="payFor">for $12</span></span><span class="go">›</span></button>
   <div class="msg" id="msg" role="status"></div>
 </div>
-<script src="auth.js"></script><script>VicoAuth.requireLogin();</script>
+<script src="vico-currency.js"></script><script src="auth.js"></script><script>VicoAuth.requireLogin();</script>
 <script>
 (function(){
-var $=function(i){return document.getElementById(i);},S=null,cur="USD";
+var $=function(i){return document.getElementById(i);},S=null,cur=(window.VicoCurrency?VicoCurrency.get():"NGN");
 function n(v){return Number(v).toLocaleString();}
 function short(v){v=Number(v);return v>=1e6?(v/1e6)+" Million":n(v);}
 function money(){return cur==="USD"?"$"+n(S?S.priceUsd:12):"₦"+n(S?S.priceNgn:19000);}
@@ -66,6 +66,7 @@ function draw(){var g=S.goals,f=S.facts;
   if(S.source!=="paid"){$("pay").disabled=true;$("pay").style.display="none";}else{$("payFor").textContent="to extend ("+money()+")";}}
 }
 function load(){fetch("/api/promo/status",{credentials:"same-origin",cache:"no-store"}).then(function(r){return r.json();}).then(function(d){if(d&&d.success){S=d;draw();}}).catch(function(){});}
+$("cur").style.display="none";if(window.VicoCurrency)VicoCurrency.on(function(c){cur=c;if(S)paintPrice();});
 $("cur").onclick=function(e){var b=e.target.closest("button");if(!b)return;cur=b.dataset.c;[].forEach.call(this.children,function(x){x.className=x===b?"on":"";});paintPrice();};
 $("back").onclick=function(){if(window.opener){window.close();return;}if(history.length>1)history.back();else location.href="Go-Live.html";};
 $("pay").onclick=function(){var b=this,m=$("msg");m.className="msg ok";m.textContent="Opening Paystack…";b.disabled=true;var t0=b.innerHTML;b.setAttribute("aria-busy","true");

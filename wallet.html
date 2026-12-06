@@ -97,7 +97,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var naira = function (n) { return "₦" + Number(n || 0).toLocaleString("en-NG"); };
-  var state = { token: null, amount: 0, rates: { firstMessage: 3, message: 1, callMinute: 1 }, amounts: [100, 200, 500, 1000, 1500, 2000, 4000, 5000, 10000] };
+  var state = { token: null, amount: 0, rates: { firstMessage: 3, message: 3, callMinute: 1 }, amounts: [100, 200, 500, 1000, 1500, 2000, 4000, 5000, 10000] };
 
   function show(kind, text) { var m = $("msg"); m.className = "msg show " + kind; m.textContent = text; }
   function hide() { $("msg").className = "msg"; }
@@ -249,7 +249,7 @@
   // (the button would sit on top of their own End / Stop buttons).
   var NO_BUTTON = ["vehicle-admin.html", "go-live.html", "vip-go-live.html", "vip-stage.html", "product-live.html",
     "active-call.html", "incoming-call.html", "sms-test.html", "404.html", "commerce-return.html", "payment-success.html",
-    "promotion-return.html", "verify-email.html", "reset-password.html", "forgot-password.html"];
+    "promotion-return.html", "verify-email.html", "verify-phone.html", "reset-password.html", "forgot-password.html"];
   if (window.top !== window.self) return;
   if (/^(admin|super-admin)/.test(here) || /-admin\.html$/.test(here) || NO_BUTTON.indexOf(here) !== -1) return;
 

@@ -398,6 +398,7 @@ async function requestVideoCall(st){
 async function sendCallRequest(st){
   if (!st.lk) return;
   const d = await U.api("/api/calls/request", {method:"POST", body:{roomId:st.room.roomId, source:st.room.product?"product-live":"live"}});
+  if (!d._ok && d.insufficient) { showCallLayer(st, "You have 0 credit", d.message || "Recharge your account to make this call.", '<button class="secondary" data-call="cancel">Cancel</button><a href="' + (d.walletUrl || "wallet.html") + '" style="display:inline-block;background:#16a34a;color:#fff;text-decoration:none;font-weight:800;padding:11px 16px;border-radius:12px">Recharge</a>'); return; }
   if (!d._ok) { U.toast(d.message || "Could not send the call request."); return; }
   st.callId=d.callId; st.callPending = true;
   const payload = { type:"call_request", callId:d.callId, displayName:(me && me.displayName) || "Vico user" };

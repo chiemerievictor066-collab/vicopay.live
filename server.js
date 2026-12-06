@@ -3511,7 +3511,7 @@ require("./company-verification")({ app, db, requireAuth, requireAdmin });
 // VIP system (Stage 1: identity). New tables only, switched OFF until an admin turns it on in admin-vip.html. See vip.js.
 const vip = require("./vip")({ app, db, requireAuth, requireAdmin, store, giftPrices });
 // Shared video-call access: VIP eligibility, 9,000-star threshold and verified $3 VIP-call payments.
-callSystem = require("./vico-calls")({ app, db, requireAuth, store, vip, liveRooms, axios });
+callSystem = require("./vico-calls")({ app, db, requireAuth, store, vip, liveRooms, axios, getWallet: () => vicoWallet });
 
 // Invite Friends & Earn Coins. New tables only; coins are paid into the existing balances/ledger. See referrals.js.
 // Email verification through Resend (6-digit code + Resend delivery webhook). New tables only. See email-verify.js.

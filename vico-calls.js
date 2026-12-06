@@ -1,7 +1,7 @@
 // VicoPay shared in-stream calling permissions and paid VIP-call access.
 // Call media continues to use the project's existing LiveKit room.
 const crypto = require('crypto');
-module.exports = function makeVicoCalls({ app, db, requireAuth, store, vip, liveRooms, axios }) {
+module.exports = function makeVicoCalls({ app, db, requireAuth, store, vip, liveRooms, axios, getWallet }) {
   const now = () => Date.now();
   const STAR_GATE = 9000;
   const ngnPerUsd = () => Number(process.env.NGN_PER_USD) || 1500;   // same rate the Ad Center uses
@@ -89,6 +89,9 @@ module.exports = function makeVicoCalls({ app, db, requireAuth, store, vip, live
     const roomId=String(req.body&&req.body.roomId||''); const room=liveRooms.get(roomId);
     if(!room) return bad(res,404,'This livestream has ended.');
     const host=String(room.hostId||'').toLowerCase(); if(host===req.userEmail) return bad(res,400,'You cannot call yourself.');
+    // every call needs credit in the VicoPay wallet (recharged with Paystack): no credit, no call request
+    try { const w = getWallet && getWallet(); if (w) { const have = await w.balanceOf(req.userEmail), need = (w.RATES && w.RATES.callMinute) || 1;
+      if (have < need) return bad(res,402,'You have '+(have>0?'too little':'0')+' credit to make a call. Recharge your account to continue.',{insufficient:true,balance:have,walletUrl:'wallet.html'}); } } catch (e) { console.error('CALL CREDIT CHECK:', e.message); }
     const a=await access(req.userEmail,host);
     if(a.requiresPayment) return bad(res,402,'A verified $'+a.feeUsd+' payment is required to request a call with this VIP at your current star level.',{requiresPayment:true,stars:a.stars,threshold:STAR_GATE,feeUsd:a.feeUsd,feeTier:a.feeTier});
     const existing=await db.get("SELECT id FROM vico_call_requests WHERE caller=? AND host=? AND room_id=? AND status IN ('requested','accepted') ORDER BY created_at DESC LIMIT 1",[req.userEmail,host,roomId]);

@@ -357,6 +357,46 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
   });
 
   // ---- push devices: a browser (Web Push) or the Android app (Firebase) registers itself, so a code can be sent to it ----
+  // ---- BACKUP verification: Firebase Phone Authentication (used when the Infobip SMS does not arrive) ----
+  // Render settings: FIREBASE_WEB_API_KEY, FIREBASE_AUTH_DOMAIN, FIREBASE_PROJECT_ID, FIREBASE_APP_ID (from Firebase > Project settings > Your apps > Web app).
+  // The phone itself is checked by Firebase; the server only asks Google "is this login token real, and which phone number does it belong to?".
+  const fbConfig = () => ({ apiKey: String(env.FIREBASE_WEB_API_KEY || "").trim(), authDomain: String(env.FIREBASE_AUTH_DOMAIN || "").trim(), projectId: String(env.FIREBASE_PROJECT_ID || "").trim(), appId: String(env.FIREBASE_APP_ID || "").trim() });
+  app.get("/api/vm/firebase/config", requireAuth, (req, res) => {
+    const c = fbConfig(), ready = !!(c.apiKey && c.authDomain && c.projectId && c.appId);
+    res.json({ success: true, ready, config: ready ? c : null });
+  });
+  app.post("/api/vm/phone/firebase", requireAuth, async (req, res) => {
+    try {
+      await ready; const me = lc(req.userEmail), t = now(), c = fbConfig();
+      if (!c.apiKey) return bad(res, 503, "Backup verification is not switched on yet.", { notConfigured: true });
+      if (!allow("fb-verify:" + me, 20, HOUR)) return bad(res, 429, "Too many attempts. Please try again later.");
+      const idToken = String((req.body && req.body.idToken) || "");
+      if (idToken.length < 100 || idToken.length > 6000) return bad(res, 400, "Verification failed. Please try again.");
+      let user;
+      try {
+        const r = await axios.post("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(c.apiKey), { idToken }, { timeout: 12000 });
+        user = r.data && r.data.users && r.data.users[0];
+      } catch (e) { return bad(res, 400, "Firebase could not confirm this verification. Please try again."); }
+      const isPhone = user && user.phoneNumber && Array.isArray(user.providerUserInfo) && user.providerUserInfo.some((p) => p.providerId === "phone");
+      if (!isPhone) return bad(res, 400, "Firebase did not confirm a phone number.");
+      const n = phoneLib.normalizePhone(user.phoneNumber, "NG");
+      if (!n.ok) return bad(res, 400, n.message);
+      const owner = await db.get("SELECT email FROM vm_profiles WHERE phone = ?", [n.e164]);
+      if (owner && lc(owner.email) !== me) return bad(res, 409, "This number is already linked to another Vico account. Use a different number, or sign in to the account that owns it.");
+      try {
+        await db.run(
+          `INSERT INTO vm_profiles (email, phone, phone_verified_at, phone_verified_via, created_at, updated_at) VALUES (?,?,?,?,?,?)
+           ON CONFLICT (email) DO UPDATE SET phone = EXCLUDED.phone, phone_verified_at = EXCLUDED.phone_verified_at, phone_verified_via = EXCLUDED.phone_verified_via, updated_at = EXCLUDED.updated_at`,
+          [me, n.e164, t, "sms", t, t]);
+        await db.run("DELETE FROM vm_otps WHERE email = ?", [me]);
+      } catch (e) {
+        if (isUnique(e)) return bad(res, 409, "This number was just linked to another Vico account.");
+        throw e;
+      }
+      res.json({ success: true, verified: true, via: "firebase", phone: n.e164, phoneMasked: phoneLib.maskPhone(n.e164) });
+    } catch (e) { console.error("VM PHONE FIREBASE:", e); bad(res, 500, "Could not verify the phone number."); }
+  });
+
   app.get("/api/vm/push/config", requireAuth, async (req, res) => {
     try { await ready; res.json({ success: true, web: push.webReady(), fcm: push.fcmReady(), publicKey: push.publicKey(), devices: await push.counts(lc(req.userEmail)) }); }
     catch (e) { bad(res, 500, "Could not load push settings."); }

@@ -354,7 +354,7 @@ footer {
 }
 
 </style>
-<script src="auth.js"></script>
+<script src="vico-currency.js"></script><script src="auth.js"></script>
 <script>VicoAuth.requireLogin();</script>
 </head>
 
@@ -958,7 +958,11 @@ function renderWallet(monthly, withdrawal){
     /* Payout + earnings */
     const payout = Number((withdrawal && withdrawal.payout) || monthly.payout || 0);
     document.getElementById("earnings").textContent = "$" + payout.toFixed(2);
-    document.getElementById("withdrawAmount").textContent = "$" + payout.toFixed(2);
+    window.__lastPayoutUsd = payout; (function(){var el=document.getElementById("withdrawAmount");
+        function show(){var u=window.__lastPayoutUsd||0;el.textContent=(window.VicoCurrency&&VicoCurrency.get()==="NGN"&&window.__ngnRate)?"\u20a6"+Math.round(u*window.__ngnRate).toLocaleString():"$"+u.toFixed(2);}
+        window.__payoutShow=show;show();
+        if(!window.__ngnRate&&!window.__rateAsked){window.__rateAsked=1;fetch("/api/ads/tiers").then(function(r){return r.json();}).then(function(d){if(d&&d.ngnPerUsd){window.__ngnRate=Number(d.ngnPerUsd);show();}}).catch(function(){});}
+        if(window.VicoCurrency&&!window.__payoutHook){window.__payoutHook=1;VicoCurrency.on(function(){if(window.__payoutShow)window.__payoutShow();});}})();
 
     /* Eligibility */
     const eligibility = document.getElementById("eligibilityStatus");
