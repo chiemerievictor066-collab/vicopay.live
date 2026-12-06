@@ -32,7 +32,7 @@
       var m = box(), b = document.getElementById("vbBody");
       b.innerHTML = '<h2 style="margin:0 0 4px">' + gmEsc(it.title) + '</h2><div style="font-size:24px;font-weight:900;color:#4c1d95">' + gmM(it.price) + '</div>' +
         '<p style="font-weight:600;color:#5d7096">This seller deals directly with buyers. Agree the price, payment and delivery with the seller. Vico does not hold money for direct deals, so never pay before you are sure.</p>' +
-        '<div style="display:flex;gap:10px;flex-wrap:wrap"><a class="gm-btn" href="vico-messages.html">💬 Vico Message</a><a class="gm-btn" href="calls.html">📞 Call ' + gmEsc(d.number) + '</a><button class="gm-btn blue" id="vbX" type="button">Close</button></div>';
+        '<div style="display:flex;gap:10px;flex-wrap:wrap"><a class="gm-btn" href="message.html' + (it.seller && it.seller.handle ? '?to=' + encodeURIComponent(it.seller.handle) + '&t=' + encodeURIComponent(it.title || "") : "") + '">💬 Message</a><a class="gm-btn" href="calls.html">📞 Call ' + gmEsc(d.number) + '</a><button class="gm-btn blue" id="vbX" type="button">Close</button></div>';
       document.getElementById("vbX").onclick = close; m.classList.add("on");
     });
   }

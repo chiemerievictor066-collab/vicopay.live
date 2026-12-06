@@ -477,7 +477,7 @@ video#camera{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
           <div class="host-comment-wrap">
             <span class="host-label">HOST</span>
             <input id="hostCommentInput" type="text" maxlength="300" placeholder="Comment as host..." onkeydown="if(event.key==='Enter')sendHostComment()">
-            <button type="button" onclick="sendHostComment()" title="Send comment">➤</button>
+            <button type="button" onclick="sendHostComment()" title="Send comment">➤</button><button type="button" onclick="openLiveChat()" title="Private chat">💬</button>
             <div class="dkset">
               <button type="button" class="dk" onclick="setTab('pk')" title="PK battle">⚔️<span>PK</span></button>
               <button type="button" class="dk" onclick="setTab('fans')" title="Fans">💜<span>Fans</span></button>
@@ -1392,6 +1392,32 @@ async function endLive() {
   window.addEventListener("message",function(e){if(e.origin===location.origin&&e.data&&e.data.type==="vico-open-vip"){refreshPromo(true);openLayer("vip-profile.html","VIP");}});
   if(/[?&]vip=1/.test(location.search))setTimeout(function(){refreshPromo(true);openLayer("vip-profile.html","VIP");},600);
 })();
+</script>
+<script>/*vico-livechat*/
+/* Private chat on live pages: opens the normal Chat page in the lower half of the screen, so the live keeps playing above it */
+(function(){
+  if(window.openLiveChat)return;
+  var css=document.createElement("style");
+  css.textContent="#lcSheet{position:fixed;left:0;right:0;bottom:0;z-index:9800;height:50vh;max-height:560px;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.4);display:none;flex-direction:column;overflow:hidden}#lcSheet.on{display:flex}"+
+  "#lcSheet .lch{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#15803d;color:#fff;font:800 14px system-ui,sans-serif}#lcSheet .lch button{margin-left:auto;border:0;background:#ffffff33;color:#fff;width:30px;height:30px;border-radius:9px;font-size:16px;cursor:pointer}"+
+  "#lcSheet iframe{flex:1;border:0;width:100%;background:#fff}#lcFloat{position:fixed;left:12px;bottom:110px;z-index:9400;width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;font-size:20px;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer}";
+  document.head.appendChild(css);
+  var sheet=null,frame=null;
+  function build(){
+    sheet=document.createElement("div");sheet.id="lcSheet";
+    sheet.innerHTML='<div class="lch">💬 Chat<button type="button" aria-label="Close chat">✕</button></div><iframe title="Chat" allow="microphone; camera"></iframe>';
+    document.body.appendChild(sheet);frame=sheet.querySelector("iframe");
+    sheet.querySelector("button").onclick=function(){sheet.classList.remove("on");};
+  }
+  window.openLiveChat=function(handle){
+    if(!sheet)build();
+    var u="vico-messages.html"+(handle?"?to="+encodeURIComponent(handle):"");
+    if(!frame.getAttribute("src")||handle)frame.src=u;
+    sheet.classList.add("on");
+  };
+  window.addLiveChatFloat=function(){var b=document.createElement("button");b.id="lcFloat";b.type="button";b.title="Chat";b.setAttribute("aria-label","Chat");b.textContent="💬";b.onclick=function(){window.openLiveChat();};document.body.appendChild(b);};
+})();
+
 </script>
 </body>
 </html>

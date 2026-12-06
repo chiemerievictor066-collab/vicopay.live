@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><title>Message - Vico Pay Live</title><script>window.VM_PAGE="message";</script>
+<link rel="stylesheet" href="gm.css">
+<style>
+/* ===== Vico Message: full-height workspace inside the Market Community shell ===== */
+body.gm[data-gm="messages"]{height:100dvh;min-height:100dvh;overflow:hidden;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.vm{--bubble-me:#4c1d95;--tick:#8fd3ff;--wall:#eaf3ff;height:100%;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);background:#fff;overflow:hidden;height:calc(100dvh - 76px - env(safe-area-inset-bottom))}
+@media(min-width:1000px){.vm{margin-top:10px;height:calc(100dvh - 96px - env(safe-area-inset-bottom));border:1px solid var(--gm-line);border-radius:22px;box-shadow:var(--gm-shadow)}}
+[hidden]{display:none!important}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+button{font:inherit;color:inherit}
+.vm button{cursor:pointer}
+.vm :focus-visible,.vm-gate :focus-visible,#callLayer :focus-visible{outline:3px solid #1d6fe888;outline-offset:2px}
+
+/* --- left column --- */
+.vm-side{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--gm-line);background:#fff}
+.vm-head{display:flex;align-items:center;gap:10px;padding:12px 14px 6px}
+.vm-head h1{margin:0;font-size:21px;letter-spacing:-.01em;color:var(--gm-purple);flex:1}
+.vm-icon{width:40px;height:40px;border:0;border-radius:50%;background:transparent;display:inline-flex;align-items:center;justify-content:center;color:var(--gm-ink)}
+.vm-icon:hover{background:#eaf3ff}
+.vm-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px 12px 10px;border-bottom:1px solid var(--gm-line)}
+.vm-tab{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--gm-line);background:#f4f9ff;border-radius:14px;padding:10px 6px;font-weight:800;font-size:14px;color:var(--gm-ink)}
+.vm-tab[aria-selected="true"]{background:linear-gradient(135deg,var(--gm-purple2),var(--gm-purple));border-color:transparent;color:#fff;box-shadow:0 6px 14px rgba(76,29,149,.25)}
+.vm-tab b{position:absolute;top:-6px;right:-3px;min-width:19px;height:19px;border-radius:10px;background:#ef4444;color:#fff;font:800 11px/19px Arial;text-align:center;padding:0 5px}
+.vm-panel{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.vm-panel[hidden]{display:none}
+.vm-search{position:sticky;top:0;z-index:2;background:#fff;padding:10px 12px;border-bottom:1px solid #e3eefc}
+.vm-search input{width:100%;border:1px solid var(--gm-line);border-radius:14px;padding:11px 14px;font:inherit;background:#f4f9ff;color:var(--gm-ink);outline:none}
+.vm-search input:focus{border-color:var(--gm-blue);box-shadow:0 0 0 3px #1d6fe822;background:#fff}
+.vm-h{margin:0;padding:14px 14px 6px;font-size:13px;font-weight:800;color:var(--gm-muted)}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #eef5ff;cursor:pointer;min-width:0}
+.row:hover,.row.on{background:#eaf3ff}
+.av{position:relative;width:46px;height:46px;border-radius:50%;flex:0 0 46px;background:linear-gradient(135deg,#1d6fe8,#6d28d9);color:#fff;font-weight:900;font-size:18px;display:flex;align-items:center;justify-content:center;overflow:visible}
+.av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.av.biz{border-radius:14px}.av.biz img{border-radius:14px}
+.av i{position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:#22c55e;border:2px solid #fff}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t small{display:flex;align-items:center;gap:4px;color:var(--gm-muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.row .t small.red,.red{color:#dc2626}
+.row .r{display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-size:12px;color:var(--gm-muted);flex:0 0 auto}
+.row .r em{background:var(--gm-blue);color:#fff;border-radius:11px;min-width:21px;height:21px;line-height:21px;text-align:center;font:800 12px/21px Arial;font-style:normal;padding:0 6px}
+.acts{display:flex;gap:6px;flex:0 0 auto}
+.pill{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:12px;padding:8px 12px;font-weight:800;font-size:13px;background:linear-gradient(135deg,var(--gm-purple2),var(--gm-purple));color:#fff}
+.pill.ghost{background:#eaf3ff;color:var(--gm-blue)}
+.pill:disabled{opacity:.5;cursor:not-allowed}
+.round{width:38px;height:38px;border-radius:50%;border:0;display:inline-flex;align-items:center;justify-content:center;background:#eaf3ff;color:var(--gm-blue)}
+.round:hover{background:#d9eaff}
+.round.vid{color:var(--gm-purple2)}
+.tag{display:inline-flex;align-items:center;gap:4px;background:#e7f8ee;color:#157347;border-radius:8px;padding:1px 7px;font-size:11px;font-weight:800}
+.empty{padding:34px 22px;text-align:center;color:var(--gm-muted);font-weight:600;line-height:1.5}
+.empty .pill{margin-top:12px}
+.tick{width:17px;height:17px;stroke-width:2.2}.tick.read{stroke:#2b9cf0}
+.mini{width:15px;height:15px;stroke-width:2.2}
+
+/* --- conversation --- */
+.vm-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--wall)}
+.vm-hello{margin:auto;max-width:380px;text-align:center;padding:30px;color:var(--gm-muted);line-height:1.55}
+.vm-hello .logo{width:84px;height:84px;margin:0 auto 14px;border-radius:26px;background:linear-gradient(135deg,#1d6fe8,#6d28d9);color:#fff;display:flex;align-items:center;justify-content:center}
+.vm-hello .logo svg{width:42px;height:42px}
+.vm-hello h2{margin:0 0 6px;color:var(--gm-ink)}
+.vm-hello small{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:18px;font-weight:700}
+.conv{display:flex;flex-direction:column;min-height:0;height:100%}
+.conv[hidden]{display:none}
+.ch{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--gm-line);flex:0 0 auto;min-height:62px}
+.ch .who{flex:1;min-width:0;line-height:1.25}
+.ch .who b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .who small{display:block;color:var(--gm-muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .who small.live{color:#16a34a;font-weight:700}
+#back{display:none}
+.menu{position:absolute;right:10px;top:56px;z-index:5;background:#fff;border:1px solid var(--gm-line);border-radius:14px;box-shadow:var(--gm-shadow);min-width:190px;padding:6px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:10px;font-weight:700}
+.menu button:hover{background:#eaf3ff}.menu button.danger{color:#dc2626}
+.ch,.vm-main{position:relative}
+#msgs{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 14px;display:flex;flex-direction:column;gap:3px;background-image:radial-gradient(#d6e8ff 1.2px,transparent 1.2px);background-size:22px 22px}
+.day{align-self:center;margin:10px 0 6px;background:#fff;border:1px solid var(--gm-line);color:var(--gm-muted);border-radius:10px;padding:3px 11px;font-size:12px;font-weight:800}
+.notice{align-self:center;max-width:430px;margin:8px 0;background:#fff8e1;border:1px solid #f3dba5;color:#7a5a12;border-radius:12px;padding:9px 13px;font-size:13px;line-height:1.45;text-align:center}
+.m{max-width:min(78%,560px);padding:7px 11px 6px;border-radius:15px;font-size:15px;line-height:1.4;word-break:break-word;white-space:pre-wrap;box-shadow:0 1px 1px rgba(30,60,120,.08)}
+.m.me{align-self:flex-end;background:var(--bubble-me);color:#fff;border-bottom-right-radius:4px}
+.m.them{align-self:flex-start;background:#fff;border:1px solid var(--gm-line);border-bottom-left-radius:4px}
+.m.first{margin-top:6px}
+.m a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.m .meta{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:2px;font-size:10.5px;opacity:.72;white-space:normal}
+.m.me .tick{stroke:rgba(255,255,255,.75)}.m.me .tick.read{stroke:var(--tick)}
+.m.failed{background:#b91c1c}
+.m.failed .meta{opacity:1}.m.failed .meta button{border:0;background:none;color:#fff;text-decoration:underline;font-weight:800}
+.callmsg{align-self:center;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--gm-line);border-radius:14px;padding:7px 13px;margin:6px 0;font-size:13.5px;font-weight:700;color:var(--gm-ink)}
+.callmsg small{color:var(--gm-muted);font-weight:600}
+.typing{align-self:flex-start;display:flex;gap:4px;background:#fff;border:1px solid var(--gm-line);border-radius:15px;border-bottom-left-radius:4px;padding:11px 13px;margin-top:4px}
+.typing i{width:7px;height:7px;border-radius:50%;background:#9db3d6;animation:dot 1.1s infinite ease-in-out}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+.composer{display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--gm-line);flex:0 0 auto;position:relative}
+.composer textarea{flex:1;min-width:0;resize:none;border:1px solid var(--gm-line);border-radius:20px;padding:11px 16px;font:inherit;line-height:1.35;max-height:130px;background:#f4f9ff;color:var(--gm-ink);outline:none}
+.composer textarea:focus{border-color:var(--gm-blue);background:#fff;box-shadow:0 0 0 3px #1d6fe822}
+.send{width:46px;height:46px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--gm-purple2),var(--gm-purple));color:#fff;display:flex;align-items:center;justify-content:center;flex:0 0 46px;box-shadow:0 6px 14px rgba(76,29,149,.3)}
+.send:disabled{opacity:.45;box-shadow:none}
+.blocked{display:flex;align-items:center;justify-content:center;gap:12px;padding:14px;background:#fff;border-top:1px solid var(--gm-line);font-weight:700;color:var(--gm-muted)}
+.emoji{position:absolute;left:8px;bottom:64px;background:#fff;border:1px solid var(--gm-line);border-radius:16px;box-shadow:var(--gm-shadow);padding:8px;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;z-index:6;width:min(344px,calc(100vw - 24px))}
+.emoji button{border:0;background:none;font-size:23px;line-height:1;padding:6px;border-radius:8px}.emoji button:hover{background:#eaf3ff}
+
+
+/* --- wallet button (top right) --- */
+.vm-wallet{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 13px;border-radius:19px;background:linear-gradient(135deg,#ffe58a,#ffc83d);color:#3a2a00;font-weight:800;font-size:14px;text-decoration:none;box-shadow:0 1px 3px rgba(120,80,0,.25);white-space:nowrap}
+.vm-wallet:hover{filter:brightness(1.04)}.vm-wallet:focus-visible{outline:3px solid var(--gm-blue);outline-offset:2px}
+.vm-wallet.low{background:linear-gradient(135deg,#ffd1da,#ff8aa0);color:#5b0a1c}
+/* --- photos and voice notes --- */
+.m.media{padding:4px 4px 5px}.m.media .meta{padding:0 7px}
+.m .pic{display:block;max-width:100%;width:260px;max-height:340px;min-height:90px;object-fit:cover;border-radius:12px;background:#dfeafb;cursor:zoom-in}
+.m .pic.wait{display:flex;align-items:center;justify-content:center;color:#5d7096;font-size:13px;font-weight:700;height:160px;cursor:default}
+.m .vn{display:flex;align-items:center;gap:10px;min-width:220px;padding:6px 8px}
+.m .vn button{flex:0 0 38px;width:38px;height:38px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;background:var(--gm-blue);color:#fff}
+.m.me .vn button{background:#fff;color:var(--gm-blue)}
+.m .vn svg{width:18px;height:18px}
+.m .vn .bar{flex:1;height:5px;border-radius:3px;background:rgba(93,112,150,.3);position:relative;overflow:hidden}
+.m .vn .bar i{position:absolute;inset:0 auto 0 0;width:0;background:currentColor;border-radius:3px}
+.m .vn .dur{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
+.composer .rec{display:none;flex:1;align-items:center;gap:10px;min-height:46px;padding:0 6px;font-weight:800;color:var(--gm-ink)}
+.composer .rec b{width:11px;height:11px;border-radius:50%;background:#e11d48;animation:recpulse 1s infinite}
+@keyframes recpulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.composer .rec b{animation:none}}
+.composer.recording textarea,.composer.recording #emojiBtn,.composer.recording #attachBtn,.composer.recording #micBtn{display:none}
+.composer.recording .rec{display:flex}
+.composer.recording .send{display:flex}
+.composer.recording .send:disabled{opacity:1}
+.composer .rec .x{margin-left:auto;border:0;background:none;color:#b91c1c;font-weight:800;padding:8px 10px}
+.vm-sheet{position:fixed;inset:0;z-index:300;background:rgba(5,10,30,.82);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px}
+.vm-sheet.on{display:flex}
+.vm-sheet img{max-width:100%;max-height:68dvh;border-radius:14px;background:#000}
+.vm-sheet .row{display:flex;gap:10px}
+.vm-sheet .row button{border:0;border-radius:14px;padding:13px 22px;font:800 16px/1 inherit;font-family:inherit}
+.vm-sheet .ok{background:var(--gm-blue);color:#fff}.vm-sheet .no{background:#fff;color:var(--gm-ink)}
+.vm-sheet small{color:#cfe0ff;font-weight:700}
+
+/* --- delete menu and "deleted" marker --- */
+.m .mopt{border:0;background:none;color:inherit;opacity:.55;font-size:15px;line-height:1;padding:0 2px;margin-left:2px;cursor:pointer}
+.m .mopt:hover,.m .mopt:focus-visible{opacity:1}
+.m.gone{background:#eef3fb !important;color:#5d7096 !important;border:1px dashed #c3d4ee !important;font-style:italic;font-size:14px}
+.vm-act{position:fixed;inset:0;z-index:310;background:rgba(5,10,30,.5);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.vm-act .box{width:100%;max-width:420px;background:#fff;border-radius:18px;overflow:hidden;margin-bottom:max(0px,env(safe-area-inset-bottom))}
+.vm-act button{display:block;width:100%;border:0;background:#fff;padding:16px;font:700 16px/1.2 inherit;font-family:inherit;color:var(--gm-ink);border-top:1px solid var(--gm-line)}
+.vm-act button:first-child{border-top:0}.vm-act button:hover,.vm-act button:focus-visible{background:#eef6ff}
+.vm-act .danger{color:#b91c1c}.vm-act .cancel{color:var(--gm-muted)}
+/* --- sign-in / verification (step by step) --- */
+.vm-gate{max-width:480px;margin:0 auto;padding:18px 16px;height:calc(100dvh - 76px - env(safe-area-inset-bottom));overflow:auto;display:flex;flex-direction:column;justify-content:center}
+.gate-card{background:#fff;border:1px solid var(--gm-line);border-radius:26px;box-shadow:var(--gm-shadow);padding:26px 22px}
+.gate-card .logo{width:62px;height:62px;border-radius:20px;background:linear-gradient(135deg,#1d6fe8,#6d28d9);color:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.gate-card .logo svg{width:32px;height:32px}
+.gate-card h2{margin:0 0 8px;font-size:23px;letter-spacing:-.01em;color:var(--gm-ink)}
+.gate-card p{margin:0 0 14px;color:var(--gm-muted);line-height:1.55;font-size:14.5px}
+.steps{display:flex;gap:6px;margin-bottom:18px}.steps i{height:5px;flex:1;border-radius:3px;background:#dbe9fb}.steps i.on{background:linear-gradient(90deg,var(--gm-blue),var(--gm-purple2))}
+.f{display:block;font-weight:800;font-size:13px;margin:14px 0 6px;color:var(--gm-ink)}
+.fi{width:100%;border:1px solid var(--gm-line);border-radius:14px;padding:13px 14px;font:inherit;font-size:16px;background:#fff;color:var(--gm-ink);outline:none}
+.fi:focus{border-color:var(--gm-blue);box-shadow:0 0 0 3px #1d6fe822}
+.phone-row{display:grid;grid-template-columns:minmax(150px,190px) 1fr;gap:8px}
+@media(max-width:400px){.phone-row{grid-template-columns:1fr}}
+.code-in{text-align:center;font-size:30px;letter-spacing:.5em;font-weight:900;padding:14px 8px 14px 18px}
+.btn-main{width:100%;margin-top:18px;border:0;border-radius:16px;padding:14px;background:linear-gradient(135deg,var(--gm-purple2),var(--gm-purple));color:#fff;font-weight:800;font-size:16px;box-shadow:0 8px 18px rgba(76,29,149,.28)}
+.btn-main:disabled{opacity:.55;box-shadow:none}
+.link{border:0;background:none;color:var(--gm-blue);font-weight:800;padding:8px 2px;text-decoration:underline;text-underline-offset:3px}
+.link:disabled{color:var(--gm-muted);text-decoration:none;cursor:default}
+.err{margin-top:12px;color:#b91c1c;font-weight:700;font-size:14px;min-height:1px}
+.hint{display:flex;gap:9px;align-items:flex-start;background:#eef6ff;border:1px solid var(--gm-line);border-radius:14px;padding:10px 12px;margin:12px 0 0;font-size:13.5px;color:var(--gm-ink);line-height:1.45}
+.hint button{margin-top:6px}
+.toggle{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #eaf2fd;font-size:14.5px}
+.toggle small{display:block;color:var(--gm-muted);font-size:12.5px;margin-top:2px}
+.toggle input{appearance:none;width:46px;height:27px;border-radius:14px;background:#cfdcf0;position:relative;flex:0 0 46px;transition:background .15s;cursor:pointer}
+.toggle input::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.toggle input:checked{background:var(--gm-blue)}.toggle input:checked::after{transform:translateX(19px)}
+.lockline{display:flex;align-items:center;gap:7px;justify-content:center;margin-top:14px;color:var(--gm-muted);font-size:12.5px;font-weight:700}
+.conn{display:none;background:#fff8e1;color:#7a5a12;text-align:center;font-size:12.5px;font-weight:700;padding:5px}
+.conn.on{display:block}
+
+/* --- calls --- */
+#callLayer{position:fixed;inset:0;z-index:200;display:none;background:radial-gradient(120% 90% at 50% 0,#2b3d8f 0,#12183f 55%,#0a0d26 100%);color:#fff;flex-direction:column}
+#callLayer.on{display:flex}
+#callLayer .stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
+#callLayer video{background:#000}
+#remoteVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+#localVideo{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));width:min(32vw,150px);aspect-ratio:3/4;object-fit:cover;border-radius:16px;border:2px solid #ffffff55;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none;transform:scaleX(-1);z-index:3}
+.callwho{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+.callwho .big{width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,#1d6fe8,#6d28d9);display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:900;overflow:hidden;box-shadow:0 0 0 8px #ffffff14}
+.callwho .big img{width:100%;height:100%;object-fit:cover}
+.callwho h3{margin:6px 0 0;font-size:26px;letter-spacing:-.01em}
+.callwho p{margin:0;opacity:.85;font-size:16px;font-variant-numeric:tabular-nums}
+.ringing .big{animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 6px #ffffff22}70%{box-shadow:0 0 0 26px #ffffff00}100%{box-shadow:0 0 0 6px #ffffff00}}
+.video-on .callwho{position:absolute;left:0;right:0;top:calc(16px + env(safe-area-inset-top));align-items:flex-start;padding:0 18px;z-index:3}
+.video-on .callwho .big{display:none}.video-on .callwho h3{font-size:19px;margin:0}.video-on .callwho p{font-size:14px}
+.ctl{position:relative;z-index:4;display:flex;justify-content:center;gap:18px;padding:18px 14px calc(26px + env(safe-area-inset-bottom));background:linear-gradient(0deg,#0a0d26cc,transparent)}
+.cbtn{width:62px;height:62px;border-radius:50%;border:0;background:#ffffff24;color:#fff;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+.cbtn svg{width:27px;height:27px}
+.cbtn.off{background:#fff;color:#12183f}
+.cbtn.end{background:#e11d48}.cbtn.end svg{transform:rotate(135deg)}
+.cbtn.accept{background:#16a34a}
+.ctl small{display:block;text-align:center;font-size:12px;margin-top:6px;opacity:.85}
+.ctl>div{display:flex;flex-direction:column;align-items:center}
+.ctl.incoming{gap:76px}
+#callBanner{position:fixed;left:0;right:0;top:0;z-index:150}
+
+/* --- phones: one screen at a time, like a normal chat app --- */
+@media(max-width:760px){
+  .vm{grid-template-columns:minmax(0,1fr)}
+  .vm .vm-main{display:none}
+  .vm.in-chat .vm-side{display:none}
+  .vm.in-chat .vm-main{display:flex}
+  #back{display:inline-flex}
+  body.vm-inchat{padding-bottom:0}
+  body.vm-inchat .gm-bar{display:none}
+  body.vm-inchat .vm{height:100dvh}
+  .m{max-width:86%}
+  .acts .pill{padding:8px 10px}
+}
+@media(prefers-reduced-motion:reduce){.typing i,.ringing .big{animation:none}}
+.vm-wallet{width:38px;padding:0!important;justify-content:center;background:#16a34a!important;color:#fff!important;font-size:18px!important}
+.vm-wallet.low{background:#dc2626!important;color:#fff!important}
+</style></head>
+<body class="gm" data-gm="messages">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-compose" viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2.5"/><path d="M15 10.5l6-3.5v10l-6-3.5z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 2.5-2.5L20 17"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" style="fill:currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5.5v13M16 5.5v13" style="stroke-width:3.4"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7-7-1z"/><path d="M11 13l9-9"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14a4.2 4.2 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></symbol>
+  <symbol id="i-check2" viewBox="0 0 24 24"><path d="M2.5 12.5l4.2 4.2L15 8.5"/><path d="M10 15.8l1 .9L21 7"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-micoff" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M9 9v2a3 3 0 0 0 5 2.2M15 9.5V6a3 3 0 0 0-5.7-1.3"/><path d="M5 11a7 7 0 0 0 11.2 5.6M19 11a7 7 0 0 1-.6 2.8M12 18v3"/></symbol>
+  <symbol id="i-camoff" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M9 6h4.5A2.5 2.5 0 0 1 16 8.5V11l5-3v9M3 8.5V16a2 2 0 0 0 2 2h8.5"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M17 7L7 17M7 8v9h9"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+</defs></svg>
+
+<div class="conn" id="conn">Reconnecting… messages will still arrive.</div>
+
+<!-- sign in / verify email / profile -->
+<section class="vm-gate" id="gate" hidden></section>
+
+<!-- the app -->
+<div class="vm" id="vm" hidden>
+  <aside class="vm-side">
+    <header class="vm-head">
+      <a class="vm-icon" href="global-market-community.html" aria-label="Back to Market Community"><svg class="i"><use href="#i-back"/></svg></a>
+      <h1>Message</h1>
+      <button class="vm-icon" id="listDial" type="button" aria-label="Dial a number" title="Dial a number" style="font-size:18px">⌨️</button>
+      <a class="vm-wallet" id="walletBtn" href="wallet.html" aria-label="VicoPay Wallet"><span id="walletBal" aria-hidden="true">●</span></a>
+      <button class="vm-icon" id="openSettings" type="button" aria-label="Settings"><svg class="i"><use href="#i-gear"/></svg></button>
+    </header>
+    <nav class="vm-tabs" role="tablist" aria-label="Vico Message">
+      <button class="vm-tab" role="tab" id="tab-message" data-tab="message" aria-selected="false" type="button"><svg class="i"><use href="#i-compose"/></svg>Message</button>
+      <button class="vm-tab" role="tab" id="tab-chat" data-tab="chat" aria-selected="true" type="button"><svg class="i"><use href="#i-chat"/></svg>Chat<b id="chatBadge" hidden></b></button>
+      <button class="vm-tab" role="tab" id="tab-call" data-tab="call" aria-selected="false" type="button"><svg class="i"><use href="#i-phone"/></svg>Call<b id="callBadge" hidden></b></button>
+    </nav>
+
+    <section class="vm-panel" id="panel-message" role="tabpanel" aria-labelledby="tab-message" hidden>
+      <div class="vm-search"><input id="findPeople" type="search" placeholder="Name or @username" autocomplete="off" aria-label="Find someone to message"></div>
+      <div id="peopleOut"></div>
+      <h2 class="vm-h" id="onlineHead">People online</h2>
+      <div id="onlineOut"></div>
+      <h2 class="vm-h" id="advHead">Advertisers on Vico Pay</h2>
+      <div id="advOut"></div>
+      <h2 class="vm-h" id="bizHead">Businesses on Vico</h2>
+      <div id="bizOut"></div>
+    </section>
+
+    <section class="vm-panel" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat">
+      <div class="vm-search"><input id="filterChats" type="search" placeholder="Type person name" autocomplete="off" aria-label="Type person name to chat"></div>
+      <div id="chatFind"></div>
+      <div id="threads"></div>
+    </section>
+
+    <section class="vm-panel" id="panel-call" role="tabpanel" aria-labelledby="tab-call" hidden>
+      <div class="vm-search"><input id="findCall" type="search" placeholder="Call someone: name or @username" autocomplete="off" aria-label="Find someone to call"></div>
+      <div id="callFind"></div>
+      <h2 class="vm-h">Recent calls</h2>
+      <div id="calls"></div>
+    </section>
+  </aside>
+
+  <main class="vm-main" id="main">
+    <div class="vm-hello" id="hello">
+      <div class="logo"><svg class="i" style="stroke-width:1.6"><use href="#i-chat"/></svg></div>
+      <h2>Vico Message</h2>
+      <p>Send messages and make voice or video calls to buyers, sellers, streamers and friends. Pick a chat on the left to begin.</p>
+      <small><svg class="i mini"><use href="#i-lock"/></svg>Email-verified VicoPay accounts only</small>
+    </div>
+
+    <section class="conv" id="conv" hidden>
+      <header class="ch">
+        <button class="vm-icon" id="back" type="button" aria-label="Back to chats"><svg class="i"><use href="#i-back"/></svg></button>
+        <div class="av" id="chAv"></div>
+        <div class="who"><b id="chName"></b><small id="chSub"></small></div>
+        <button class="round" id="chVoice" type="button" aria-label="Voice call"><svg class="i"><use href="#i-phone"/></svg></button>
+        <button class="round vid" id="chVideo" type="button" aria-label="Video call"><svg class="i"><use href="#i-video"/></svg></button>
+        <button class="round" id="chDial" type="button" aria-label="Dial a number" title="Dial a number" style="font-size:16px">⌨️</button>
+        <button class="vm-icon" id="chMore" type="button" aria-label="More options" aria-haspopup="true"><svg class="i"><use href="#i-more"/></svg></button>
+        <div class="menu" id="chMenu" hidden></div>
+      </header>
+      <div id="msgs" role="log" aria-live="polite"></div>
+      <form class="composer" id="composer" autocomplete="off">
+        <button class="vm-icon" id="emojiBtn" type="button" aria-label="Emoji"><svg class="i"><use href="#i-smile"/></svg></button>
+        <button class="vm-icon" id="attachBtn" type="button" aria-label="Send a photo"><svg class="i"><use href="#i-image"/></svg></button>
+        <input type="file" id="photoIn" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+        <textarea id="in" rows="1" maxlength="2000" placeholder="Type a message" aria-label="Type a message"></textarea>
+        <div class="rec" id="recBar" aria-live="polite"><b></b><span id="recTime">0:00</span><button class="x" id="recCancel" type="button">Cancel</button></div>
+        <button class="vm-icon" id="micBtn" type="button" aria-label="Record a voice note"><svg class="i"><use href="#i-mic"/></svg></button>
+        <button class="send" id="sendBtn" type="submit" aria-label="Send" disabled><svg class="i"><use href="#i-send"/></svg></button>
+        <div class="emoji" id="emoji" hidden></div>
+      </form>
+      <div class="vm-sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Photo"><img id="sheetImg" alt=""><small id="sheetNote"></small><div class="row" id="sheetBtns"><button class="no" id="sheetNo" type="button">Cancel</button><button class="ok" id="sheetOk" type="button">Send photo</button></div></div>
+      <div class="blocked" id="blockedBar" hidden><span>You blocked this contact.</span><button class="pill ghost" id="unblockBtn" type="button">Unblock</button></div>
+    </section>
+  </main>
+</div>
+
+<!-- calling screen (incoming, outgoing, connected) -->
+<div id="callLayer" role="dialog" aria-modal="true" aria-label="Call">
+  <div class="stage" id="callStage">
+    <video id="remoteVideo" autoplay playsinline></video>
+    <video id="localVideo" autoplay playsinline muted></video>
+    <div class="callwho"><div class="big" id="callAv"></div><h3 id="callName"></h3><p id="callState"></p></div>
+  </div>
+  <div class="ctl" id="callCtl"></div>
+</div>
+<div id="audioSink" style="display:none"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.22.3/dist/livekit-client.umd.min.js"></script>
+<script src="auth.js"></script><script src="gm-nav.js"></script><script src="vico-messages-app.js"></script>
+<script>window.__vicoDialNoFab=true;</script>
+<script>document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("#chDial,#listDial");if(t&&window.VicoDial)window.VicoDial.open();});</script>
+<script>/*vico-dial*/
+/* Vico dial pad: type a phone number, see who owns it on Vico Pay, tap the green button to call them over the internet */
+(function(){
+  if(window.__vicoDial)return;window.__vicoDial=true;
+  var css=document.createElement("style");
+  css.textContent="#vdFab{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:9000;height:44px;padding:0 14px;border:0;border-radius:22px;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;font:800 14px system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer}"+
+  "#vdBack{position:fixed;inset:0;z-index:9650;background:rgba(5,5,25,.6);display:none;align-items:flex-end;justify-content:center}#vdBack.on{display:flex}"+
+  "#vdSheet{width:min(420px,100%);background:#fff;color:#14224d;border-radius:22px 22px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;max-height:94vh;overflow:auto}"+
+  "#vdSheet h3{margin:0 0 10px;font-size:18px;display:flex;justify-content:space-between;align-items:center}#vdSheet h3 button{border:0;background:#eef1fb;border-radius:10px;width:34px;height:34px;font-size:18px;cursor:pointer}"+
+  "#vdNum{width:100%;box-sizing:border-box;font-size:26px;font-weight:800;letter-spacing:1px;text-align:center;border:1px solid #d9e1f7;border-radius:14px;padding:12px;color:#14224d;background:#f6f8ff}"+
+  "#vdRes{min-height:74px;margin:10px 0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;color:#5d7096;font-size:14px}"+
+  "#vdRes .who{display:flex;align-items:center;gap:12px;width:100%;text-align:left}#vdRes .av{width:46px;height:46px;border-radius:50%;background:#16a34a;color:#fff;display:grid;place-items:center;font-weight:900;font-size:20px;overflow:hidden;flex:none}#vdRes .av img{width:100%;height:100%;object-fit:cover}"+
+  "#vdRes .who b{display:block;color:#14224d;font-size:16px}#vdRes .who small{color:#5d7096}"+
+  "#vdPad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#vdPad button{height:54px;border:0;border-radius:14px;background:#eef1fb;color:#14224d;font-size:22px;font-weight:800;cursor:pointer}#vdPad button:active{background:#d9e1f7}"+
+  "#vdCall{width:100%;height:58px;margin-top:12px;border:0;border-radius:16px;background:#16a34a;color:#fff;font-size:19px;font-weight:900;cursor:pointer}#vdCall:active{background:#15803d}#vdCall:disabled{opacity:.6}";
+  document.head.appendChild(css);
+  var fab=document.createElement("button");fab.id="vdFab";fab.type="button";fab.textContent="📞 Dial";
+  var back=document.createElement("div");back.id="vdBack";
+  back.innerHTML='<div id="vdSheet" role="dialog" aria-label="Dial a number"><h3>Dial a number<button type="button" id="vdX" aria-label="Close">✕</button></h3>'+
+   '<input id="vdNum" type="tel" inputmode="tel" autocomplete="off" placeholder="0803 000 0000" maxlength="20">'+
+   '<div id="vdRes">Type the phone number</div>'+
+   '<div id="vdPad"></div><button type="button" id="vdCall">📞 Make call</button></div>';
+  function add(){if(!window.__vicoDialNoFab)document.body.appendChild(fab);document.body.appendChild(back);init();}
+  function init(){
+    var $=function(i){return document.getElementById(i);},num=$("vdNum"),res=$("vdRes"),pad=$("vdPad"),timer=null,seq=0,found=null;
+    "123456789*0#".split("").forEach(function(k){var b=document.createElement("button");b.type="button";b.textContent=k;b.onclick=function(){num.value+=k;changed();};pad.appendChild(b);});
+    var plus=document.createElement("button");plus.type="button";plus.textContent="+";plus.onclick=function(){if(!num.value)num.value="+";changed();};
+    var del=document.createElement("button");del.type="button";del.textContent="⌫";del.onclick=function(){num.value=num.value.slice(0,-1);changed();};
+    var clr=document.createElement("button");clr.type="button";clr.textContent="C";clr.onclick=function(){num.value="";changed();};
+    pad.appendChild(plus);pad.appendChild(clr);pad.appendChild(del);
+    function esc(s){var d=document.createElement("div");d.textContent=s==null?"":String(s);return d.innerHTML;}
+    function goCall(kind){location.href="active-call.html?to="+encodeURIComponent(found.handle)+"&kind="+(kind||"voice");}
+    function lookup(then){
+      var my=++seq;found=null;res.textContent="Looking up this number…";
+      fetch("/api/vm/contacts/search?country=NG&q="+encodeURIComponent(num.value.trim())).then(function(r){return r.json().catch(function(){return {};}).then(function(j){j.__s=r.status;return j;});}).then(function(j){
+        if(my!==seq)return;
+        var p=j.people&&j.people[0];
+        if(p){
+          found=p;
+          res.innerHTML='<div class="who"><div class="av">'+(p.avatar?'<img alt="" src="'+esc(p.avatar)+'">':esc(String(p.displayName||"?").charAt(0).toUpperCase()))+'</div><div><b>'+esc(p.displayName||p.handle)+'</b><small>'+esc(num.value.trim())+' · on Vico Pay</small></div></div>';
+          if(then)then();
+        } else if(j.__s===403||j.__s===401){res.textContent=j.message||"Verify your account to use calls.";}
+        else if(j.__s===429){res.textContent=j.message||"Too many searches. Try again later.";}
+        else {res.textContent="This number is not on Vico Pay yet, or its owner has not verified it.";}
+      }).catch(function(){if(my===seq)res.textContent="Could not look up the number. Check your internet.";});
+    }
+    function changed(){
+      clearTimeout(timer);found=null;var d=num.value.replace(/\D/g,"");
+      if(d.length<7){res.textContent=d.length?"Keep typing the number…":"Type the phone number";return;}
+      timer=setTimeout(function(){lookup();},350);
+    }
+    $("vdCall").onclick=function(){
+      var d=num.value.replace(/\D/g,"");
+      if(d.length<7){res.textContent="Type the full phone number first.";return;}
+      if(found)return goCall("voice");
+      clearTimeout(timer);lookup(function(){goCall("voice");});   // look the number up, then start the call
+    };
+    num.addEventListener("input",function(){num.value=num.value.replace(/[^\d+*#\s()-]/g,"");changed();});
+    function openIt(){back.classList.add("on");setTimeout(function(){try{num.focus();}catch(e){}},50);}
+    fab.onclick=openIt;window.VicoDial={open:openIt};
+    function shut(){back.classList.remove("on");}
+    $("vdX").onclick=shut;back.addEventListener("click",function(e){if(e.target===back)shut();});
+  }
+  if(document.body)add();else document.addEventListener("DOMContentLoaded",add);
+})();
+
+</script><script>/*vico-menu*/
+/* =====================================================
+   VicoPay Live — permanent Dashboard rail (green strip on the LEFT edge with the three dashes)
+   A permanent green strip sits on the left edge of every page and the page itself starts after it.
+   Tap the three dashes on the strip and a panel opens (about a quarter of the screen on a computer) listing every page of the website BY NAME. Tap a name and that page opens.
+   The server adds this script to every page automatically (see server.js), so a new page only needs
+   one line in the PAGES list below.
+
+   The small lock at the bottom corner of the panel is the private door to Vehicle Admin:
+     - a normal tap only shows "This section is restricted."
+     - owner's secret: PRESS AND HOLD the lock for about 2 seconds (or tap it 5 times quickly)
+       and Vehicle Admin opens, where the admin password is asked.
+   ===================================================== */
+(function () {
+  "use strict";
+  if (window.__vicoMenu) return;
+  window.__vicoMenu = true;
+
+  var here = (location.pathname.split("/").pop() || "home.html").toLowerCase();
+
+  // No menu button inside admin pages, inside the Vehicle Admin frames, or on broadcasting / calling screens
+  // (the button would sit on top of their own End / Stop buttons).
+  var NO_BUTTON = ["vehicle-admin.html", "go-live.html", "vip-go-live.html", "vip-stage.html", "product-live.html",
+    "active-call.html", "incoming-call.html", "sms-test.html", "404.html", "commerce-return.html", "payment-success.html",
+    "promotion-return.html", "verify-email.html", "verify-phone.html", "reset-password.html", "forgot-password.html"];
+  if (window.top !== window.self) return;
+  if (/^(admin|super-admin)/.test(here) || /-admin\.html$/.test(here) || NO_BUTTON.indexOf(here) !== -1) return;
+
+  // [file, name shown]. Grouped. Admin pages are NOT here on purpose: they live inside Vehicle Admin.
+  var PAGES = [
+    ["Main", [
+      ["home.html", "Home"], ["live-room.html", "Live Room"], ["watch-live.html", "Watch Live"], ["Go-Live.html", "Go Live"],
+      ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"]
+    ]],
+    ["Live & Creators", [
+      ["hosts.html", "Host Ranking"], ["gifters.html", "Gifter Ranking"], ["pk-battles.html", "PK Battles"], ["fan-club.html", "Fan Club"],
+      ["product-live.html", "Go Live with a Product"], ["creator-partnership.html", "Creator Partnership"],
+      ["host-wallet.html", "Host Wallet"]
+    ]],
+    ["VIP", [
+      ["vip-watch.html", "VIP Watch Live"], ["vip-go-live.html", "VIP Go Live"], ["vip-profile.html", "My VIP"],
+      ["vip-upgrade.html", "Upgrade to VIP"]
+    ]],
+    ["Wallet & Coins", [
+      ["wallet.html", "Wallet"], ["vico-wallet.html", "Vico Wallet"], ["gifters-wallet.html", "Gifter Wallet"], ["buy-coin.html", "Buy Coins"],
+      ["coin-history.html", "Coin History"], ["my-gifts.html", "My Gifts"]
+    ]],
+    ["Global Market", [
+      ["global-market-community.html", "Global Market Community"], ["vico-versa.html", "Vico Versa"], ["vico-marketplace.html", "Marketplace"],
+      ["vico-videos.html", "Videos"], ["vico-studio.html", "Vico Studio"], ["message.html", "Message"], ["vico-messages.html", "Chat"], ["calls.html", "Calls"],
+      ["call-history.html", "Call History"], ["call-settings.html", "Call Settings"], ["vico-business-center.html", "Business Center"],
+      ["global-enquiry.html", "Make an Enquiry"]
+    ]],
+    ["Advertising", [
+      ["vico-ad-center.html", "Vico Ad Center"], ["ad-sense-home.html", "Ad Center Home"], ["personal-ads.html", "Personal Ads"],
+      ["small-business-ads.html", "Small Business Ads"], ["company-ads.html", "Company Ads"], ["big-business-ads.html", "Big Business Ads"],
+      ["national-ads.html", "National Ads"]
+    ]],
+    ["Competitions & Rewards", [
+      ["campaigns.html", "Competitions"], ["campaign-apply.html", "Apply for a Competition"],       ["invite-friends.html", "Invite Friends"], ["forex.html", "Forex Academy"]
+    ]],
+    ["Help & Information", [
+      ["help-center.html", "Help Center"], ["contact.html", "Contact"], ["about.html", "About Us"],
+      ["community-guidelines.html", "Community Guidelines"], ["terms.html", "Terms of Service"], ["privacy.html", "Privacy Policy"]
+    ]]
+
+  ];
+
+  function esc(t) { var d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; }
+
+  var RAIL = 46;   // width of the permanent green strip, in px
+
+  var css = document.createElement("style");
+  css.textContent =
+    "html{padding-left:" + RAIL + "px!important;box-sizing:border-box;overflow-x:hidden}" +
+    "#vmRail{position:fixed;top:0;left:0;bottom:0;width:" + RAIL + "px;z-index:9500;background:linear-gradient(180deg,#16a34a,#15803d);box-shadow:2px 0 10px rgba(0,60,20,.35);display:flex;flex-direction:column;align-items:center}" +
+    "#vmBtn{width:" + RAIL + "px;height:54px;display:grid;place-items:center;padding:0;border:0;background:transparent;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;flex:none;margin-top:env(safe-area-inset-top,0px)}" +
+    "#vmBtn:hover,#vmBtn:focus-visible{background:#ffffff26;outline:none}#vmBtn svg{width:26px;height:26px}" +
+    "#vmShade{position:fixed;top:0;bottom:0;left:" + RAIL + "px;right:0;z-index:9600;background:rgba(8,6,30,.45);opacity:0;pointer-events:none;transition:opacity .22s}" +
+    "#vmShade.open{opacity:1;pointer-events:auto}" +
+    "#vmPanel{position:fixed;top:0;left:" + RAIL + "px;bottom:0;z-index:9700;width:max(300px,25vw);max-width:calc(100vw - " + RAIL + "px);background:#fff;color:#14224d;display:flex;flex-direction:column;" +
+    "box-shadow:10px 0 34px rgba(20,10,80,.3);transform:translateX(-110%);transition:transform .25s ease;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;visibility:hidden}" +
+    "#vmPanel.open{transform:none;visibility:visible}" +
+    "#vmPanel .vm-head{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 12px;background:linear-gradient(135deg,#15803d,#16a34a);color:#fff}" +
+    "#vmPanel .vm-title{font-weight:900;font-size:18px;margin-right:auto;letter-spacing:.2px}" +
+    "#vmPanel .vm-x{width:34px;height:34px;border:0;border-radius:10px;background:#ffffff33;color:#fff;font-size:20px;line-height:1;cursor:pointer}" +
+    "#vmPanel .vm-find{margin:10px 12px 4px;padding:10px 12px;border:1px solid #cfe9d8;border-radius:12px;font:inherit;font-size:14px;color:#14224d;background:#f4fbf6;outline:none}" +
+    "#vmPanel .vm-find:focus{border-color:#16a34a}" +
+    "#vmPanel .vm-list{flex:1;overflow-y:auto;padding:2px 8px 18px;-webkit-overflow-scrolling:touch}" +
+    "#vmPanel .vm-g{margin:14px 8px 4px;font-size:11px;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;color:#2f855a}" +
+    "#vmPanel .vm-list a{display:block;padding:10px 12px;border-radius:10px;color:#14224d;text-decoration:none;font-weight:700;font-size:15px}" +
+    "#vmPanel .vm-list a:hover,#vmPanel .vm-list a:focus-visible{background:#e6f6ec;color:#166534;outline:none}" +
+    "#vmPanel .vm-list a.on{background:#16a34a;color:#fff}" +
+    "#vmPanel .vm-none{padding:22px 14px;color:#5d7096;font-weight:700;text-align:center}" +
+    "#vmPanel .vm-foot{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:34px;padding:4px 10px calc(env(safe-area-inset-bottom,0px) + 4px);border-top:1px solid #e3efe7}" +
+    "#vmPanel .vm-note{flex:1;font-size:12px;font-weight:700;color:#b42318;padding-left:4px;opacity:0;transition:opacity .2s}#vmPanel .vm-note.show{opacity:1}" +
+    "#vmLock{width:26px;height:26px;display:grid;place-items:center;border:0;background:transparent;color:#14224d;opacity:.28;cursor:pointer;border-radius:8px;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}" +
+    "#vmLock:hover{opacity:.5}#vmLock svg{width:14px;height:14px}" +
+    "#vmPanel .vm-acct{border-top:1px solid #e3efe7;padding:6px 8px;display:flex;flex-direction:column;gap:2px}#vmPanel .vm-acct a,#vmPanel .vm-acct button{display:block;text-align:left;width:100%;box-sizing:border-box;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#14224d;text-decoration:none;font:700 15px system-ui,sans-serif;cursor:pointer}#vmPanel .vm-acct a:hover,#vmPanel .vm-acct button:hover{background:#e6f6ec}#vmPanel .vm-acct .out{color:#b42318}" +
+    "#vmPanel .vm-lockmsg{padding:26px 16px;text-align:center;color:#14224d;font-weight:700;line-height:1.5}#vmPanel .vm-lockmsg a{display:inline-block;margin-top:12px;background:#16a34a;color:#fff;text-decoration:none;font-weight:800;padding:11px 18px;border-radius:12px}" +
+    "body.vm-lock{overflow:hidden}" +
+    "@media print{#vmRail,#vmShade,#vmPanel{display:none!important}html{padding-left:0!important}}";
+  document.head.appendChild(css);
+
+  var rail, btn, shade, panel, find, list, note, acct;
+
+  // Who may use the menu: only someone signed in whose email AND phone number are verified.
+  var gate = { state: "checking" };   // checking | ok | signin | verify
+  function lockedHtml() {
+    if (gate.state === "checking") return '<div class="vm-lockmsg">Checking your account…</div>';
+    if (gate.state === "signin") return '<div class="vm-lockmsg">Please sign in to open the pages.<br><a href="join-now.html">Sign in</a></div>';
+    return '<div class="vm-lockmsg">Verify your email and phone number to use VicoPay.<br><a href="verify-phone.html">Verify now</a></div>';
+  }
+  function checkGate() {
+    function go() {
+      if (!window.VicoAuth || !VicoAuth.isSignedIn()) { gate.state = "signin"; return draw(); }
+      var c = null; try { c = sessionStorage.getItem("vmGateOk"); } catch (e) { /* ignore */ }
+      if (c === "1") { gate.state = "ok"; return draw(); }
+      fetch("/api/vm/status").then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
+        if (d && d.success && d.emailVerified && d.phoneVerified) { gate.state = "ok"; try { sessionStorage.setItem("vmGateOk", "1"); } catch (e) { /* ignore */ } }
+        else gate.state = (d && d.success) ? "verify" : "signin";
+        draw();
+      }).catch(function () { gate.state = "verify"; draw(); });
+    }
+    if (window.VicoAuth) return go();
+    var sc = document.createElement("script"); sc.src = "auth.js"; sc.onload = go; sc.onerror = function () { gate.state = "signin"; draw(); }; document.head.appendChild(sc);
+  }
+  function draw() {
+    if (!list) return;
+    list.innerHTML = gate.state === "ok" ? listHtml(find ? find.value : "") : lockedHtml();
+    if (find) find.style.display = gate.state === "ok" ? "" : "none";
+    if (acct) acct.style.display = gate.state === "ok" ? "" : "none";
+  }
+
+  function listHtml(q) {
+    q = (q || "").trim().toLowerCase();
+    var out = "", n = 0;
+    PAGES.forEach(function (g) {
+      var items = g[1].filter(function (p) { return !q || p[1].toLowerCase().indexOf(q) !== -1 || g[0].toLowerCase().indexOf(q) !== -1; });
+      if (!items.length) return;
+      out += '<div class="vm-g">' + esc(g[0]) + "</div>";
+      items.forEach(function (p) {
+        n++;
+        out += '<a href="' + esc(p[0]) + '"' + (p[0].toLowerCase() === here ? ' class="on" aria-current="page"' : "") + ">" + esc(p[1]) + "</a>";
+      });
+    });
+    return n ? out : '<div class="vm-none">No page with that name.</div>';
+  }
+
+  function open() {
+    panel.classList.add("open"); shade.classList.add("open"); document.body.classList.add("vm-lock");
+    btn.setAttribute("aria-expanded", "true");
+    var on = list.querySelector("a.on"); if (on && on.scrollIntoView) on.scrollIntoView({ block: "center" });
+  }
+  function close() {
+    panel.classList.remove("open"); shade.classList.remove("open"); document.body.classList.remove("vm-lock");
+    btn.setAttribute("aria-expanded", "false"); note.classList.remove("show");
+  }
+
+  // Anything the page pins to the left edge of the screen (fixed headers, bottom bars, side buttons) would sit under the
+  // green strip, so each one is moved over by the strip's width.
+  function shift() {
+    var all = document.body ? document.body.getElementsByTagName("*") : [];
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.__vmShifted || el === rail || (rail && rail.contains(el)) || el === shade || el === panel || (panel && panel.contains(el))) continue;
+      var cs = getComputedStyle(el);
+      if (cs.position !== "fixed") continue;
+      var r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2 || r.left >= RAIL - 1) continue;
+      el.__vmShifted = true;
+      if (r.width >= window.innerWidth - 2) { el.style.left = RAIL + "px"; el.style.right = "0"; el.style.width = "auto"; el.style.maxWidth = "none"; }
+      else { el.style.left = (r.left + RAIL) + "px"; el.style.right = "auto"; }
+    }
+  }
+
+  function build() {
+    if (document.getElementById("vmRail")) return;
+    rail = document.createElement("nav"); rail.id = "vmRail"; rail.setAttribute("aria-label", "Dashboard");
+    btn = document.createElement("button");
+    btn.id = "vmBtn"; btn.type = "button"; btn.title = "Menu"; btn.setAttribute("aria-label", "Open menu"); btn.setAttribute("aria-expanded", "false");
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+    rail.appendChild(btn);
+    shade = document.createElement("div"); shade.id = "vmShade";
+    panel = document.createElement("aside"); panel.id = "vmPanel"; panel.setAttribute("aria-label", "Pages menu");
+    panel.innerHTML =
+      '<div class="vm-head"><div class="vm-title">VicoPay Menu</div><button type="button" class="vm-x" aria-label="Close menu">✕</button></div>' +
+      '<input class="vm-find" type="search" placeholder="Find a page…" aria-label="Find a page" autocomplete="off">' +
+      '<nav class="vm-list"></nav>' +
+      '<div class="vm-acct"><a href="settings.html">⚙️ Settings</a><button type="button" class="out" id="vmOut">Sign out</button></div>' +
+      '<div class="vm-foot"><span class="vm-note" role="status"></span>' +
+      '<button type="button" id="vmLock" aria-label="Restricted" title="Restricted"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button></div>';
+    document.body.appendChild(rail); document.body.appendChild(shade); document.body.appendChild(panel);
+    find = panel.querySelector(".vm-find"); list = panel.querySelector(".vm-list"); note = panel.querySelector(".vm-note");
+    acct = panel.querySelector(".vm-acct");
+    draw(); checkGate();
+    document.getElementById("vmOut").addEventListener("click", function () { try { sessionStorage.removeItem("vmGateOk"); } catch (e) { /* ignore */ } if (window.VicoAuth && VicoAuth.signOut) VicoAuth.signOut(); else location.href = "join-now.html"; });
+
+    btn.addEventListener("click", function () { panel.classList.contains("open") ? close() : open(); });
+    shade.addEventListener("click", close);
+    panel.querySelector(".vm-x").addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && panel.classList.contains("open")) close(); });
+    find.addEventListener("input", function () { draw(); });
+    list.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[href]");
+      if (a && a.getAttribute("href") === here) { e.preventDefault(); close(); }   // already on this page
+    });
+
+    // ----- the private door: normal tap = "restricted"; hold ~2 s or tap 5 times = Vehicle Admin -----
+    var lock = document.getElementById("vmLock"), timer = null, held = false, taps = [], noteTimer = null;
+    function goAdmin() { location.href = "vehicle-admin.html"; }
+    function start() { held = false; clearTimeout(timer); timer = setTimeout(function () { held = true; goAdmin(); }, 1900); }
+    function stop() { clearTimeout(timer); }
+    lock.addEventListener("pointerdown", start);
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { lock.addEventListener(ev, stop); });
+    lock.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    lock.addEventListener("click", function () {
+      if (held) return;
+      var now = Date.now(); taps = taps.filter(function (t) { return now - t < 4000; }); taps.push(now);
+      if (taps.length >= 5) { taps = []; goAdmin(); return; }
+      note.textContent = "This section is restricted."; note.classList.add("show");
+      clearTimeout(noteTimer); noteTimer = setTimeout(function () { note.classList.remove("show"); }, 2600);
+    });
+
+    shift(); setTimeout(shift, 500); setTimeout(shift, 1500); setTimeout(shift, 3500);
+    if (window.MutationObserver) {
+      var t = null;
+      new MutationObserver(function () { clearTimeout(t); t = setTimeout(shift, 250); }).observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.body) build(); else document.addEventListener("DOMContentLoaded", build);
+})();
+
+</script></body></html>

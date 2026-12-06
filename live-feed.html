@@ -239,7 +239,7 @@ function slideHTML(r){
     '</div>' +
     (r.product ? '<div class="plive"><span class="pi">' + (r.product.imageUrl ? '<img alt="" src="' + U.esc(r.product.imageUrl) + '">' : '🛍️') + '</span><div class="pt"><b>' + U.esc(r.product.title) + '</b><span><em>Selling live</em>₦' + Number(r.product.price).toLocaleString() + '</span></div><a href="vico-product.html?id=' + encodeURIComponent(r.product.id) + '" target="_blank" rel="noopener">Buy Now</a></div>' : '') +
     '<div class="lstack"><div class="chat"><div class="msgs" aria-live="polite"></div></div><div class="vlp-slot"></div></div>' +
-    '<div class="bar2"><input maxlength="200" placeholder="Say something…" aria-label="Chat message"><button data-act="send" aria-label="Send">➤</button><button data-act="gift" aria-label="Gift">🎁</button></div>' +
+    '<div class="bar2"><input maxlength="200" placeholder="Say something…" aria-label="Chat message"><button data-act="send" aria-label="Send">➤</button><button data-act="gift" aria-label="Gift">🎁</button><button data-act="dm" aria-label="Private chat" title="Private chat">💬</button></div>' +
     '<div class="call-pip"><video playsinline autoplay muted></video><span class="pip-name">Video caller</span></div>' +
     '<div class="call-controls"><button data-call="mic" aria-label="Mute microphone">🎙️</button><button data-call="camera" aria-label="Turn camera off">📷</button><button class="end" data-call="end" aria-label="End call">☎</button></div>' +
     '<div class="call-layer"><div class="call-card"><h3>📹 Vico Video Call</h3><p class="call-copy">Request a face-to-face call with this streamer while the livestream continues.</p><div class="call-actions"><button class="secondary" data-call="cancel">Cancel</button><button data-call="request">Request call</button></div></div></div>' +
@@ -663,6 +663,7 @@ feed.addEventListener("click", e => {
     case "love": love(st); break;
     case "chat": $("input", st.el).focus(); break;
     case "gift": openGifts(st); break;
+    case "dm": if (window.openLiveChat) openLiveChat(st.room.handle); break;
     case "giftOpp": if (st.battle) openGifts(st, st.battle.a.handle === st.room.handle ? st.battle.b.handle : st.battle.a.handle); break;
     case "pk": openPK(st); break;
     case "fans": openFans(st); break;
@@ -743,6 +744,32 @@ boot();
 </script>
 <script src="vico-gifts.js"></script>
 <script src="vip-entrance.js"></script>
+<script>/*vico-livechat*/
+/* Private chat on live pages: opens the normal Chat page in the lower half of the screen, so the live keeps playing above it */
+(function(){
+  if(window.openLiveChat)return;
+  var css=document.createElement("style");
+  css.textContent="#lcSheet{position:fixed;left:0;right:0;bottom:0;z-index:9800;height:50vh;max-height:560px;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.4);display:none;flex-direction:column;overflow:hidden}#lcSheet.on{display:flex}"+
+  "#lcSheet .lch{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#15803d;color:#fff;font:800 14px system-ui,sans-serif}#lcSheet .lch button{margin-left:auto;border:0;background:#ffffff33;color:#fff;width:30px;height:30px;border-radius:9px;font-size:16px;cursor:pointer}"+
+  "#lcSheet iframe{flex:1;border:0;width:100%;background:#fff}#lcFloat{position:fixed;left:12px;bottom:110px;z-index:9400;width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;font-size:20px;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer}";
+  document.head.appendChild(css);
+  var sheet=null,frame=null;
+  function build(){
+    sheet=document.createElement("div");sheet.id="lcSheet";
+    sheet.innerHTML='<div class="lch">💬 Chat<button type="button" aria-label="Close chat">✕</button></div><iframe title="Chat" allow="microphone; camera"></iframe>';
+    document.body.appendChild(sheet);frame=sheet.querySelector("iframe");
+    sheet.querySelector("button").onclick=function(){sheet.classList.remove("on");};
+  }
+  window.openLiveChat=function(handle){
+    if(!sheet)build();
+    var u="vico-messages.html"+(handle?"?to="+encodeURIComponent(handle):"");
+    if(!frame.getAttribute("src")||handle)frame.src=u;
+    sheet.classList.add("on");
+  };
+  window.addLiveChatFloat=function(){var b=document.createElement("button");b.id="lcFloat";b.type="button";b.title="Chat";b.setAttribute("aria-label","Chat");b.textContent="💬";b.onclick=function(){window.openLiveChat();};document.body.appendChild(b);};
+})();
+
+</script>
 <script>/*vico-menu*/
 /* =====================================================
    VicoPay Live — permanent Dashboard rail (green strip on the LEFT edge with the three dashes)
@@ -767,7 +794,7 @@ boot();
   // (the button would sit on top of their own End / Stop buttons).
   var NO_BUTTON = ["vehicle-admin.html", "go-live.html", "vip-go-live.html", "vip-stage.html", "product-live.html",
     "active-call.html", "incoming-call.html", "sms-test.html", "404.html", "commerce-return.html", "payment-success.html",
-    "promotion-return.html", "verify-email.html", "reset-password.html", "forgot-password.html"];
+    "promotion-return.html", "verify-email.html", "verify-phone.html", "reset-password.html", "forgot-password.html"];
   if (window.top !== window.self) return;
   if (/^(admin|super-admin)/.test(here) || /-admin\.html$/.test(here) || NO_BUTTON.indexOf(here) !== -1) return;
 
@@ -792,7 +819,7 @@ boot();
     ]],
     ["Global Market", [
       ["global-market-community.html", "Global Market Community"], ["vico-versa.html", "Vico Versa"], ["vico-marketplace.html", "Marketplace"],
-      ["vico-videos.html", "Videos"], ["vico-studio.html", "Vico Studio"], ["vico-messages.html", "Messages"], ["calls.html", "Calls"],
+      ["vico-videos.html", "Videos"], ["vico-studio.html", "Vico Studio"], ["message.html", "Message"], ["vico-messages.html", "Chat"], ["calls.html", "Calls"],
       ["call-history.html", "Call History"], ["call-settings.html", "Call Settings"], ["vico-business-center.html", "Business Center"],
       ["global-enquiry.html", "Make an Enquiry"]
     ]],

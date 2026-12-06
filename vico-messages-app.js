@@ -3,6 +3,10 @@
    Talks to /api/vm/* and /api/dm/* (vico-messages.js, vico-message-calls.js). Needs auth.js and gm-nav.js first. */
 (function () {
   "use strict";
+  // Which page this is: message.html (MESSAGE), vico-messages.html (CHAT). The Call tab is a link to the main Calls page.
+  var MODE = window.VM_PAGE === "message" ? "message" : "chat";
+  var PAGE_OF = { message: "message.html", chat: "vico-messages.html", call: "calls.html" };
+  function route(tab) { if (tab === MODE) setTab(tab); else location.href = PAGE_OF[tab] || "calls.html"; }
   var $ = function (id) { return document.getElementById(id); };
   var esc = window.gmEsc, say = function (m) { if (window.gmToast) window.gmToast(m); };
   // Not enough wallet balance: a bar with a button that opens the recharge page (wallet.html)
@@ -20,7 +24,7 @@
     setTimeout(function () { if (bar.parentNode) bar.remove(); }, 20000);
   }
   var api = function (p, body) { return window.gmApi(p, body === undefined ? undefined : { body: body }); };
-  var S = { status: null, tab: "chat", threads: [], cur: null, info: null, lastId: 0, ids: {}, sending: 0, lastDay: "", typingUntil: 0, typingSent: 0,
+  var S = { status: null, tab: MODE, threads: [], cur: null, info: null, lastId: 0, ids: {}, sending: 0, lastDay: "", typingUntil: 0, typingSent: 0,
     stream: { on: false, stop: false, fails: 0 }, calls: [], searchT: null };
   var EMOJI = "😀 😂 😍 🥰 😎 🤝 🙏 👍 👏 🔥 🎉 ❤️ 😊 😉 🤔 😢 😭 😡 🙌 💯 ✅ 🎁 💰 📞 📦 🛒 ⭐ 👑 🌍 🚀 ✨".split(" ");
   var SEEN_KEY = "vmCallsSeen";
@@ -826,12 +830,12 @@
     }
   }
   function wire() {
-    document.querySelector(".vm-tabs").onclick = function (e) { var b = e.target.closest(".vm-tab"); if (b) setTab(b.dataset.tab); };
+    document.querySelector(".vm-tabs").onclick = function (e) { var b = e.target.closest(".vm-tab"); if (b) route(b.dataset.tab); };
     $("vm").addEventListener("click", function (e) {
-      var go = e.target.closest("[data-go]"); if (go) return setTab(go.dataset.go);
+      var go = e.target.closest("[data-go]"); if (go) return route(go.dataset.go);
       var cb = e.target.closest("[data-call]"); if (cb) { e.stopPropagation(); return startCall(cb.dataset.call, cb.dataset.kind); }
       if (e.target.closest("a")) return;
-      var o = e.target.closest("[data-open],[data-h]"); if (o) { setTab("chat"); openChat(o.dataset.open || o.dataset.h); }
+      var o = e.target.closest("[data-open],[data-h]"); if (o) { if (MODE !== "message") setTab("chat"); openChat(o.dataset.open || o.dataset.h); }
     });
     $("threads").onkeydown = function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.dataset.h) { e.preventDefault(); openChat(e.target.dataset.h); } };
     $("filterChats").oninput = drawThreads;
@@ -894,8 +898,8 @@
     S.stream.stop = false; setTab(S.tab); startStream();
     loadWallet(); offerPush();
     var qs = new URLSearchParams(location.search), to = (qs.get("to") || "").replace(/^@/, ""), callTo = (qs.get("call") || "").replace(/^@/, "");
-    if (to) { openChat(to, qs.get("t") ? "Hi, I am interested in “" + qs.get("t") + "”. Is it still available?" : ""); history.replaceState(null, "", "vico-messages.html"); }
-    else if (callTo) { history.replaceState(null, "", "vico-messages.html"); startCall(callTo, qs.get("kind") === "video" ? "video" : "voice"); }
+    if (to) { openChat(to, qs.get("t") ? "Hi, I am interested in “" + qs.get("t") + "”. Is it still available?" : ""); history.replaceState(null, "", PAGE_OF[MODE]); }
+    else if (callTo) { history.replaceState(null, "", PAGE_OF[MODE]); startCall(callTo, qs.get("kind") === "video" ? "video" : "voice"); }
     api("/api/vm/calls/incoming").then(function (d) { if (d.success && d.calls.length) onIncoming({ callId: d.calls[0].callId, kind: d.calls[0].kind, from: d.calls[0].from }); });
   }
   // So a customer's message reaches this person's phone even when the page is closed, ask once to allow notifications.

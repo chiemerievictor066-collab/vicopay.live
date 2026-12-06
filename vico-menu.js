@@ -46,7 +46,7 @@
     ]],
     ["Global Market", [
       ["global-market-community.html", "Global Market Community"], ["vico-versa.html", "Vico Versa"], ["vico-marketplace.html", "Marketplace"],
-      ["vico-videos.html", "Videos"], ["vico-studio.html", "Vico Studio"], ["vico-messages.html", "Messages"], ["calls.html", "Calls"],
+      ["vico-videos.html", "Videos"], ["vico-studio.html", "Vico Studio"], ["message.html", "Message"], ["vico-messages.html", "Chat"], ["calls.html", "Calls"],
       ["call-history.html", "Call History"], ["call-settings.html", "Call Settings"], ["vico-business-center.html", "Business Center"],
       ["global-enquiry.html", "Make an Enquiry"]
     ]],
