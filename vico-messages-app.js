@@ -760,7 +760,7 @@
     if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) return say("Choose a JPG, PNG, WebP or GIF photo.");
     shrink(file).then(function (p) {
       if (p.blob.size > 4 * 1024 * 1024) return say("That photo is too large.");
-      var r = S.rates || { message: 1, firstMessage: 3 }, url = URL.createObjectURL(p.blob);
+      var r = S.rates || { message: 3, firstMessage: 3 }, url = URL.createObjectURL(p.blob);
       S.pendingPhoto = p;
       openSheet(url, function () {
         var ok = $("sheetOk"); ok.disabled = true; ok.textContent = "Sending…";

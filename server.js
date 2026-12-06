@@ -109,11 +109,6 @@ app.use((req, res, next) => {
         const headMatch = /<head[^>]*>/i.exec(html);
         if (headMatch) html = html.slice(0, headMatch.index + headMatch[0].length) + brandHead + html.slice(headMatch.index + headMatch[0].length);
       }
-      // every page also gets the three-dash Dashboard menu (vico-menu.js) at the top right
-      if (html.indexOf("vico-menu.js") === -1) {
-        const mtag = '<script src="vico-menu.js"></script>', mi = html.lastIndexOf("</body>");
-        html = mi === -1 ? html + mtag : html.slice(0, mi) + mtag + html.slice(mi);
-      }
       if (html.indexOf("vico-next.js") === -1) {
         const tag = (html.indexOf("auth.js") === -1 ? '<script src="auth.js"></script>' : "") + '<script src="vico-next.js"></script>';
         const i = html.lastIndexOf("</body>");

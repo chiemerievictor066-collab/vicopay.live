@@ -11,7 +11,7 @@ const { maxFeeFor } = require("./payments");
 
 const TYPE = "vico_wallet_recharge";
 const AMOUNTS = [100, 200, 500, 1000, 1500, 2000, 4000, 5000, 10000];
-const RATES = { firstMessage: 3, message: 1, callMinute: 1 };   // naira; edit here to change prices
+const RATES = { firstMessage: 3, message: 3, callMinute: 1 };   // naira; edit here to change prices
 
 module.exports = function makeWallet({ app, db, requireAuth, axios, siteUrlOf, env, walletSecurity }) {
   env = env || process.env;

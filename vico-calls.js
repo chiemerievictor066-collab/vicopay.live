@@ -142,9 +142,48 @@ module.exports = function makeVicoCalls({ app, db, requireAuth, store, vip, live
   });
   async function authorizeCaller(email,roomId) {
     await ready;
-    const row=await db.get("SELECT id FROM vico_call_requests WHERE caller=? AND room_id=? AND status IN ('accepted','connected') ORDER BY created_at DESC LIMIT 1",[email,String(roomId)]);
+    const row=await db.get("SELECT id,status FROM vico_call_requests WHERE caller=? AND room_id=? AND status IN ('accepted','connected') ORDER BY created_at DESC LIMIT 1",[email,String(roomId)]);
     if(!row) return false;
-    await db.run("UPDATE vico_call_requests SET status='connected',updated_at=? WHERE id=?",[now(),row.id]); return true;
+    // updated_at of a connected call is the moment it connected (billing counts minutes from it), so a re-connect must not reset it
+    if(row.status==='accepted') await db.run("UPDATE vico_call_requests SET status='connected',updated_at=? WHERE id=?",[now(),row.id]);
+    return true;
   }
+
+  // ---- paid in-stream calls: the viewer (caller) pays RATES.callMinute naira for every minute that starts ----
+  // Minute m is charged once with the reference "livecall:<id>:<m>", so a restart or double timer can never charge it twice.
+  // When the credit runs out the call is ended and the caller's camera/microphone permission in the live room is taken away.
+  const billed=new Map();
+  let roomSvc=null;
+  function roomService(){
+    if(roomSvc!==null) return roomSvc||null;
+    try{
+      const { RoomServiceClient } = require('livekit-server-sdk'); const u=process.env.LIVEKIT_URL, k=process.env.LIVEKIT_API_KEY, sec=process.env.LIVEKIT_API_SECRET;
+      roomSvc=(u&&k&&sec)?new RoomServiceClient(u.replace(/^wss:/,'https:').replace(/^ws:/,'http:'),k,sec):false;
+    }catch(e){ roomSvc=false; }
+    return roomSvc||null;
+  }
+  async function stopCall(row,why){
+    await db.run("UPDATE vico_call_requests SET status='ended',updated_at=? WHERE id=?",[now(),row.id]);
+    billed.delete(row.id);
+    if(why!=='room'){ try{ const rs=roomService(); if(rs) await rs.updateParticipant(String(row.room_id),String(store.publicHandle(row.caller)),undefined,{canPublish:false,canSubscribe:true,canPublishData:true}); }catch(e){ console.error('LIVE CALL STOP:',e.message); } }
+  }
+  async function billLiveCalls(){
+    const w=getWallet&&getWallet(); if(!w) return;
+    await ready;
+    const rows=await db.all("SELECT * FROM vico_call_requests WHERE status='connected' LIMIT 200",[]);
+    const liveIds=new Set(rows.map(r=>r.id)); for(const k of billed.keys()) if(!liveIds.has(k)) billed.delete(k);
+    for(const c of rows){
+      try{
+        if(!liveRooms.has(String(c.room_id))){ await stopCall(c,'room'); continue; }
+        const due=Math.floor((now()-Number(c.updated_at))/60000)+1;
+        for(let m=(billed.get(c.id)||0)+1;m<=due;m++){
+          const ch=await w.charge({email:c.caller,amount:w.RATES.callMinute,kind:'call',ref:'livecall:'+c.id+':'+m,memo:'Live call · minute '+m},null);
+          if(!ch.ok){ await stopCall(c,'balance'); break; }
+          billed.set(c.id,m);
+        }
+      }catch(e){ console.error('LIVE CALL BILL:',e.message); }
+    }
+  }
+  { const bt=setInterval(()=>billLiveCalls().catch(()=>{}),10*1000); if(bt.unref) bt.unref(); }
   return {ready,authorizeCaller,access};
 };
