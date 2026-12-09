@@ -111,10 +111,10 @@ body{
   <div class="logo">Vico<span>Pay</span> Live</div>
   <div class="brand-icon">📱</div>
   <h1>Almost<br><span>there</span></h1>
-  <p>Verify your phone number so you can make calls and stay safe on VicoPay Live.</p>
+  <p>Confirm your phone number once and VicoPay saves it to your own account, next to your email.</p>
   <div class="features">
-    <div class="feature"><span class="check">✓</span><span>Make and receive calls on Vico Message</span></div>
-    <div class="feature"><span class="check">✓</span><span>Protects your account and your wallet</span></div>
+    <div class="feature"><span class="check">✓</span><span>Your number is saved to your account</span></div>
+    <div class="feature"><span class="check">✓</span><span>Buyers can phone you from your ads</span></div>
     <div class="feature"><span class="check">✓</span><span>One time only</span></div>
   </div>
 </section>
@@ -141,7 +141,7 @@ body{
       <button type="button" class="primary-btn" id="verifyBtn">Verify phone number</button>
       <button type="button" class="pbtn2" id="resendBtn">Send a new code</button>
     </div>
-    <button type="button" class="pbtn2 hide" id="fbBtn">Did not get the SMS? Verify with Firebase instead</button>
+    <button type="button" class="pbtn2 hide" id="fbBtn">Did not get the code? Verify by SMS with Firebase instead</button>
     <div id="fbRecaptcha"></div>
   </div>
 
@@ -180,13 +180,29 @@ VicoAuth.requireLogin();
     }
     steps(2);
   });
-  $("sendBtn").onclick=function(){
+  function same(a,b){if(!a||!b)return false;a=new Uint8Array(a);b=new Uint8Array(b);if(a.length!==b.length)return false;for(var i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;}
+  function keyBytes(s){var p="=".repeat((4-s.length%4)%4),x=(s+p).replace(/-/g,"+").replace(/_/g,"/"),r=atob(x),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o;}
+  // The code arrives as a notification on THIS browser, so it must be allowed and registered first (must run from a button tap).
+  async function ensurePush(){
+    if(!(window.isSecureContext&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window))throw new Error("This browser cannot show the code. Open VicoPay in Chrome, or on iPhone add VicoPay to your Home Screen first.");
+    var cfg=await api("/api/vm/push/config");if(!cfg._ok||!cfg.web||!cfg.publicKey)throw new Error("Phone verification is not switched on yet.");
+    if(Notification.permission!=="granted"){var p=await Notification.requestPermission();if(p!=="granted")throw new Error("Please allow notifications so we can show your code.");}
+    await navigator.serviceWorker.register("vico-sw.js",{scope:"/"});
+    var reg=await navigator.serviceWorker.ready,key=keyBytes(cfg.publicKey),sub=await reg.pushManager.getSubscription();
+    if(sub&&!same(sub.options&&sub.options.applicationServerKey,key)){await sub.unsubscribe();sub=null;}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+    var r=await api("/api/vm/push/subscribe",{subscription:sub.toJSON()});if(!r._ok)throw new Error(r.message||"Could not save this browser.");
+  }
+  if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.type==="vm_code"&&/^\d{6}$/.test(e.data.code)&&!$("codeRow").classList.contains("hide")){$("code").value=e.data.code;}});
+  $("sendBtn").onclick=async function(){
     var n=$("phone").value.trim();if(n.replace(/\D/g,"").length<7)return say("Enter your phone number.");
-    var b=this;b.disabled=true;say("Sending code…","success");fbMode=false;$("fbBtn").className="pbtn2";
-    api("/api/vm/phone/send",{phone:n,country:"NG",channel:"sms"}).then(function(d){b.disabled=false;
+    var b=this,useVico=!!(st&&st.vicoReady);b.disabled=true;say(useVico?"Allow notifications when asked…":"Sending code…","success");fbMode=false;$("fbBtn").className="pbtn2";
+    try{if(useVico)await ensurePush();}catch(e){b.disabled=false;return say(e.message||"Could not set up this browser.");}
+    say("Sending code…","success");
+    api("/api/vm/phone/send",{phone:n,country:"NG",channel:useVico?"vico":"sms"}).then(function(d){b.disabled=false;
       if(!d._ok)return say(d.message||"Could not send the code.");
       if(d.alreadyVerified){say("");return phoneDone(n);}
-      say("Code sent. Enter the 6 digits you received by SMS.","success");$("codeRow").className="";$("code").focus();
+      say(useVico?"Code sent. Look for the VicoPay notification on this device and enter the 6 digits.":"Code sent. Enter the 6 digits you received by SMS.","success");$("codeRow").className="";$("code").focus();
     });
   };
   $("resendBtn").onclick=function(){$("sendBtn").click();};
@@ -197,7 +213,7 @@ VicoAuth.requireLogin();
     var n=$("phone").value.trim();if(n.replace(/\D/g,"").length<7)return say("Enter your phone number first.");
     var b=this;b.disabled=true;say("Starting backup verification…","success");
     try{
-      if(!fbConf){var c=await api("/api/vm/firebase/config");if(!c._ok||!c.ready){b.disabled=false;return say("Backup verification is not switched on yet. Please try the SMS code again later.");}fbConf=c.config;}
+      if(!fbConf){var c=await api("/api/vm/firebase/config");if(!c._ok||!c.ready){b.disabled=false;return say("Backup verification is not switched on yet. Please try the code again later.");}fbConf=c.config;}
       if(!window.firebase){await loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");await loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js");}
       if(!firebase.apps.length)firebase.initializeApp(fbConf);
       fbAuth=firebase.auth();

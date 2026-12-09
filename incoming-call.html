@@ -44,6 +44,7 @@ button.c{width:76px;height:76px;border-radius:50%;border:0;font-size:32px;color:
     if (d.status !== "ringing") { done(d.status === "missed" || d.status === "cancelled" ? "Missed call" : d.status === "active" ? "This call was answered on another device." : "Call ended"); return; }
     if (action === "accept") { accept(); return; }
     if (action === "reject") { reject(); return; }
+    window.addEventListener("vicoringblocked", function () { if (!ended) $("st").textContent = "is calling you · tap the screen to hear the ringtone"; });
     if (window.VicoRing) VicoRing.start();
     timer = setInterval(function () {   // the caller may hang up, or it may time out
       api("/api/vm/calls/" + encodeURIComponent(id)).then(function (s) { if (s.success && s.status !== "ringing") done(s.status === "missed" || s.status === "cancelled" ? "Missed call" : s.status === "active" ? "Answered on another device" : "Call ended"); });

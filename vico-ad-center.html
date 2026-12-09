@@ -275,7 +275,9 @@ $("pGo").onclick=function(){$("pE").textContent="";var go=this,list=[].filter.ca
 load();
 
 fetch("/api/ads/orders/current").then(function(r){return r.json()}).then(function(d){if(!d||!d.order)return;var a=document.getElementById("levelsResume");a.style.display="";a.textContent="Continue my order ("+d.order.job+")";a.href=({identity:"ad-identity-verification.html",review:"ad-identity-verification.html",verified:"ad-identity-verification.html"})[d.stage]||"ad-business-information.html";}).catch(function(){});
-</script><script>/*vico-menu*/
+</script><script>/*vico-saved-phone*/(function(){var ph="";fetch("/api/vm/status").then(function(r){return r.json();}).then(function(d){if(d&&d.success&&d.phone)ph=d.phone;}).catch(function(){});
+var o=window.openAd;if(typeof o==="function"){window.openAd=function(){var r=o.apply(this,arguments);var e=document.getElementById("kP");if(e&&!e.value&&ph)e.value=ph;return r;};}})();</script>
+<script>/*vico-menu*/
 /* =====================================================
    VicoPay Live — permanent Dashboard rail (green strip on the LEFT edge with the three dashes)
    A permanent green strip sits on the left edge of every page and the page itself starts after it.

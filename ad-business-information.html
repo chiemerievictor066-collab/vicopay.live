@@ -299,4 +299,6 @@ form.onsubmit=async e=>{e.preventDefault();if(!form.reportValidity())return;
   if (document.body) build(); else document.addEventListener("DOMContentLoaded", build);
 })();
 
-</script></body></html>
+</script><script>/*vico-saved-phone*/(function(){function fill(ph){var f=document.querySelector('input[name="phone"]');if(f&&!f.value&&ph)f.value=ph;}
+fetch("/api/vm/status").then(function(r){return r.json();}).then(function(d){if(d&&d.success&&d.phone){var ph=d.phone;[500,1500,3000].forEach(function(t){setTimeout(function(){fill(ph);},t);});}}).catch(function(){});})();</script>
+</body></html>

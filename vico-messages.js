@@ -18,6 +18,7 @@ const crypto = require("crypto");
 const phoneLib = require("./vico-phone");
 const makeMessageCalls = require("./vico-message-calls");
 const makePush = require("./vico-push");
+const vicoOtp = require("./vico-otp");
 
 const HOUR = 3600 * 1000, RESEND_MS = 60 * 1000, MAX_SENDS_PER_HOUR = 5, MAX_WRONG = 5, MAX_BODY = 2000;
 
@@ -104,6 +105,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
     // the pending code (hashed, never stored in clear)
     `CREATE TABLE IF NOT EXISTS vm_otps (email TEXT PRIMARY KEY, phone TEXT NOT NULL, salt TEXT NOT NULL, code_hash TEXT NOT NULL, expires_at BIGINT NOT NULL, wrong_tries INTEGER NOT NULL DEFAULT 0, last_sent_at BIGINT NOT NULL DEFAULT 0, sends_hour_start BIGINT NOT NULL DEFAULT 0, sends_in_hour INTEGER NOT NULL DEFAULT 0)`,
     `ALTER TABLE vm_otps ADD COLUMN IF NOT EXISTS channel TEXT`,
+    `ALTER TABLE vm_otps ADD COLUMN IF NOT EXISTS vico_request_id TEXT`,
     // stops one phone number being flooded with codes from many accounts
     `CREATE TABLE IF NOT EXISTS vm_phone_throttle (phone TEXT PRIMARY KEY, hour_start BIGINT NOT NULL, sends INTEGER NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS vm_blocks (blocker TEXT NOT NULL, blocked TEXT NOT NULL, created_at BIGINT NOT NULL, PRIMARY KEY (blocker, blocked))`,
@@ -233,7 +235,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
         phoneVerifiedVia: phoneVerified ? (p.phone_verified_via || "sms") : "", phoneRequired: env.VM_REQUIRE_PHONE === "on", codeMinutes: phoneLib.CODE_MINUTES,
         push: { web: push.webReady(), fcm: push.fcmReady(), publicKey: push.publicKey(), devices: await push.counts(me) },
         suggestedPhone: phoneVerified ? null : suggested, countries: phoneLib.COUNTRIES,
-        smsReady: provider !== "none" || env.NODE_ENV !== "production", callsReady: !!(env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET)
+        vicoReady: vicoOtp.ready(env), smsReady: provider !== "none" || env.NODE_ENV !== "production", callsReady: !!(env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET)
       });
     } catch (e) { console.error("VM STATUS:", e); bad(res, 500, "Could not load Vico Message."); }
   });
@@ -241,7 +243,9 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
   app.post("/api/vm/phone/send", requireAuth, async (req, res) => {
     try {
       await ready; const me = lc(req.userEmail), t = now(), body = req.body || {};
-      const channel = String(body.channel || "sms").toLowerCase() === "push" ? "push" : "sms";
+      const asked = String(body.channel || "").toLowerCase();
+      // "vico" = code sent by the Vico OTP service (default when it is configured); "push" = VicoPay's own push; "sms" = optional provider SMS
+      const channel = asked === "push" ? "push" : asked === "sms" ? "sms" : asked === "vico" || vicoOtp.ready(env) ? "vico" : "sms";
       const n = phoneLib.normalizePhone(body.phone, body.country);
       if (!n.ok) return bad(res, 400, n.message);
       const owner = await db.get("SELECT email, phone_verified_via FROM vm_profiles WHERE phone = ?", [n.e164]);
@@ -254,6 +258,12 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
         if (!push.anyReady()) return bad(res, 503, "Push codes are not switched on yet. Please use SMS.", { notConfigured: true, useSms: true });
         const c = await push.counts(me);
         if (!c.web && !c.fcm) return bad(res, 409, "This device is not set up for push codes yet. Allow notifications, or use SMS.", { noPushDevice: true, useSms: true });
+      }
+      let vicoDevices = [];
+      if (channel === "vico") {
+        if (!vicoOtp.ready(env)) return bad(res, 503, "Phone verification is not switched on yet.", { notConfigured: true });
+        vicoDevices = await db.all("SELECT endpoint, p256dh, auth FROM vm_push_devices WHERE email = ? AND kind = 'web' ORDER BY id DESC LIMIT 3", [me]);
+        if (!vicoDevices.length) return bad(res, 409, "Allow notifications on this browser first, then ask for the code.", { noPushDevice: true });
       }
       const row = await db.get("SELECT * FROM vm_otps WHERE email = ?", [me]);
       if (row) {
@@ -270,7 +280,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
       await db.run(
         `INSERT INTO vm_otps (email, phone, salt, code_hash, expires_at, wrong_tries, last_sent_at, sends_hour_start, sends_in_hour, channel) VALUES (?,?,?,?,?,0,?,?,?,?)
          ON CONFLICT (email) DO UPDATE SET phone = EXCLUDED.phone, salt = EXCLUDED.salt, code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at, wrong_tries = 0, last_sent_at = EXCLUDED.last_sent_at, sends_hour_start = EXCLUDED.sends_hour_start, sends_in_hour = EXCLUDED.sends_in_hour, channel = EXCLUDED.channel`,
-        [me, n.e164, salt, phoneLib.hashCode(salt, me, n.e164, code), t + phoneLib.CODE_MINUTES * 60000, t, newHour ? t : Number(row.sends_hour_start), newHour ? 1 : Number(row.sends_in_hour) + 1, channel]);
+        [me, n.e164, channel === "vico" ? "vico" : salt, channel === "vico" ? "vico" : phoneLib.hashCode(salt, me, n.e164, code), t + (channel === "vico" ? 5 : phoneLib.CODE_MINUTES) * 60000, t, newHour ? t : Number(row.sends_hour_start), newHour ? 1 : Number(row.sends_in_hour) + 1, channel]);
       await db.run(
         `INSERT INTO vm_phone_throttle (phone, hour_start, sends) VALUES (?,?,1) ON CONFLICT (phone) DO UPDATE SET hour_start = ?, sends = ?`,
         [n.e164, t, ptOpen ? Number(pt.hour_start) : t, ptOpen ? Number(pt.sends) + 1 : 1]);
@@ -283,7 +293,16 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
         } catch (er) { console.error("VM PHONE REFUND:", er); }
       };
       let via;
-      if (channel === "push") {
+      if (channel === "vico") {
+        try {
+          const r = await vicoOtp.sendCode({ devices: vicoDevices, country: n.country || "NG", axios, env });
+          await db.run("UPDATE vm_otps SET vico_request_id = ? WHERE email = ?", [r.requestId, me]);
+          via = "vico";
+        } catch (e) {
+          await refund();
+          return bad(res, e.status || 502, e.userMessage || "We could not send the code right now. Please try again in a moment.", e.extra);
+        }
+      } else if (channel === "push") {
         const r = await push.sendToUser(me, { title: "VicoPay verification code", body: "Your Vico Message code is " + code + ". Do not share it. It expires in " + phoneLib.CODE_MINUTES + " minutes.", tag: "vm-code", url: "vico-messages.html",
           data: { type: "vm_phone_code", code, url: "vico-messages.html" } });
         if (!r.sent) { await refund(); return bad(res, 502, "We could not reach your device. Please use SMS instead.", { useSms: true }); }
@@ -295,7 +314,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
           ? bad(res, 503, "Phone verification is not switched on yet. The site owner needs to connect an SMS service.", { notConfigured: true })
           : bad(res, 502, "We could not send the SMS right now. Please check the number and try again in a moment.");
       }
-      const out = { success: true, sent: true, channel, phone: n.e164, phoneMasked: phoneLib.maskPhone(n.e164), cooldownSeconds: RESEND_MS / 1000, expiresMinutes: phoneLib.CODE_MINUTES, via };
+      const out = { success: true, sent: true, channel, phone: n.e164, phoneMasked: phoneLib.maskPhone(n.e164), cooldownSeconds: RESEND_MS / 1000, expiresMinutes: channel === "vico" ? 5 : phoneLib.CODE_MINUTES, via };
       if (via === "console" && env.NODE_ENV !== "production" && env.VM_DEV_ECHO_CODE === "1") out.devCode = code;   // local testing only
       res.json(out);
     } catch (e) { console.error("VM PHONE SEND:", e); bad(res, 500, "Could not send the code."); }
@@ -332,14 +351,27 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
       if (!row) return bad(res, 400, "Request a code first.");
       if (Number(row.expires_at) < t) return bad(res, 400, "This code has expired. Request a new one.", { expired: true });
       if (Number(row.wrong_tries) >= MAX_WRONG) return bad(res, 429, "Too many wrong codes. Request a new one.", { expired: true });
-      if (!phoneLib.safeEq(phoneLib.hashCode(row.salt, me, row.phone, code), row.code_hash)) {
+      if (row.channel === "vico") {
+        // The code lives inside the Vico service: it checks expiry, 5 tries and single use. We only ask it.
+        let v;
+        try { v = await vicoOtp.verifyCode({ requestId: row.vico_request_id, code, axios, env }); }
+        catch (e) { return bad(res, 502, "We could not check the code right now. Please try again in a moment."); }
+        if (!v.verified) {
+          if (v.status === 400) {
+            await db.run("UPDATE vm_otps SET wrong_tries = wrong_tries + 1 WHERE email = ?", [me]);
+            const left = v.attemptsRemaining != null ? Number(v.attemptsRemaining) : MAX_WRONG - Number(row.wrong_tries) - 1;
+            return bad(res, 400, left > 0 ? "That code is not correct. " + left + (left === 1 ? " try" : " tries") + " left." : "Too many wrong codes. Request a new one.", { expired: left <= 0 });
+          }
+          return bad(res, 400, "This code is no longer valid. Request a new one.", { expired: true });
+        }
+      } else if (!phoneLib.safeEq(phoneLib.hashCode(row.salt, me, row.phone, code), row.code_hash)) {
         await db.run("UPDATE vm_otps SET wrong_tries = wrong_tries + 1 WHERE email = ?", [me]);
         const left = MAX_WRONG - Number(row.wrong_tries) - 1;
         return bad(res, 400, left > 0 ? "That code is not correct. " + left + (left === 1 ? " try" : " tries") + " left." : "Too many wrong codes. Request a new one.", { expired: left <= 0 });
       }
       try {
         await db.tx(async (tx) => {
-          const via = row.channel === "push" ? "push" : "sms";
+          const via = row.channel === "push" || row.channel === "vico" ? "push" : "sms";
           // an SMS code that reached the number itself outranks an earlier push-only claim on the same number
           if (via === "sms") await tx.run("UPDATE vm_profiles SET phone = NULL, phone_verified_at = NULL, phone_verified_via = NULL WHERE phone = ? AND email <> ? AND phone_verified_via = 'push'", [row.phone, me]);
           await tx.run(
@@ -352,7 +384,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
         if (isUnique(e)) return bad(res, 409, "This number was just linked to another Vico account.");
         throw e;
       }
-      res.json({ success: true, verified: true, via: row.channel === "push" ? "push" : "sms", phone: row.phone, phoneMasked: phoneLib.maskPhone(row.phone) });
+      res.json({ success: true, verified: true, via: row.channel === "push" || row.channel === "vico" ? "push" : "sms", phone: row.phone, phoneMasked: phoneLib.maskPhone(row.phone) });
     } catch (e) { console.error("VM PHONE VERIFY:", e); bad(res, 500, "Could not verify the code."); }
   });
 
@@ -487,7 +519,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
         seen.add(e);
         const p = await profile(e); await users.warm([e]);
         out.push({ ...person(e, p), businessName: r.businessName, description: String(r.description || "").slice(0, 140), city: r.city || "", country: r.country || "",
-          phone: r.phone || "", whatsapp: r.whatsapp || "", canCall: !!(p && (p.phone || p.email_verified_at)), numberVerified: !!(p && p.phone && (p.phone_verified_via || "sms") === "sms" && phoneLib.samePhone(p.phone, r.phone)) });
+          phone: r.phone || "", whatsapp: r.whatsapp || "", canCall: !!(p && (p.phone || p.email_verified_at)), numberVerified: !!(p && p.phone && phoneLib.samePhone(p.phone, r.phone)) });
         if (out.length >= 40) break;
       }
       res.json({ success: true, businesses: out });
