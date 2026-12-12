@@ -1,3 +1,4 @@
+
 // =====================================================
 // VicoPay Live — PostgreSQL database layer
 // =====================================================
@@ -262,6 +263,9 @@ const SCHEMA = [
     created_at BIGINT NOT NULL
   )`,
 
+  // FIX: ENSURE EMAIL EXISTS BEFORE CREATING ITS INDEX
+  `ALTER TABLE payments ADD COLUMN IF NOT EXISTS email TEXT`,
+
   `CREATE INDEX IF NOT EXISTS idx_payments_email ON payments(email)`,
 
   // GIFTS AND HOSTS
@@ -434,6 +438,9 @@ const SCHEMA = [
     created_at BIGINT NOT NULL,
     updated_at BIGINT NOT NULL
   )`,
+
+  // FIX: ENSURE EMAIL EXISTS BEFORE CREATING ITS INDEX
+  `ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS email TEXT`,
 
   `CREATE INDEX IF NOT EXISTS idx_support_tickets_email ON support_tickets(email, updated_at)`,
 
