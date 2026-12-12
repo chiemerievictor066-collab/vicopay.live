@@ -581,6 +581,27 @@ module.exports = function (ctx) {
     if (ban) { const r = roomOfHost(email); if (r) killRoom(r); }
     ok(res, { email, banned: ban });
   });
+  // Admin "Blocked Users" page (admin-blocked-users.html): accounts that are suspended, and creators blocked from withdrawing.
+  app.get("/api/admin/users/blocked", requireAdmin, async (req, res) => {
+    try {
+      const rows = await db.all("SELECT email, reason, banned_at AS \"bannedAt\" FROM user_flags WHERE banned = 1 ORDER BY banned_at DESC LIMIT 1000");
+      ok(res, { blocked: rows.map((r) => ({ email: lc(r.email), displayName: displayNameOf(r.email), handle: publicHandle(r.email), reason: r.reason || "", bannedAt: r.bannedAt || null, live: !!roomOfHost(r.email) })) });
+    } catch (e) { console.error("ADMIN BLOCKED USERS ERROR:", e.message); fail(res, 500, "Could not load blocked users."); }
+  });
+  app.get("/api/admin/withdrawal-blocked", requireAdmin, async (req, res) => {
+    try {
+      const all = await store.listWithdrawalSecurity();
+      ok(res, { blocked: all.filter((w) => w.banned || w.disqualified) });
+    } catch (e) { console.error("ADMIN WITHDRAWAL BLOCKED ERROR:", e.message); fail(res, 500, "Could not load withdrawal blocks."); }
+  });
+  app.post("/api/admin/withdrawal-blocked/clear", requireAdmin, async (req, res) => {
+    try {
+      const id = lc((req.body || {}).creatorId).trim();
+      if (!id) return fail(res, 400, "creatorId is required.");
+      await store.saveWithdrawalSecurity(id, { failedAttempts: 0, banned: false, disqualified: false, lastAttemptAt: new Date().toISOString() });
+      ok(res, { creatorId: id });
+    } catch (e) { console.error("ADMIN WITHDRAWAL CLEAR ERROR:", e.message); fail(res, 500, "Could not clear the block."); }
+  });
   app.post("/api/admin/users/reset-link", requireAdmin, async (req, res) => {
     const email = lc((req.body || {}).email);
     if (!(await users.exists(email))) return fail(res, 404, "User not found.");
