@@ -4,11 +4,15 @@
 // =====================================================
 // ALL data lives in PostgreSQL (Render: set DATABASE_URL).
 // Nothing important is kept on the server's disk.
+//
+// Usage: await db.get(sql, [params])
+//        await db.all(...)
+//        await db.run(...)
+//        await db.tx(async t => { ... })
 // =====================================================
 
 const { Pool, types } = require("pg");
 
-// BIGINT / NUMERIC parsers
 types.setTypeParser(20, (v) => Number(v));
 types.setTypeParser(1700, (v) => Number(v));
 
@@ -16,13 +20,12 @@ const url = process.env.DATABASE_URL;
 
 if (!url) {
   console.error(
-    "\nDATABASE_URL is not set. On Render, add your PostgreSQL Internal Database URL as DATABASE_URL.\n" +
-    "Locally, use DATABASE_URL=postgres://postgres:password@localhost:5432/vicopay\n"
+    "\nDATABASE_URL is not set. On Render, add your PostgreSQL 'Internal Database URL' as DATABASE_URL.\n" +
+    "Locally, install PostgreSQL and use e.g. DATABASE_URL=postgres://postgres:password@localhost:5432/vicopay\n"
   );
   process.exit(1);
 }
 
-// PostgreSQL SSL configuration
 const wantSsl = process.env.PGSSL
   ? process.env.PGSSL === "true"
   : /\.render\.com|sslmode=require/i.test(url);
@@ -81,7 +84,6 @@ function toPg(sql) {
   );
 }
 
-// Database API
 function api(exec) {
   const self = {
     async query(sql, params) {
@@ -169,7 +171,11 @@ const SCHEMA = [
     last_ip TEXT
   )`,
 
-  // FIX: ADD MISSING COLUMNS TO EXISTING USERS TABLE
+  // Compatibility migrations for existing users tables.
+  // Password fields remain nullable so existing records are not
+  // assigned fake password credentials.
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS salt TEXT`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS hash TEXT`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS username TEXT`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS handle TEXT`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT`,
@@ -254,6 +260,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS idx_ledger_user ON ledger_entries(user_id, id)`,
   `CREATE INDEX IF NOT EXISTS idx_ledger_txn ON ledger_entries(txn_id)`,
 
+  // PAYMENTS
   `CREATE TABLE IF NOT EXISTS payments (
     reference TEXT PRIMARY KEY,
     email TEXT NOT NULL,
@@ -263,9 +270,7 @@ const SCHEMA = [
     created_at BIGINT NOT NULL
   )`,
 
-  // FIX: ENSURE EMAIL EXISTS BEFORE CREATING ITS INDEX
   `ALTER TABLE payments ADD COLUMN IF NOT EXISTS email TEXT`,
-
   `CREATE INDEX IF NOT EXISTS idx_payments_email ON payments(email)`,
 
   // GIFTS AND HOSTS
@@ -439,9 +444,7 @@ const SCHEMA = [
     updated_at BIGINT NOT NULL
   )`,
 
-  // FIX: ENSURE EMAIL EXISTS BEFORE CREATING ITS INDEX
   `ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS email TEXT`,
-
   `CREATE INDEX IF NOT EXISTS idx_support_tickets_email ON support_tickets(email, updated_at)`,
 
   `CREATE TABLE IF NOT EXISTS support_messages (
