@@ -23,7 +23,8 @@
     "test:message": "node tests/vico-message.test.js && node tests/vico-phone-push.test.js",
     "push:keys": "node vico-push.js keys",
     "test:wallet": "node tests/vico-wallet.test.js && node tests/vico-wallet-charging.test.js && node tests/vico-media.test.js && node tests/vico-delete.test.js && node tests/vico-wallet-gate.test.js",
-    "check:deploy": "node check-deploy-config.js"
+    "check:deploy": "node check-deploy-config.js",
+    "test:install": "node tests/install-button.test.js"
   },
   "dependencies": {
     "axios": "^1.7.7",

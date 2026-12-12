@@ -1,24 +1,22 @@
 {
+  "id": "/",
   "name": "VicoPay Live",
   "short_name": "VicoPay",
   "description": "Live • Watch • Earn with VicoPay Live",
-  "start_url": "/",
+  "start_url": "/home.html?source=app",
   "scope": "/",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#061b78",
   "theme_color": "#0636d9",
+  "categories": ["social", "entertainment"],
+  "prefer_related_applications": false,
+  "related_applications": [
+    { "platform": "webapp", "url": "https://vicopay.live/site.webmanifest" }
+  ],
   "icons": [
-    {
-      "src": "/vico-app-icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/vico-app-icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    { "src": "/vico-app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/vico-app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/vico-app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

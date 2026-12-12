@@ -69,7 +69,7 @@ app.use((req, res, next) => {
   next();
 });
 const SITE_DIR = __dirname;
-const BROWSER_SCRIPTS = new Set(["auth.js", "google-signin.js", "vico-ui.js", "vico-next.js", "vico-menu.js", "vico-currency.js", "live-effects.js", "vico-gifts.js", "go-live-studio.js", "forex-lab.js", "vip-ui.js", "vip-entrance.js", "share-menu.js", "gm-nav.js", "vico-shell.js", "vico-buy.js", "vico-social.js", "vico-live-panel.js", "vico-pin.js", "vico-animal-filters.js", "campaigns-ui.js", "campaign-calendar.js", "vico-messages-app.js", "vico-sw.js"]);
+const BROWSER_SCRIPTS = new Set(["auth.js", "google-signin.js", "vico-ui.js", "vico-next.js", "vico-menu.js", "vico-currency.js", "live-effects.js", "vico-gifts.js", "go-live-studio.js", "forex-lab.js", "vip-ui.js", "vip-entrance.js", "share-menu.js", "gm-nav.js", "vico-shell.js", "vico-buy.js", "vico-social.js", "vico-live-panel.js", "vico-pin.js", "vico-animal-filters.js", "campaigns-ui.js", "campaign-calendar.js", "vico-messages-app.js", "vico-sw.js", "vico-install.js"]);
 // gift videos are ordinary files next to the HTML pages: gift-rose.mp4, gift-lion.mp4 ... (there is NO gifts folder)
 const GIFT_VIDEO = /^gift-[a-z0-9-]+\.(mp4|jpg)$/;   // gift videos + their small thumbnails
 const VIP_FX_IMG = /^(vipfx-[a-z0-9-]+\.webp|vico-art-[a-z0-9-]+\.jpg|vico-animals\.webp|vico-ai-guide\.gif|vico-promo-(?:hero|vip|notvip|celebrate|benefits)\.jpg|vico-bc-(?:hero|shield|support)\.jpg)$/;   // VIP emoji / avatar / sticker / frame pictures used by the live Effects
@@ -108,6 +108,11 @@ app.use((req, res, next) => {
       if (!/rel=["']icon["']/i.test(html) || html.indexOf("/vico-app-icon.png") === -1) {
         const headMatch = /<head[^>]*>/i.exec(html);
         if (headMatch) html = html.slice(0, headMatch.index + headMatch[0].length) + brandHead + html.slice(headMatch.index + headMatch[0].length);
+      }
+      // "Install on device" floating green button (vico-install.js): added to the top of every page so it can catch the browser's install prompt early.
+      if (html.indexOf("vico-install.js") === -1) {
+        const tag = '<script src="/vico-install.js"></script>', h = /<head[^>]*>/i.exec(html);
+        html = h ? html.slice(0, h.index + h[0].length) + tag + html.slice(h.index + h[0].length) : tag + html;
       }
       if (html.indexOf("vico-next.js") === -1) {
         const tag = (html.indexOf("auth.js") === -1 ? '<script src="auth.js"></script>' : "") + '<script src="vico-next.js"></script>';
