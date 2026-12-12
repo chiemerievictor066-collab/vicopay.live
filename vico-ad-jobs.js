@@ -218,7 +218,7 @@ module.exports = function makeAdJobs({ app, db, requireAuth, requireAdmin, comme
       const isOrganisationAdvert = ["big-business", "company", "national"].includes(o.tier);
       let organisation = null, stage = stageOf(o, !!(pr && Number(pr.complete)), idr ? idr.status : "none");
       if (isOrganisationAdvert) {
-        const table = await db.get("SELECT to_regclass('public.company_verification_applications') AS name");
+        const table = await db.get("SELECT to_regclass('company_verification_applications') AS name");
         const app = table && table.name ? await db.get("SELECT id,status,admin_note,organisation_type,legal_name FROM company_verification_applications WHERE order_id=?",[o.id]) : null;
         organisation = { required: true, type: o.tier === "national" ? "government" : "company", status: app ? app.status : "not_submitted", applicationId: app ? app.id : null, legalName: app ? app.legal_name : null, note: app ? (app.admin_note || "") : "" };
         if (pr && Number(pr.complete)) {

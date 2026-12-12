@@ -145,7 +145,7 @@ module.exports = function makeVip({ app, db, requireAuth, requireAdmin, store, g
       await client.query("SELECT pg_advisory_lock(727275)");   // different lock number from db.js, so start-ups never block each other
       for (const sql of SCHEMA) await client.query(sql);
       // Earned tiers also need 9000 lifetime Golden Stars. Added to the (new) VIP table only, once; later admin edits are never overwritten.
-      const hasStars = await client.query("SELECT 1 FROM information_schema.columns WHERE table_name = 'vip_badges' AND column_name = 'min_stars'");
+      const hasStars = await client.query("SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'vip_badges' AND column_name = 'min_stars'");
       if (!hasStars.rowCount) {
         await client.query("ALTER TABLE vip_badges ADD COLUMN min_stars BIGINT NOT NULL DEFAULT 0");
         await client.query("UPDATE vip_badges SET min_stars = 9000 WHERE id IN ('badge-silver','badge-gold','badge-diamond')");

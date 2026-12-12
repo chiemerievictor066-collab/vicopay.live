@@ -10,7 +10,7 @@
 // VicoPay already stores was created with that key.
 // The code is made, sent, expired (5 min), limited (5 tries) and single-use inside Vico. VicoPay never sees the code.
 const base = (env) => {
-  const u = String((env || process.env).VICO_OTP_URL || "").trim().replace(/\/+$/, "");
+  const u = String((env || process.env).VICO_OTP_URL || "").trim().replace(/\/+$/, "").replace(/\/(v1\/otp|v1|api)$/i, "");  // accept the dashboard's "OTP URL" too
   if (!/^https?:\/\//i.test(u)) return "";
   if ((env || process.env).NODE_ENV === "production" && !/^https:\/\//i.test(u)) return "";
   return u;

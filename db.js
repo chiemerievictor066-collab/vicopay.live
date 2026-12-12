@@ -36,6 +36,16 @@ const pool = new Pool({
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT_MS || 30000)   // a sleeping Neon/Render database can take a while to wake up
 });
+// If this database also holds Vico SMS (its "users" table has password_hash), VicoPay keeps its own tables in a
+// separate "vicopay" schema, so the two apps never touch each other's data. A database of its own is used as before.
+pool.on("connect", (c) => {
+  c.query(`DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'password_hash') THEN
+      BEGIN CREATE SCHEMA IF NOT EXISTS vicopay; EXCEPTION WHEN unique_violation OR duplicate_schema THEN NULL; END;
+      PERFORM set_config('search_path', 'vicopay', false);
+    END IF;
+  END $$`).catch((e) => console.error("Could not select the VicoPay schema:", e.message));
+});
 pool.on("error", (e) => console.error("PostgreSQL pool error:", e.message));
 
 // "?" -> $1..$n, INSERT OR IGNORE -> ON CONFLICT DO NOTHING, AS camelCase -> AS "camelCase" (Postgres lower-cases bare names)
