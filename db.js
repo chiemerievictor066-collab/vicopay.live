@@ -2,21 +2,9 @@
 // =====================================================
 // VicoPay Live — PostgreSQL database layer
 // =====================================================
-// ALL data lives in PostgreSQL.
-// Safe for existing databases and repeated deployments.
-//
-// Usage:
-// await db.get(sql, [params])
-// await db.all(sql, [params])
-// await db.run(sql, [params])
-// await db.tx(async t => { ... })
-//
-// SQL may use "?" placeholders.
-// =====================================================
 
 const { Pool, types } = require("pg");
 
-// PostgreSQL BIGINT and NUMERIC values.
 types.setTypeParser(20, (v) => Number(v));
 types.setTypeParser(1700, (v) => Number(v));
 
@@ -41,13 +29,9 @@ const pool = new Pool({
   connectionTimeoutMillis: 10000
 });
 
-pool.on("error", (e) => {
-  console.error("PostgreSQL pool error:", e.message);
-});
-
-// -----------------------------------------------------
-// SQL COMPATIBILITY
-// -----------------------------------------------------
+pool.on("error", (e) =>
+  console.error("PostgreSQL pool error:", e.message)
+);
 
 function toPg(sql) {
   let out = "";
@@ -92,10 +76,6 @@ function toPg(sql) {
   );
 }
 
-// -----------------------------------------------------
-// DATABASE API
-// -----------------------------------------------------
-
 function api(exec) {
   const self = {
     async query(sql, params) {
@@ -112,11 +92,7 @@ function api(exec) {
 
     async run(sql, params) {
       const r = await self.query(sql, params);
-
-      return {
-        changes: r.rowCount,
-        rows: r.rows
-      };
+      return { changes: r.rowCount, rows: r.rows };
     },
 
     prepare(sql) {
@@ -136,13 +112,8 @@ const db = api((sql, params) => pool.query(sql, params));
 db.isPg = true;
 db.pool = pool;
 
-// -----------------------------------------------------
-// TRANSACTIONS
-// -----------------------------------------------------
-
 db.tx = async function (fn) {
   const client = await pool.connect();
-
   const t = api((sql, params) => client.query(sql, params));
 
   t.lock = (key) =>
@@ -153,26 +124,22 @@ db.tx = async function (fn) {
 
   try {
     await client.query("BEGIN");
-
     const result = await fn(t);
-
     await client.query("COMMIT");
-
     return result;
   } catch (e) {
     try {
       await client.query("ROLLBACK");
     } catch (_) {}
-
     throw e;
   } finally {
     client.release();
   }
 };
 
-// -----------------------------------------------------
+// =====================================================
 // DATABASE SCHEMA
-// -----------------------------------------------------
+// =====================================================
 
 const SCHEMA = [
 
@@ -193,7 +160,6 @@ const SCHEMA = [
     last_ip TEXT
   )`,
 
-  // Repair older users tables.
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS id BIGINT`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS salt TEXT`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS hash TEXT`,
@@ -204,32 +170,54 @@ const SCHEMA = [
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS signup_ip TEXT`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS last_ip TEXT`,
 
-  // Repair the ID generator on existing databases.
-  `ALTER TABLE users ALTER COLUMN id SET DEFAULT nextval('users_id_seq')`,
+  // Allow Google-only accounts without password credentials.
+  `ALTER TABLE users ALTER COLUMN salt DROP NOT NULL`,
+  `ALTER TABLE users ALTER COLUMN hash DROP NOT NULL`,
 
-  // Give any legacy rows without IDs a valid ID.
-  `UPDATE users
-   SET id = nextval('users_id_seq')
-   WHERE id IS NULL`,
+  // Repair the ID default and fill missing IDs.
+  `DO $$
+  DECLARE
+    id_type TEXT;
+  BEGIN
+    SELECT data_type
+    INTO id_type
+    FROM information_schema.columns
+    WHERE table_schema = current_schema()
+      AND table_name = 'users'
+      AND column_name = 'id';
+
+    IF id_type IN ('text', 'character varying', 'character') THEN
+      EXECUTE 'ALTER TABLE users ALTER COLUMN id SET DEFAULT nextval(''users_id_seq'')::text';
+      EXECUTE 'UPDATE users SET id = nextval(''users_id_seq'')::text WHERE id IS NULL';
+    ELSE
+      EXECUTE 'ALTER TABLE users ALTER COLUMN id SET DEFAULT nextval(''users_id_seq'')';
+      EXECUTE 'UPDATE users SET id = nextval(''users_id_seq'') WHERE id IS NULL';
+    END IF;
+  END
+  $$`,
 
   `ALTER TABLE users ALTER COLUMN id SET NOT NULL`,
 
   `ALTER SEQUENCE users_id_seq OWNED BY users.id`,
 
-  // Synchronize the sequence with existing account IDs.
+  // IMPORTANT: Cast existing IDs to BIGINT before comparing them.
+  // This works whether the existing users.id column is TEXT or BIGINT.
   `SELECT setval(
     'users_id_seq',
     GREATEST(
-      COALESCE((SELECT MAX(id) FROM users), 0),
+      COALESCE(
+        (
+          SELECT MAX(id::text::bigint)
+          FROM users
+          WHERE id::text ~ '^[0-9]+$'
+        ),
+        0::bigint
+      ),
       (SELECT last_value FROM users_id_seq),
-      1
+      1::bigint
     ),
     true
   )`,
-
-  // Google accounts may not have password credentials.
-  `ALTER TABLE users ALTER COLUMN salt DROP NOT NULL`,
-  `ALTER TABLE users ALTER COLUMN hash DROP NOT NULL`,
 
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_id ON users(id)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username)`,
@@ -292,13 +280,13 @@ const SCHEMA = [
   )`,
 
   `CREATE INDEX IF NOT EXISTS idx_transactions_sender
-   ON transactions(sender_id, id)`,
+    ON transactions(sender_id, id)`,
 
   `CREATE INDEX IF NOT EXISTS idx_transactions_receiver
-   ON transactions(receiver_id, id)`,
+    ON transactions(receiver_id, id)`,
 
   `CREATE INDEX IF NOT EXISTS idx_transactions_reference
-   ON transactions(reference)`,
+    ON transactions(reference)`,
 
   `CREATE TABLE IF NOT EXISTS ledger_entries (
     id BIGSERIAL PRIMARY KEY,
@@ -312,10 +300,10 @@ const SCHEMA = [
   )`,
 
   `CREATE INDEX IF NOT EXISTS idx_ledger_user
-   ON ledger_entries(user_id, id)`,
+    ON ledger_entries(user_id, id)`,
 
   `CREATE INDEX IF NOT EXISTS idx_ledger_txn
-   ON ledger_entries(txn_id)`,
+    ON ledger_entries(txn_id)`,
 
   // ----- PAYMENTS -----
 
@@ -331,7 +319,7 @@ const SCHEMA = [
   `ALTER TABLE payments ADD COLUMN IF NOT EXISTS email TEXT`,
 
   `CREATE INDEX IF NOT EXISTS idx_payments_email
-   ON payments(email)`,
+    ON payments(email)`,
 
   // ----- GIFTS AND HOSTS -----
 
@@ -346,13 +334,13 @@ const SCHEMA = [
   )`,
 
   `CREATE INDEX IF NOT EXISTS idx_gift_host
-   ON gift_transactions(host_id, created_at)`,
+    ON gift_transactions(host_id, created_at)`,
 
   `CREATE INDEX IF NOT EXISTS idx_gift_sender
-   ON gift_transactions(sender_id, created_at)`,
+    ON gift_transactions(sender_id, created_at)`,
 
   `CREATE INDEX IF NOT EXISTS idx_gift_created
-   ON gift_transactions(created_at)`,
+    ON gift_transactions(created_at)`,
 
   `CREATE TABLE IF NOT EXISTS host_stats (
     host_id TEXT PRIMARY KEY,
@@ -373,12 +361,10 @@ const SCHEMA = [
   )`,
 
   `CREATE INDEX IF NOT EXISTS idx_live_sessions_host
-   ON live_sessions(host_id)`,
+    ON live_sessions(host_id)`,
 
   `CREATE INDEX IF NOT EXISTS idx_live_sessions_room
-   ON live_sessions(room_id)`,
-
-  // ----- WITHDRAWALS -----
+    ON live_sessions(room_id)`,
 
   `CREATE TABLE IF NOT EXISTS withdrawal_requests (
     id TEXT PRIMARY KEY,
@@ -398,7 +384,7 @@ const SCHEMA = [
   )`,
 
   `CREATE INDEX IF NOT EXISTS idx_withdrawal_creator
-   ON withdrawal_requests(creator_id)`,
+    ON withdrawal_requests(creator_id)`,
 
   `CREATE TABLE IF NOT EXISTS withdrawal_security (
     creator_id TEXT PRIMARY KEY,
@@ -418,10 +404,10 @@ const SCHEMA = [
   )`,
 
   `CREATE INDEX IF NOT EXISTS idx_follows_host
-   ON follows(host_id)`,
+    ON follows(host_id)`,
 
   `CREATE INDEX IF NOT EXISTS idx_follows_follower
-   ON follows(follower_id)`,
+    ON follows(follower_id)`,
 
   `CREATE TABLE IF NOT EXISTS fan_members (
     host_id TEXT NOT NULL,
@@ -441,7 +427,7 @@ const SCHEMA = [
   )`,
 
   `CREATE INDEX IF NOT EXISTS idx_chat_room
-   ON chat_messages(room_id, created_at)`,
+    ON chat_messages(room_id, created_at)`,
 
   `CREATE TABLE IF NOT EXISTS pk_battles (
     id TEXT PRIMARY KEY,
@@ -458,7 +444,7 @@ const SCHEMA = [
   )`,
 
   `CREATE INDEX IF NOT EXISTS idx_pk_status
-   ON pk_battles(status, ends_at)`,
+    ON pk_battles(status, ends_at)`,
 
   `CREATE TABLE IF NOT EXISTS notifications (
     id BIGSERIAL PRIMARY KEY,
@@ -470,7 +456,7 @@ const SCHEMA = [
   )`,
 
   `CREATE INDEX IF NOT EXISTS idx_notifications_user
-   ON notifications(user_id, read)`,
+    ON notifications(user_id, read)`,
 
   `CREATE TABLE IF NOT EXISTS reports (
     id BIGSERIAL PRIMARY KEY,
@@ -508,7 +494,7 @@ const SCHEMA = [
     updated_at BIGINT NOT NULL
   )`,
 
-  // ----- SUPPORT TICKETS -----
+  // ----- SUPPORT -----
 
   `CREATE TABLE IF NOT EXISTS support_tickets (
     id BIGSERIAL PRIMARY KEY,
@@ -525,11 +511,10 @@ const SCHEMA = [
     updated_at BIGINT NOT NULL
   )`,
 
-  `ALTER TABLE support_tickets
-   ADD COLUMN IF NOT EXISTS email TEXT`,
+  `ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS email TEXT`,
 
   `CREATE INDEX IF NOT EXISTS idx_support_tickets_email
-   ON support_tickets(email, updated_at)`,
+    ON support_tickets(email, updated_at)`,
 
   `CREATE TABLE IF NOT EXISTS support_messages (
     id BIGSERIAL PRIMARY KEY,
@@ -540,12 +525,12 @@ const SCHEMA = [
   )`,
 
   `CREATE INDEX IF NOT EXISTS idx_support_messages_ticket
-   ON support_messages(ticket_id)`
+    ON support_messages(ticket_id)`
 ];
 
-// -----------------------------------------------------
+// =====================================================
 // MIGRATION RUNNER
-// -----------------------------------------------------
+// =====================================================
 
 db.migrate = async function () {
   console.log("DB MIGRATION: connecting to PostgreSQL...");
@@ -554,10 +539,13 @@ db.migrate = async function () {
 
   console.log("DB MIGRATION: PostgreSQL connection successful.");
 
+  let lockAcquired = false;
+
   try {
     console.log("DB MIGRATION: waiting for migration lock...");
 
     await client.query("SELECT pg_advisory_lock(727274)");
+    lockAcquired = true;
 
     console.log("DB MIGRATION: migration lock acquired.");
 
@@ -579,28 +567,30 @@ db.migrate = async function () {
 
     console.log("DB MIGRATION: live session cleanup completed.");
 
+  } catch (e) {
+    console.error("DB MIGRATION ERROR:", e.message);
+    throw e;
+
   } finally {
-    try {
-      await client.query(
-        "SELECT pg_advisory_unlock(727274)"
-      );
+    if (lockAcquired) {
+      try {
+        await client.query(
+          "SELECT pg_advisory_unlock(727274)"
+        );
 
-      console.log("DB MIGRATION: lock released.");
+        console.log("DB MIGRATION: lock released.");
 
-    } catch (e) {
-      console.error(
-        "DB MIGRATION: lock release error:",
-        e.message
-      );
+      } catch (e) {
+        console.error(
+          "DB MIGRATION: lock release error:",
+          e.message
+        );
+      }
     }
 
     client.release();
   }
 };
-
-// -----------------------------------------------------
-// CLOSE CONNECTION
-// -----------------------------------------------------
 
 db.close = () => pool.end();
 
