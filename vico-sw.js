@@ -3,9 +3,11 @@
 //   2) INCOMING CALLS: rings the phone with a "VicoPay voice/video call" notification (Accept / Reject, vibration) when VicoPay is
 //      closed or in the background, and clears it when the caller hangs up or someone answers. If VicoPay is open and visible, the page
 //      shows its own full-screen call screen, so no second notification is shown.
-// It stores nothing.
+// It stores nothing. (Installing VicoPay on the device is what lets the phone ring for calls while the app is closed.)
 self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (e) { e.waitUntil(self.clients.claim()); });
+// A fetch listener is required by some browsers before they offer "Install app". It does not touch the request, so pages and APIs always come straight from the network.
+self.addEventListener("fetch", function () { /* network pass-through */ });
 
 var ICON = "/vico-app-icon-192.png", BADGE = "/favicon-32x32.png";
 var VIBE = [450, 60, 450, 60, 450, 60, 450, 360, 480, 60, 480, 60, 480, 60, 480];   // same rhythm as vicopay-ringtone
