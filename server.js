@@ -57,6 +57,14 @@ app.use((req, res, next) => {
   res.setHeader("Retry-After", "300");
   return res.status(503).json({ success: false, maintenance: true, message: platformMaintenance.message });
 });
+// Start-up gate: the web server opens its port first (so Render sees it) while the database tables are still being checked.
+// Until that is finished, API calls get a clear "starting" answer instead of a confusing "Unable to sign in" error.
+let appReady = false;
+app.use((req, res, next) => {
+  if (appReady || !req.path.startsWith("/api/") || req.path === "/api/health") return next();
+  res.setHeader("Retry-After", "5");
+  return res.status(503).json({ success: false, starting: true, message: "VicoPay is starting up. Please wait a few seconds and try again." });
+});
 
 // Serve your Victopay website files straight from this folder (there is no folder called public any more).
 // SECURITY: only an allow-list is ever sent to browsers: the .html pages, vico.css and the browser scripts below.
@@ -737,7 +745,7 @@ app.get("/", async (req, res) => {
 app.get("/api/health", async (req, res) => {
   try {
     await db.get("SELECT 1 AS ok");
-    res.json({ success: true, message: "Victopay server is running", database: "ok", time: new Date().toISOString() });
+    res.json({ success: true, message: "Victopay server is running", database: "ok", ready: appReady, time: new Date().toISOString() });
   } catch (e) {
     res.status(503).json({ success: false, message: "Database unavailable", database: "down" });
   }
@@ -3651,6 +3659,7 @@ async function start() {
   console.log("STARTUP: all migrations completed.");
 
   await store.refreshBans();
+  appReady = true;   // sign-in and all other API calls are accepted from here on
 
   setInterval(() => store.refreshBans().catch(() => { }), 20000).unref();
   setInterval(() => store.pruneOld().catch(() => { }), 3600000).unref();

@@ -16,6 +16,9 @@ services:
         sync: false
       - key: APP_URL
         sync: false
+      # Google sign-in: paste the OAuth "Web application" Client ID. Without it the Google button never appears.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
       - key: AUTH_SECRET
         generateValue: true
       - key: ADMIN_KEY
