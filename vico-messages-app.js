@@ -82,7 +82,7 @@
 
   /* ---------- phone verification ----------
      1 number + country  ->  2 six-digit code  ->  then the other verifications (email, profile).
-     VicoPay makes and checks the code itself. It travels by SMS (Infobip) or, if this browser is set up for it, as a push notification to this device. */
+     VicoPay makes and checks the code itself. The code is sent by Vico OTP as a notification to this device (no SMS provider). */
   function pushSupported() { return !!(window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window); }
   function keyBytes(b64) {
     var r = atob((b64 + "===".slice((b64.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")), o = new Uint8Array(r.length);
@@ -96,7 +96,7 @@
     var key = keyBytes(pk);
     return navigator.serviceWorker.register("vico-sw.js", { scope: "/" }).then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
       return Notification.requestPermission().then(function (perm) {
-        if (perm !== "granted") return { ok: false, message: "Notifications are blocked for this site. Allow them, or use SMS." };
+        if (perm !== "granted") return { ok: false, message: "Notifications are blocked for this site. Allow them so Vico OTP can show your code." };
         return reg.pushManager.getSubscription().then(function (sub) {
           if (sub && !sameBytes(sub.options && sub.options.applicationServerKey, key)) return sub.unsubscribe().then(function () { return null; });
           return sub;
@@ -104,7 +104,7 @@
           .then(function (sub) { return api("/api/vm/push/subscribe", { subscription: sub.toJSON() }); })
           .then(function (d) { return d.success ? { ok: true } : { ok: false, message: d.message || "Could not set up push codes." }; });
       });
-    }).catch(function () { return { ok: false, message: "This browser could not set up push codes. Please use SMS." }; });
+    }).catch(function () { return { ok: false, message: "This browser could not set up Vico OTP codes. Open VicoPay in Chrome and try again." }; });
   }
   function splitPhone(e164) {   // "+2348012345678" -> { country: "NG", national: "8012345678" }
     var d = String(e164 || "").replace(/\D/g, ""), list = ((S.status && S.status.countries) || []).slice().sort(function (a, b) { return b.dial.length - a.dial.length; });
@@ -119,11 +119,10 @@
       cs.map(function (c) { return '<option value="' + esc(c.code) + '"' + (c.code === (pre.country || "NG") ? " selected" : "") + ">" + esc(c.name) + " (+" + esc(c.dial) + ")</option>"; }).join("") +
       '</select><input id="pnum" class="fi" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" aria-label="Phone number" placeholder="801 234 5678" value="' + esc(pre.national || "") + '"></div>' +
       '<div class="err" id="gerr" role="alert"></div>' +
-      '<button class="btn-main" id="sendSms" type="button">Send code by SMS</button>' +
-      (canPush ? '<p style="text-align:center;margin:10px 0 0"><button class="link" id="sendPush" type="button">Send the code to this device instead</button></p>' : "") +
-      '<div class="hint">Standard SMS rates from your network may apply. We never show your number to other people unless you allow it.</div>', 1);
+      '<button class="btn-main" id="sendSms" type="button">Send my Vico OTP code</button>' +
+      '<div class="hint">Your code arrives as a VicoPay notification on this device. We never show your number to other people unless you allow it.</div>', 1);
     function go(channel) {
-      var err = $("gerr"), n = $("pnum").value.trim(), b = $(channel === "push" ? "sendPush" : "sendSms"), label = b.textContent;
+      var err = $("gerr"), n = $("pnum").value.trim(), b = $("sendSms"), label = b.textContent;
       if (!n) { err.textContent = "Enter your phone number."; return; }
       err.textContent = ""; b.disabled = true; b.textContent = "Sending…";
       var done = function (d) {
@@ -138,18 +137,17 @@
       if (channel === "push") enablePush().then(function (r) { if (!r.ok) { b.disabled = false; b.textContent = label; err.textContent = r.message; return; } return send().then(done); }).catch(fail);
       else send().then(done).catch(fail);
     }
-    $("sendSms").onclick = function () { go("sms"); };
-    if ($("sendPush")) $("sendPush").onclick = function () { go("push"); };
-    $("pnum").onkeydown = function (e) { if (e.key === "Enter") go("sms"); };
+    $("sendSms").onclick = function () { go("push"); };
+    $("pnum").onkeydown = function (e) { if (e.key === "Enter") go("push"); };
   }
   function gatePhoneCode(wait) {
-    var P = S.pend || {}, viaPush = P.channel === "push";
+    var P = S.pend || {}, viaPush = P.channel === "push" || P.channel === "vico";
     gate("<h2>Enter your code</h2><p>" + (viaPush ? "We sent a six-digit code to this device as a notification." : "We sent a six-digit SMS code to <b>" + esc(P.masked) + "</b>.") + "</p>" +
       '<input id="codeIn" class="fi code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="6-digit code" placeholder="······">' +
       (P.dev ? '<div class="hint">Test mode code: <b>' + esc(P.dev) + "</b></div>" : "") +
       '<div class="err" id="gerr" role="alert"></div><button class="btn-main" id="verifyPhone" type="button" disabled>Verify</button>' +
       '<p style="text-align:center;margin:12px 0 0"><button class="link" id="resendPhone" type="button" disabled></button></p>' +
-      (viaPush ? '<p style="text-align:center;margin:4px 0 0"><button class="link" id="viaSms" type="button">Send it by SMS instead</button></p>' : "") +
+      "" +
       '<p style="text-align:center;margin:4px 0 0"><button class="link" id="backPhone" type="button">Change number</button></p>', 2);
     var inp = $("codeIn"), t = Math.max(0, Number(wait) || 0), iv, ctl = null;
     inp.focus();
@@ -189,8 +187,7 @@
         clearInterval(iv); tickDown(); iv = setInterval(tickDown, 1000);
       }).catch(function () { err.textContent = "Connection problem. Please try again."; });
     }
-    $("resendPhone").onclick = function () { this.disabled = true; resend(P.channel || "sms"); };
-    if ($("viaSms")) $("viaSms").onclick = function () { resend("sms"); };
+    $("resendPhone").onclick = function () { this.disabled = true; resend("push"); };
     $("backPhone").onclick = function () { cleanup(); gatePhone({ country: P.country }); };
   }
   // Phone verified. Now the other Vico Message verifications: email, then the profile.

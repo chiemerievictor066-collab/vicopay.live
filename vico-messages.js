@@ -243,9 +243,9 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
   app.post("/api/vm/phone/send", requireAuth, async (req, res) => {
     try {
       await ready; const me = lc(req.userEmail), t = now(), body = req.body || {};
-      const asked = String(body.channel || "").toLowerCase();
-      // "vico" = code sent by the Vico OTP service (default when it is configured); "push" = VicoPay's own push; "sms" = optional provider SMS
-      const channel = asked === "push" ? "push" : asked === "sms" ? "sms" : asked === "vico" || vicoOtp.ready(env) ? "vico" : "sms";
+      // The phone number is only linked to the account. The 6-digit code is ALWAYS sent by Vico OTP (never by an SMS provider such
+      // as Infobip, never by our own push): whatever "channel" an old page asks for, it is answered through Vico OTP.
+      const channel = "vico";
       const n = phoneLib.normalizePhone(body.phone, body.country);
       if (!n.ok) return bad(res, 400, n.message);
       const owner = await db.get("SELECT email, phone_verified_via FROM vm_profiles WHERE phone = ?", [n.e164]);

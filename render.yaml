@@ -35,20 +35,19 @@ services:
         sync: false
       - key: LIVEKIT_API_SECRET
         sync: false
-      # Vico Message phone verification (SMS). Fill ONE provider: Infobip, Termii or Twilio.
-      - key: INFOBIP_API_KEY
+      # Vico OTP: sends the phone-verification code (the phone number is only linked to the account).
+      # VICO_OTP_URL must be https. The Vico service must use the SAME VAPID keys as below.
+      - key: VICO_OTP_URL
         sync: false
-      - key: INFOBIP_BASE_URL
+      - key: VICO_OTP_PROJECT_ID
         sync: false
-      - key: INFOBIP_SENDER
+      - key: VICO_OTP_API_KEY
         sync: false
-      - key: TERMII_API_KEY
+      - key: VICO_OTP_BRAND
+        value: VicoPay
+      - key: VAPID_PUBLIC_KEY
         sync: false
-      - key: TERMII_SENDER_ID
+      - key: VAPID_PRIVATE_KEY
         sync: false
-      - key: TWILIO_ACCOUNT_SID
-        sync: false
-      - key: TWILIO_AUTH_TOKEN
-        sync: false
-      - key: TWILIO_FROM
+      - key: VAPID_SUBJECT
         sync: false

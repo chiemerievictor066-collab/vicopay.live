@@ -111,9 +111,9 @@ body{
   <div class="logo">Vico<span>Pay</span> Live</div>
   <div class="brand-icon">📱</div>
   <h1>Almost<br><span>there</span></h1>
-  <p>Confirm your phone number once and VicoPay saves it to your own account, next to your email.</p>
+  <p>Confirm your phone number once. VicoPay saves it to your own account, next to your email, and sends your code with Vico OTP.</p>
   <div class="features">
-    <div class="feature"><span class="check">✓</span><span>Your number is saved to your account</span></div>
+    <div class="feature"><span class="check">✓</span><span>Your number is only saved to your account</span></div>
     <div class="feature"><span class="check">✓</span><span>Buyers can phone you from your ads</span></div>
     <div class="feature"><span class="check">✓</span><span>One time only</span></div>
   </div>
@@ -131,7 +131,7 @@ body{
       <div class="input-wrap"><span class="input-icon">📞</span>
         <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0803 000 0000 or +234…" maxlength="20"></div>
     </div>
-    <button type="button" class="primary-btn" id="sendBtn">Send code to this number</button>
+    <button type="button" class="primary-btn" id="sendBtn">Send my Vico OTP code</button>
     <div id="codeRow" class="hide">
       <div class="field" style="margin-top:14px">
         <label for="code">6-digit code</label>
@@ -141,8 +141,6 @@ body{
       <button type="button" class="primary-btn" id="verifyBtn">Verify phone number</button>
       <button type="button" class="pbtn2" id="resendBtn">Send a new code</button>
     </div>
-    <button type="button" class="pbtn2 hide" id="fbBtn">Did not get the code? Verify by SMS with Firebase instead</button>
-    <div id="fbRecaptcha"></div>
   </div>
 
   <div id="boxAgree" class="hide">
@@ -196,42 +194,21 @@ VicoAuth.requireLogin();
   if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.type==="vm_code"&&/^\d{6}$/.test(e.data.code)&&!$("codeRow").classList.contains("hide")){$("code").value=e.data.code;}});
   $("sendBtn").onclick=async function(){
     var n=$("phone").value.trim();if(n.replace(/\D/g,"").length<7)return say("Enter your phone number.");
-    var b=this,useVico=!!(st&&st.vicoReady);b.disabled=true;say(useVico?"Allow notifications when asked…":"Sending code…","success");fbMode=false;$("fbBtn").className="pbtn2";
-    try{if(useVico)await ensurePush();}catch(e){b.disabled=false;return say(e.message||"Could not set up this browser.");}
+    var b=this;
+    if(st&&!st.vicoReady)return say("Vico OTP is not switched on yet on this site. The site owner must add the Vico OTP settings (VICO_OTP_URL, VICO_OTP_PROJECT_ID, VICO_OTP_API_KEY) on Render.");
+    b.disabled=true;say("Allow notifications when asked…","success");
+    try{await ensurePush();}catch(e){b.disabled=false;return say(e.message||"Could not set up this browser.");}
     say("Sending code…","success");
-    api("/api/vm/phone/send",{phone:n,country:"NG",channel:useVico?"vico":"sms"}).then(function(d){b.disabled=false;
+    api("/api/vm/phone/send",{phone:n,country:"NG",channel:"vico"}).then(function(d){b.disabled=false;
       if(!d._ok)return say(d.message||"Could not send the code.");
       if(d.alreadyVerified){say("");return phoneDone(n);}
-      say(useVico?"Code sent. Look for the VicoPay notification on this device and enter the 6 digits.":"Code sent. Enter the 6 digits you received by SMS.","success");$("codeRow").className="";$("code").focus();
+      say("Code sent by Vico OTP. Look for the VicoPay notification on this device and enter the 6 digits.","success");$("codeRow").className="";$("code").focus();
     });
   };
   $("resendBtn").onclick=function(){$("sendBtn").click();};
-  var fbMode=false,fbConf=null,fbAuth=null,fbVerifier=null,fbResult=null;
-  function e164(n){var d=n.replace(/\D/g,"");if(n.trim().charAt(0)==="+")return "+"+d;if(d.indexOf("234")===0&&d.length>=12)return "+"+d;if(d.charAt(0)==="0")return "+234"+d.slice(1);return "+234"+d;}
-  function loadScript(u){return new Promise(function(ok,no){var s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s);});}
-  $("fbBtn").onclick=async function(){
-    var n=$("phone").value.trim();if(n.replace(/\D/g,"").length<7)return say("Enter your phone number first.");
-    var b=this;b.disabled=true;say("Starting backup verification…","success");
-    try{
-      if(!fbConf){var c=await api("/api/vm/firebase/config");if(!c._ok||!c.ready){b.disabled=false;return say("Backup verification is not switched on yet. Please try the code again later.");}fbConf=c.config;}
-      if(!window.firebase){await loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");await loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js");}
-      if(!firebase.apps.length)firebase.initializeApp(fbConf);
-      fbAuth=firebase.auth();
-      if(!fbVerifier)fbVerifier=new firebase.auth.RecaptchaVerifier("fbRecaptcha",{size:"invisible"});
-      fbResult=await fbAuth.signInWithPhoneNumber(e164(n),fbVerifier);
-      fbMode=true;$("codeRow").className="";$("code").value="";$("code").focus();say("Backup code sent. Enter the 6 digits you received.","success");
-    }catch(e){say("Could not start backup verification"+(e&&e.code?" ("+e.code+")":"")+". Check the number and try again.");try{if(fbVerifier){fbVerifier.clear();fbVerifier=null;}}catch(x){}}
-    b.disabled=false;
-  };
   $("verifyBtn").onclick=function(){
     var c=$("code").value.replace(/\D/g,"");if(c.length!==6)return say("Enter the 6-digit code.");
     var b=this;b.disabled=true;
-    if(fbMode&&fbResult){
-      fbResult.confirm(c).then(function(cred){return cred.user.getIdToken();}).then(function(tok){return api("/api/vm/phone/firebase",{idToken:tok});}).then(function(d){b.disabled=false;
-        if(!d._ok)return say(d.message||"That code is not correct.");say("");phoneDone(d.phoneMasked||$("phone").value.trim());
-      }).catch(function(){b.disabled=false;say("That code is not correct. Try again.");});
-      return;
-    }
     api("/api/vm/phone/verify",{code:c}).then(function(d){b.disabled=false;
       if(!d._ok)return say(d.message||"That code is not correct.");
       say("");phoneDone(d.phoneMasked||$("phone").value.trim());
