@@ -111,7 +111,7 @@
     for (var i = 0; i < list.length; i++) if (d.indexOf(list[i].dial) === 0) return { country: list[i].code, national: d.slice(list[i].dial.length) };
     return null;
   }
-  function askUsername() { location.href = "choose-username.html?next=vico-messages.html"; }
+  function askUsername() { location.href = "welcome-page.html?next=vico-messages.html"; }
 
   function gateProfile(settings) {
     var st = S.status, me = st.me;

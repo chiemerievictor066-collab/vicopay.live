@@ -220,7 +220,7 @@ loginForm.addEventListener("submit",async function(event){
       // already answered the welcome questions -> straight to the home page; otherwise the questions come first
       try{sessionStorage.setItem("vicoAfterAuth",data.onboarded?VicoAuth.nextUrl("home.html"):"welcome-page.html");}catch(e){}
       var dest=data.onboarded?VicoAuth.nextUrl("home.html"):"welcome-page.html";
-      window.location.href=data.user.username?dest:"choose-username.html?next="+encodeURIComponent(dest);
+      window.location.href=data.user.username?dest:"welcome-page.html?next="+encodeURIComponent(dest);
     },600);
 
   }catch(error){

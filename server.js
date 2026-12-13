@@ -512,7 +512,7 @@ app.post("/api/auth/register", authRateLimit, async (req, res) => {
     if (password.length < 8) {
       return res.status(400).json({ success: false, message: "Password must be at least 8 characters." });
     }
-    if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+    if (username && !/^[a-z0-9_]{3,20}$/.test(username)) {
       return res.status(400).json({ success: false, message: "Username must be 3-20 letters, numbers or underscores." });
     }
     if (await users.get(email)) {

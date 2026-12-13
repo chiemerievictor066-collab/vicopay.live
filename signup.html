@@ -128,11 +128,6 @@ body{
         <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
     </div>
     <div class="field">
-      <label for="username">Username</label>
-      <div class="input-wrap"><span class="input-icon">👤</span>
-        <input id="username" type="text" autocomplete="username" placeholder="3-20 letters, numbers or _" maxlength="20" required></div>
-    </div>
-    <div class="field">
       <label for="password">Password (min 8 characters)</label>
       <div class="input-wrap"><span class="input-icon">🔒</span>
         <input id="password" type="password" autocomplete="new-password" placeholder="Create a password" minlength="8" required>
@@ -177,7 +172,6 @@ togglePassword.addEventListener("click",function(){
 loginForm.addEventListener("submit",async function(event){
   event.preventDefault();
   const email=document.getElementById("email").value.trim();
-  const username=document.getElementById("username").value.trim();
   const password=passwordInput.value;
 
   if(password.length<8){ showMessage("Password must be at least 8 characters.","error"); return; }
@@ -191,7 +185,7 @@ loginForm.addEventListener("submit",async function(event){
     const response=await fetch(window.location.origin+"/api/auth/register",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({email:email,password:password,username:username,referralCode:refCode})
+      body:JSON.stringify({email:email,password:password,referralCode:refCode})
     });
     const data=await response.json();
     if(!response.ok||!data.success){ throw new Error(data.message||"Unable to create account."); }

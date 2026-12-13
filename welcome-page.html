@@ -40,7 +40,8 @@ h1{text-align:center;font-size:32px;margin-bottom:10px}.subtitle{text-align:cent
 <p class="subtitle">Before you enter, tell us a few things so we can prepare your VicoPay Live experience.</p>
 <div class="text-field">
 <label for="displayName">What should we call you?</label>
-<input id="displayName" type="text" maxlength="40" placeholder="Enter your preferred name">
+<input id="displayName" type="text" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="Choose a username">
+<p style="font-size:13px;opacity:.75;margin:8px 0 0">3-20 letters, numbers or _. People find, message and call you with this username.</p>
 </div>
 <div class="actions"><span></span><button class="btn primary" onclick="nextStep()">Continue →</button></div>
 </section>
@@ -102,13 +103,30 @@ function showError(text){
 const box=document.getElementById("message");box.textContent=text;box.style.display="block";
 }
 function validateStep(){
-if(currentStep===1){answers.displayName=document.getElementById("displayName").value.trim();if(!answers.displayName){showError("Please enter a name before continuing.");return false;}}
+if(currentStep===1){answers.displayName=document.getElementById("displayName").value.trim();if(!answers.displayName){showError("Please enter a username before continuing.");return false;}}
 if(currentStep===2&&!answers.gender){showError("Please choose a gender option.");return false;}
 if(currentStep===3&&!answers.ageRange){showError("Please choose your age range.");return false;}
 if(currentStep===4&&!answers.interest){showError("Please choose what you are interested in.");return false;}
 return true;
 }
-function nextStep(){if(!validateStep())return;if(currentStep<totalSteps){currentStep++;showStep();}}
+let onboarded=false,saving=false;
+function nextPage(){var n=new URLSearchParams(location.search).get("next")||"";return /^[a-zA-Z0-9_\-]+\.html(\?[^\s]*)?$/.test(n)&&n.indexOf("welcome-page")!==0?n:"home.html";}
+function advance(){if(currentStep<totalSteps){currentStep++;showStep();}}
+// step 1 saves the username at once, so a used one is reported before the other questions
+function nextStep(){
+if(!validateStep()||saving)return;
+const box=document.getElementById("displayName");
+if(currentStep!==1||box.readOnly){advance();return;}
+saving=true;
+fetch("/api/auth/username",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:answers.displayName})})
+.then(function(r){return r.json();}).then(function(d){
+ saving=false;
+ if(!d||!d.success){showError((d&&d.message)||"Could not save your username.");return;}
+ box.value=answers.displayName=d.user.username;box.readOnly=true;
+ if(onboarded){location.replace(nextPage());return;}
+ advance();
+}).catch(function(){saving=false;showError("Connection problem. Please try again.");});
+}
 function prevStep(){if(currentStep>1){currentStep--;showStep();}}
 function selectOption(button){
 const field=button.dataset.field;
@@ -124,15 +142,17 @@ fetch("/api/onboarding/complete",{method:"POST",headers:{"Content-Type":"applica
  localStorage.setItem("vicoPayOnboardingComplete","true");
  localStorage.setItem("vicoPayOnboarding",JSON.stringify(answers));
  if(d.user&&d.user.displayName)localStorage.setItem("vicoPayDisplayName",d.user.displayName);
- window.location.href="home.html";
+ window.location.href=nextPage();
 }).catch(function(e){showError(e.message||"Could not save your answers. Please try again.");});
 }
 // someone who already answered these questions never sees them again: go straight to the home page
 (function(){
  fetch("/api/auth/me").then(function(r){return r.json();}).then(function(d){
   if(!d||!d.success)return;
-  if(d.onboarded){localStorage.setItem("vicoPayOnboardingComplete","true");location.replace("home.html");return;}
-  var n=document.getElementById("displayName");if(n&&!n.value&&d.user&&d.user.displayName&&d.user.displayName.indexOf("@")<0)n.value=d.user.displayName;
+  onboarded=!!d.onboarded;
+  var name=(d.user&&d.user.username)||"";
+  if(onboarded&&name){localStorage.setItem("vicoPayOnboardingComplete","true");location.replace(nextPage());return;}
+  if(name){var n=document.getElementById("displayName");n.value=name;n.readOnly=true;}
  }).catch(function(){});
 })();
 </script>
