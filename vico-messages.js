@@ -25,7 +25,9 @@ const HOUR = 3600 * 1000, RESEND_MS = 60 * 1000, MAX_SENDS_PER_HOUR = 5, MAX_WRO
 
 module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, store, callAccess, axios, env, wallet, isEmailVerified }) {
   env = env || process.env;
-  const { users, publicHandle, displayNameOf, avatarUrl } = store;
+  const { users, publicHandle, avatarUrl } = store;
+  const usernameOf = (email) => ((users.peek(String(email).toLowerCase()) || {}).username) || "";
+  const displayNameOf = (email) => usernameOf(email) || store.displayNameOf(email);   // people are known by username
   const lc = (v) => String(v || "").trim().toLowerCase();
   const now = () => Date.now();
   const bad = (res, code, message, extra) => res.status(code).json({ success: false, message, ...(extra || {}) });
@@ -61,10 +63,6 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
       const title = what === "call" ? "Someone is calling you on Vico Message" : "A customer needs you on Vico Message";
       const body = what === "call" ? "You have a call waiting. Open Vico Message now to answer." : "You are needed by a customer who needs a product. Go online now and reply quickly so you do not lose the sale.";
       const r = await push.sendToUser(to, { title, body, tag: "vm-needed", url: "vico-messages.html?to=" + encodeURIComponent(publicHandle(fromEmail)), data: { type: "vm_needed", url: "vico-messages.html" } });
-      if (r.sent || env.VM_OFFLINE_SMS !== "on") return;
-      // no phone notification possible (never allowed notifications): optional SMS to their verified or advert number
-      const p = await profile(to), raw = (p && p.phone) || await adPhoneOf(to), n = raw ? phoneLib.normalizePhone(raw) : { ok: false };
-      if (n.ok && allow("alert-sms:" + n.e164, 3, 24 * HOUR)) await phoneLib.sendSms({ to: n.e164, text: "VicoPay: " + body + " Open " + (env.APP_URL || "vicopay.live") + "/vico-messages.html", axios, env });
     } catch (e) { console.error("VM OFFLINE ALERT:", e.message); }
   }
   // Incoming-call phone notification (Web Push for browsers, Firebase for the Android app). phase: "incoming" | "end".
@@ -163,15 +161,10 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
     try {
       await ready;
       const me = lc(req.userEmail);
-      let p = await profile(me);
-      // Keep existing SMS-verified accounts working; new accounts activate through verified email.
-      if (p && p.phone) { req.vm = p; return next(); }
-      // An advertiser (phone number on a Vico Pay advert) is listed but not active until that number is verified in Vico Message.
-      if (env.VM_ADVERTISER_VERIFY !== "off" && await adPhoneOf(me)) return bad(res, 403, ADV_VERIFY_MSG, { needsVerification: true, needsPhoneVerification: true, advertiserPending: true });
-      // VM_REQUIRE_PHONE=on in .env: nobody can use Vico Message until their phone number is verified (default off: email alone still works)
-      if (env.VM_REQUIRE_PHONE === "on") return bad(res, 403, "Verify your phone number to use Vico Message.", { needsVerification: true, needsPhoneVerification: true });
-      if (!(await emailIsVerified(me))) return bad(res, 403, "Verify your VicoPay account email to use Vico Message.", { needsVerification: true, needsEmailVerification: true });
-      p = await ensureEmailProfile(me);
+      await users.warm([me]);
+      // A username is all anyone needs for Vico Message: no phone number, no code.
+      if (!usernameOf(me)) return bad(res, 403, "Choose your username to use Vico Message.", { needsVerification: true, needsUsername: true });
+      const p = await ensureEmailProfile(me);
       req.vm = p; return next();
     } catch (e) { next(e); }
   };
@@ -187,7 +180,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
     if (!p || Number(p.show_online) === 0) return { visible: false };
     return hub.online(other) ? { visible: true, online: true } : { visible: true, online: false, lastSeen: Number(p.last_seen_at) || null };
   }
-  const person = (email, p) => ({ handle: publicHandle(email), displayName: displayNameOf(email), avatar: avatarUrl(email), about: (p && p.about) || "", activated: !!(p && (p.phone || p.email_verified_at)) });
+  const person = (email, p) => ({ handle: publicHandle(email), displayName: displayNameOf(email), avatar: avatarUrl(email), about: (p && p.about) || "", activated: !!usernameOf(email) });
   // only these fields of a media message's meta ever reach a browser
   function mediaMeta(raw) {
     let m = {}; try { m = JSON.parse(raw || "{}"); } catch (_) { /* ignore */ }
@@ -223,14 +216,14 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
       const emailVerified = await emailIsVerified(me);
       if (emailVerified) p = await ensureEmailProfile(me);
       const biz = await businessProfileOf(me);
-      const adPhone = await adPhoneOf(me), advertiserPending = !!adPhone && !(p && p.phone) && env.VM_ADVERTISER_VERIFY !== "off";
+      const adPhone = await adPhoneOf(me), advertiserPending = false;
       let suggested = null;
       if (adPhone) { const n0 = phoneLib.normalizePhone(adPhone); if (n0.ok) suggested = { phone: n0.e164, businessName: (biz && biz.businessName) || "" }; }
       if (!suggested && biz && biz.phone) { const n = phoneLib.normalizePhone(biz.phone); if (n.ok) suggested = { phone: n.e164, businessName: biz.businessName || "" }; }
       const phoneVerified = !!(p && p.phone);
       const provider = phoneLib.providerName(env);
       res.json({
-        success: true, activated: !!(p && (p.phone || p.email_verified_at)) && !advertiserPending, advertiserPending, advertiserMessage: advertiserPending ? ADV_VERIFY_MSG : "", emailVerified, email: me,
+        success: true, activated: !!usernameOf(me), needsUsername: !usernameOf(me), advertiserPending, advertiserMessage: advertiserPending ? ADV_VERIFY_MSG : "", emailVerified, email: me,
         phoneVerified, phone: phoneVerified ? p.phone : "", phoneMasked: phoneVerified ? phoneLib.maskPhone(p.phone) : "",
         me: { ...person(me, p) }, discoverable: p ? Number(p.discoverable) !== 0 : true, showOnline: p ? Number(p.show_online) !== 0 : true,
         phoneVerifiedVia: phoneVerified ? (p.phone_verified_via || "sms") : "", phoneRequired: env.VM_REQUIRE_PHONE === "on", codeMinutes: phoneLib.CODE_MINUTES,
@@ -490,15 +483,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
     try {
       const me = lc(req.userEmail), q = String(req.query.q || "").trim().slice(0, 60);
       if (q.length < 2) return res.json({ success: true, people: [] });
-      let list = [];
-      if (/^\+?[\d\s().-]{7,}$/.test(q)) {
-        // find a person by phone number (only people who allow it); limited so numbers cannot be guessed in bulk
-        if (!allow("lookup:" + me, 30, HOUR)) return bad(res, 429, "Too many number searches. Try again later.");
-        const n = phoneLib.normalizePhone(q, req.query.country);
-        if (n.ok) { const r = await db.get("SELECT email FROM vm_profiles WHERE phone = ? AND discoverable = 1 AND COALESCE(phone_verified_via, 'sms') = 'sms'", [n.e164]); if (r) list = [lc(r.email)]; }
-      } else {
-        const found = await users.search(q.replace(/^@/, ""), 20); list = found.map((u) => lc(u.email));
-      }
+      let list = (await users.searchUsernames(q.replace(/^@/, ""), 20)).map((u) => lc(u.email));
       list = list.filter((e) => e !== me);
       const out = [];
       for (const e of list) {
@@ -529,7 +514,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
         seen.add(e);
         const p = await profile(e); await users.warm([e]);
         out.push({ ...person(e, p), businessName: r.businessName, description: String(r.description || "").slice(0, 140), city: r.city || "", country: r.country || "",
-          phone: r.phone || "", whatsapp: r.whatsapp || "", canCall: !!(p && (p.phone || p.email_verified_at)), numberVerified: !!(p && p.phone && phoneLib.samePhone(p.phone, r.phone)) });
+          phone: r.phone || "", whatsapp: r.whatsapp || "", canCall: !!usernameOf(e), numberVerified: !!(p && p.phone && phoneLib.samePhone(p.phone, r.phone)) });
         if (out.length >= 40) break;
       }
       res.json({ success: true, businesses: out });
@@ -576,7 +561,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
         await users.warm([e]); const p = await profile(e), w = person(e, p), name = r.biz || r.aname || w.displayName;
         const needle = q.replace(/%/g, "").trim();
         if (needle && (name + " " + w.displayName + " " + w.handle).toLowerCase().indexOf(needle) < 0) continue;
-        out.push({ ...w, businessName: name, phone: r.phone || "", active: !!(p && p.phone), online: hub.online(e) });
+        out.push({ ...w, businessName: name, phone: r.phone || "", active: !!usernameOf(e), online: hub.online(e) });
         if (out.length >= 80) break;
       }
       res.json({ success: true, advertisers: out });
@@ -894,7 +879,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
     hub.push(a, "message", { with: publicHandle(b), name: displayNameOf(b), message: { ...base, mine: true, state: "delivered" } });
     hub.push(b, "message", { with: publicHandle(a), name: displayNameOf(a), message: { ...base, mine: false } });
   }
-  const calls = makeMessageCalls({ app, db, requireAuth, requireActivated, store, hub, isBlocked, logCall, callAccess, env, wallet: charging() ? wallet : null, notifyOffline, notifyCall, adPhoneOf });
+  const calls = makeMessageCalls({ app, db, requireAuth, requireActivated, store: { ...store, displayNameOf }, hub, isBlocked, logCall, callAccess, env, wallet: charging() ? wallet : null, notifyOffline, notifyCall, adPhoneOf });
 
   return { migrate: ready, hub, calls };
 };

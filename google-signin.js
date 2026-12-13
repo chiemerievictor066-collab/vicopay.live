@@ -8,6 +8,7 @@
     // new account (or questions not answered yet) -> the welcome questions; returning account -> straight to the home page
     var dest = (data && data.onboarded) ? ((window.VicoAuth && VicoAuth.nextUrl) ? VicoAuth.nextUrl("home.html") : "home.html") : "welcome-page.html";
     try { sessionStorage.setItem("vicoAfterAuth", dest); } catch (e) { /* private mode */ }
+    if (data && data.user && !data.user.username) return "choose-username.html?next=" + encodeURIComponent(dest);
     return dest;
   }
   window.VicoGoogle = {

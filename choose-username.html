@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Choose your username - VicoPay</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0620;color:#fff;font-family:system-ui,Arial,sans-serif}main{width:min(360px,88vw)}input,button{width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:0;font-size:16px;margin-top:12px}button{background:#16a34a;color:#fff;font-weight:800}#m{color:#fca5a5}</style></head><body>
+<main><h1>Choose your username</h1><p>People find, message and call you with it.</p>
+<input id="u" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="3-20 letters, numbers or _" aria-label="Username"><button id="b">Save username</button><p id="m" role="alert"></p></main>
+<script src="auth.js"></script><script>
+var next=new URLSearchParams(location.search).get("next")||"home.html";if(!/^[a-zA-Z0-9_\-]+\.html(\?[^\s]*)?$/.test(next))next="home.html";
+var b=document.getElementById("b"),m=document.getElementById("m");
+b.onclick=function(){b.disabled=true;m.textContent="";
+  fetch("/api/auth/username",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:document.getElementById("u").value})})
+  .then(function(r){if(r.status===401){location.href="join-now.html";}return r.json();})
+  .then(function(d){if(d.success){location.href=next;return;}m.textContent=d.message||"Could not save.";b.disabled=false;})
+  .catch(function(){m.textContent="Connection problem. Try again.";b.disabled=false;});};
+</script></body></html>

@@ -512,14 +512,14 @@ app.post("/api/auth/register", authRateLimit, async (req, res) => {
     if (password.length < 8) {
       return res.status(400).json({ success: false, message: "Password must be at least 8 characters." });
     }
-    if (username && !/^[a-z0-9_]{3,20}$/.test(username)) {
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) {
       return res.status(400).json({ success: false, message: "Username must be 3-20 letters, numbers or underscores." });
     }
     if (await users.get(email)) {
       return res.status(409).json({ success: false, message: "An account with this email already exists." });
     }
     if (username && await users.usernameTaken(username)) {
-      return res.status(409).json({ success: false, message: "That username is already taken." });
+      return res.status(409).json({ success: false, message: "This username has been used. Please change your username." });
     }
     const { salt, hash } = await hashPassword(password);
     const created = await users.create(email, {
@@ -528,7 +528,7 @@ app.post("/api/auth/register", authRateLimit, async (req, res) => {
       createdAt: new Date().toISOString()
     }, req.ip);
     // lost a race with someone registering the same email/username at the same instant
-    if (!created) return res.status(409).json({ success: false, message: "That email or username is already taken." });
+    if (!created) return res.status(409).json({ success: false, message: (await users.get(email)) ? "An account with this email already exists." : "This username has been used. Please change your username." });
     // Invite Friends: remember who invited this person (never blocks sign-up; see referrals.js)
     if (typeof referrals !== "undefined" && req.body && req.body.referralCode) {
       await referrals.recordSignup({ invitedEmail: email, code: req.body.referralCode, ip: req.ip });
@@ -538,6 +538,18 @@ app.post("/api/auth/register", authRateLimit, async (req, res) => {
     console.error("REGISTER ERROR:", error);
     return res.status(500).json({ success: false, message: "Unable to create account." });
   }
+});
+// Accounts made with Google (and older ones) pick their username once. One username = one account.
+app.post("/api/auth/username", requireAuth, async (req, res) => {
+  try {
+    const email = String(req.userEmail).toLowerCase(), username = String((req.body && req.body.username) || "").trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) return res.status(400).json({ success: false, message: "Username must be 3-20 letters, numbers or underscores." });
+    const user = await users.get(email);
+    if (!user) return res.status(404).json({ success: false, message: "Account not found." });
+    if (user.username) return res.json({ success: true, user: publicUser(email, user) });
+    if (!(await users.setUsername(email, username))) return res.status(409).json({ success: false, message: "This username has been used. Please change your username." });
+    return res.json({ success: true, user: publicUser(email, await users.get(email)) });
+  } catch (error) { console.error("USERNAME ERROR:", error); return res.status(500).json({ success: false, message: "Could not save your username." }); }
 });
 app.post("/api/auth/login", authRateLimit, async (req, res) => {
   try {

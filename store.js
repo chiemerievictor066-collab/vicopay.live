@@ -78,6 +78,19 @@ module.exports = function makeStore(db) {
       const r = await db.get("SELECT email FROM users WHERE email = ? OR handle = ? OR username = ?", [k, k, k]);
       return r ? r.email : null;
     },
+    // Choose a username for an account that has none yet (Google and older accounts). false = someone else has it.
+    async setUsername(email, name) {
+      if (await this.usernameTaken(name)) return false;
+      try { await db.run("UPDATE users SET username = ?, handle = ? WHERE email = ? AND username IS NULL", [name, name, lc(email)]); }
+      catch (e) { if (isUnique(e)) return false; throw e; }
+      cache.delete(lc(email)); return true;
+    },
+    // Vico Message search: usernames only, exact match first.
+    async searchUsernames(q, limit) {
+      const k = lc(q).trim(), s = "%" + k.replace(/[\\%_]/g, "\\$&") + "%";
+      const rows = await db.all(SEL + " WHERE u.username LIKE ? ORDER BY (u.username = ?) DESC, u.username LIMIT ?", [s, k, limit || 20]);
+      return rows.map(remember);
+    },
     async search(q, limit) {
       const s = "%" + lc(q).replace(/[\\%_]/g, " ").trim() + "%";
       const rows = await db.all(SEL + " WHERE u.username LIKE ? OR LOWER(u.display_name) LIKE ? ORDER BY u.id DESC LIMIT ?", [s, s, limit || 30]);

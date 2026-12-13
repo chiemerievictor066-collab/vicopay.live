@@ -119,11 +119,9 @@ module.exports = function makeMessageCalls({ app, db, requireAuth, requireActiva
         if (have < need) return res.status(402).json({ success: false, insufficient: true, balance: have, walletUrl: WALLET_URL,
           message: "You have insufficient balance to make this call. You have \u20a6" + (Number(have) || 0).toLocaleString("en-NG") + ". Recharge your wallet to continue." });
       }
-      // A registered person whose account email is verified can be called even without a verified phone number (unless VM_REQUIRE_PHONE=on).
-      const peer = await db.get(env.VM_REQUIRE_PHONE === "on" ? "SELECT phone_verified_at FROM vm_profiles WHERE email = ? AND phone IS NOT NULL" : "SELECT email FROM vm_profiles WHERE email = ? AND (phone IS NOT NULL OR email_verified_at IS NOT NULL)", [other]);
+      // Anyone with a username can be called.
       await store.users.warm([me, other]);
-      const advPending = !peer && notifyOffline && adPhoneOf ? !!(await adPhoneOf(other)) : false;   // an advertiser who has not verified yet can still be rung: they get a notification
-      if (!peer && !advPending) return bad(res, 409, store.displayNameOf(other) + " has not activated Vico Message yet, so they cannot receive calls. You can still send a message.", { notActivated: true });
+      if (!(store.users.peek(other) || {}).username) return bad(res, 409, "This person has not chosen a username yet.", { notActivated: true });
       if (await inCall(me)) return bad(res, 409, "You are already on a call.");
       if (callAccess && env.VM_VIP_CALL_GATE === "on") {   // normal calls are never VIP-gated (only wallet credit); set VM_VIP_CALL_GATE=on to bring the gate back
         let a = null; try { a = await callAccess(me, other); } catch (e) { console.error("VM VIP GATE:", e.message); }
