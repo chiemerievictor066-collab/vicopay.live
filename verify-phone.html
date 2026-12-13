@@ -197,12 +197,12 @@ VicoAuth.requireLogin();
     var b=this;
     if(st&&!st.vicoReady)return say("Vico OTP is not switched on yet on this site. The site owner must add the Vico OTP settings (VICO_OTP_URL, VICO_OTP_PROJECT_ID, VICO_OTP_API_KEY) on Render.");
     b.disabled=true;say("Allow notifications when asked…","success");
-    try{await ensurePush();}catch(e){b.disabled=false;return say(e.message||"Could not set up this browser.");}
+    if(st&&st.viaSms){say("");}else{try{await ensurePush();}catch(e){b.disabled=false;return say(e.message||"Could not set up this browser.");}}
     say("Sending code…","success");
     api("/api/vm/phone/send",{phone:n,country:"NG",channel:"vico"}).then(function(d){b.disabled=false;
       if(!d._ok)return say(d.message||"Could not send the code.");
       if(d.alreadyVerified){say("");return phoneDone(n);}
-      say("Code sent by Vico OTP. Look for the VicoPay notification on this device and enter the 6 digits.","success");$("codeRow").className="";$("code").focus();
+      say(st&&st.viaSms?"Code sent by SMS. Enter the 6 digits.":"Code sent by Vico OTP. Look for the VicoPay notification on this device and enter the 6 digits.","success");$("codeRow").className="";$("code").focus();
     });
   };
   $("resendBtn").onclick=function(){$("sendBtn").click();};

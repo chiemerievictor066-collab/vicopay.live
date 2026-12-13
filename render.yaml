@@ -43,6 +43,9 @@ services:
         sync: false
       - key: VICO_OTP_API_KEY
         sync: false
+      # Your Vico SMS token (vt_test_... while testing, vt_live_... after you pay). Enables real SMS and email codes.
+      - key: VICO_TOKEN
+        sync: false
       - key: VICO_OTP_BRAND
         value: VicoPay
       - key: VAPID_PUBLIC_KEY

@@ -36,6 +36,8 @@ function verifyWebhook({ secret, id, timestamp, signature, rawBody, nowMs }) {
   return String(signature).split(" ").some((part) => { const [v, sig] = part.split(","); return v === "v1" && sig && safeEq(sig, expected); });
 }
 
+const vicoSms = require("./vico-sms");
+
 module.exports = function makeEmailVerify({ app, db, requireAuth, onBounce }) {
   const lc = (v) => String(v || "").trim().toLowerCase();
   const now = () => Date.now();
@@ -108,8 +110,14 @@ module.exports = function makeEmailVerify({ app, db, requireAuth, onBounce }) {
          VALUES (?,?,?,?,0,?,1,?)
          ON CONFLICT (email) DO UPDATE SET salt = EXCLUDED.salt, code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at, wrong_tries = 0,
            sends_hour_start = ?, sends_in_hour = ?, last_sent_at = EXCLUDED.last_sent_at`,
-        [email, salt, hashCode(salt, code), t + CODE_MINUTES * 60000, t, t, newHour ? t : Number(row.sends_hour_start), newHour ? 1 : Number(row.sends_in_hour) + 1]);
-      let via; try { via = await sendCodeMail(email, code); } catch (e) { console.error("RESEND SEND ERROR:", e.response ? JSON.stringify(e.response.data) : e.message); return bad(res, "We could not send the email right now. Please try again in a moment.", 502); }
+        [email, salt, hashCode(salt, code), t + (vicoSms.isLive() ? 5 : CODE_MINUTES) * 60000, t, t, newHour ? t : Number(row.sends_hour_start), newHour ? 1 : Number(row.sends_in_hour) + 1]);
+      let via; try {
+        if (vicoSms.isLive()) {   // live Vico token: Vico makes, emails and checks the code
+          const r = await vicoSms.send({ channel: "email", to: email });
+          await db.run("UPDATE email_verifications SET salt = 'vico', code_hash = ? WHERE email = ?", [r.requestId, email]);
+          via = "email";
+        } else via = await sendCodeMail(email, code);
+      } catch (e) { console.error("RESEND SEND ERROR:", e.response ? JSON.stringify(e.response.data) : e.message); return bad(res, "We could not send the email right now. Please try again in a moment.", 502); }
       return res.json({ success: true, sent: true, via, cooldownSeconds: RESEND_COOLDOWN_MS / 1000 });
     } catch (e) { console.error("EMAIL VERIFY SEND ERROR:", e); return bad(res, "Could not send the code.", 500); }
   });
@@ -124,7 +132,12 @@ module.exports = function makeEmailVerify({ app, db, requireAuth, onBounce }) {
       if (!row || !row.code_hash) return bad(res, "Ask for a code first.");
       if (now() > Number(row.expires_at)) return bad(res, "That code has expired. Ask for a new one.");
       if (Number(row.wrong_tries) >= MAX_WRONG) return bad(res, "Too many wrong tries. Ask for a new code.", 429);
-      if (!safeEq(hashCode(row.salt, code), row.code_hash)) {
+      let right;
+      if (row.salt === "vico") {
+        const v = await vicoSms.verify({ requestId: row.code_hash, code });
+        right = v.verified;
+      } else right = safeEq(hashCode(row.salt, code), row.code_hash);
+      if (!right) {
         await db.run("UPDATE email_verifications SET wrong_tries = wrong_tries + 1 WHERE email = ?", [email]);
         return bad(res, "That code is not right.");
       }
