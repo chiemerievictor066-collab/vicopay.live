@@ -126,12 +126,12 @@ document.getElementById("go").onclick=function(){var b=this;b.disabled=true;
 
   var rail, btn, shade, panel, find, list, note, acct;
 
-  // Who may use the menu: only someone signed in whose email AND phone number are verified.
+  // Who may use the menu: only someone signed in (email or Google sign-in).
   var gate = { state: "checking" };   // checking | ok | signin | verify
   function lockedHtml() {
     if (gate.state === "checking") return '<div class="vm-lockmsg">Checking your account…</div>';
     if (gate.state === "signin") return '<div class="vm-lockmsg">Please sign in to open the pages.<br><a href="join-now.html">Sign in</a></div>';
-    return '<div class="vm-lockmsg">Verify your email and phone number to use VicoPay.<br><a href="verify-phone.html">Verify now</a></div>';
+    return '<div class="vm-lockmsg">Please sign in again to open the pages.<br><a href="join-now.html">Sign in</a></div>';
   }
   function checkGate() {
     function go() {
@@ -139,7 +139,7 @@ document.getElementById("go").onclick=function(){var b=this;b.disabled=true;
       var c = null; try { c = sessionStorage.getItem("vmGateOk"); } catch (e) { /* ignore */ }
       if (c === "1") { gate.state = "ok"; return draw(); }
       fetch("/api/vm/status").then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
-        if (d && d.success && d.emailVerified && d.phoneVerified) { gate.state = "ok"; try { sessionStorage.setItem("vmGateOk", "1"); } catch (e) { /* ignore */ } }
+        if (d && d.success) { gate.state = "ok"; try { sessionStorage.setItem("vmGateOk", "1"); } catch (e) { /* ignore */ } }
         else gate.state = (d && d.success) ? "verify" : "signin";
         draw();
       }).catch(function () { gate.state = "verify"; draw(); });

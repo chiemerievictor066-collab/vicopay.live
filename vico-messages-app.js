@@ -332,7 +332,7 @@
       if (mine.length) $("threads").innerHTML = '<h2 class="vm-h">Your chats</h2>' + mine.map(threadRow).join("");
     });
   }
-  function needVerify() { loadStatus().then(function (st) { if (!st.phoneVerified && (st.phoneRequired || st.advertiserPending || !st.emailVerified)) gatePhone(); else if (st.emailVerified) gateProfile(false); else gateEmail(); }); }
+  function needVerify() { loadStatus().then(function (st) { if (!st.phoneVerified && (st.phoneRequired || st.advertiserPending)) gatePhone(); else if (st.emailVerified) gateProfile(false); else gateEmail(); }); }
 
   /* ---------- Message tab: people and businesses ---------- */
   function personRow(p, kind) {
@@ -914,7 +914,7 @@
   }
   function init() {
     if (!window.gmSignedIn || !gmSignedIn()) return gateLogin();
-    loadStatus().then(function (st) { if (st.advertiserPending) return gatePhone(); if (st.activated && !(st.phoneRequired && !st.phoneVerified)) { if (S.status.me.displayName === "User") return gateProfile(false); enter(); } else gatePhone(); })
+    loadStatus().then(function (st) { if (st.advertiserPending) return gatePhone(); if (st.activated && !(st.phoneRequired && !st.phoneVerified)) { if (S.status.me.displayName === "User") return gateProfile(false); enter(); } else if (st.emailVerified) gateProfile(false); else gateEmail(); })
       .catch(function (e) { gate("<h2>Vico Message is not available</h2><p>" + esc(e.message || "Please try again.") + '</p><button class="btn-main" type="button" onclick="location.reload()">Try again</button>'); });
   }
   window.addEventListener("beforeunload", function () { S.stream.stop = true; if (S.stream.ctl) try { S.stream.ctl.abort(); } catch (e) {} });
