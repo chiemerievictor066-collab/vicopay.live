@@ -77,13 +77,13 @@ app.use((req, res, next) => {
   next();
 });
 const SITE_DIR = __dirname;
-const BROWSER_SCRIPTS = new Set(["auth.js", "google-signin.js", "vico-ui.js", "vico-next.js", "vico-menu.js", "vico-currency.js", "live-effects.js", "vico-gifts.js", "go-live-studio.js", "forex-lab.js", "vip-ui.js", "vip-entrance.js", "share-menu.js", "gm-nav.js", "vico-shell.js", "vico-buy.js", "vico-social.js", "vico-live-panel.js", "vico-pin.js", "vico-animal-filters.js", "campaigns-ui.js", "campaign-calendar.js", "vico-messages-app.js", "vico-sw.js", "vico-install.js"]);
+const BROWSER_SCRIPTS = new Set(["auth.js", "google-signin.js", "vico-ui.js", "vico-next.js", "vico-menu.js", "vico-currency.js", "live-effects.js", "vico-gifts.js", "go-live-studio.js", "forex-lab.js", "vip-ui.js", "vip-entrance.js", "share-menu.js", "gm-nav.js", "vico-shell.js", "vico-buy.js", "vico-social.js", "vico-live-panel.js", "vico-pin.js", "vico-animal-filters.js", "campaigns-ui.js", "campaign-calendar.js", "vico-messages-app.js", "vico-sw.js", "vico-install.js", "vico-ring.js", "vico-call-ui.js", "ad-search.js", "vico-watch-discovery.js"]);
 // gift videos are ordinary files next to the HTML pages: gift-rose.mp4, gift-lion.mp4 ... (there is NO gifts folder)
 const GIFT_VIDEO = /^gift-[a-z0-9-]+\.(mp4|jpg)$/;   // gift videos + their small thumbnails
 const VIP_FX_IMG = /^(vipfx-[a-z0-9-]+\.webp|vico-art-[a-z0-9-]+\.jpg|vico-animals\.webp|vico-ai-guide\.gif|vico-promo-(?:hero|vip|notvip|celebrate|benefits)\.jpg|vico-bc-(?:hero|shield|support)\.jpg)$/;   // VIP emoji / avatar / sticker / frame pictures used by the live Effects
 const ANIMAL_PAGES = new RegExp("^(go-?live[a-z0-9_-]*\\.html|vip-go-?live[a-z0-9_-]*\\.html" + (process.env.ANIMAL_FILTER_PAGES ? "|" + process.env.ANIMAL_FILTER_PAGES.split(",").map((p) => p.trim().replace(/[^a-zA-Z0-9_.-]/g, "").replace(/\./g, "\\.")).filter(Boolean).join("|") : "") + ")$", "i");
 const APPRECIATION_ART = new Set(["vico-monthly-appreciation.png", "vico-yearly-appreciation.png"]);
-const BRAND_ASSETS = new Set(["favicon.ico", "favicon-32x32.png", "apple-touch-icon.png", "vico-app-icon.png", "vico-app-icon-192.png", "vico-app-icon-512.png", "site.webmanifest"]);
+const BRAND_ASSETS = new Set(["vicopay-ringtone.mp3", "vicopay-ringtone.ogg", "vicopay-ringtone.wav", "favicon.ico", "favicon-32x32.png", "apple-touch-icon.png", "vico-app-icon.png", "vico-app-icon-192.png", "vico-app-icon-512.png", "site.webmanifest"]);
 const SITE_FILES = new Set(fs.readdirSync(SITE_DIR).filter((f) => /\.html$/i.test(f) || f === "vico.css" || f === "gm.css" || BROWSER_SCRIPTS.has(f) || GIFT_VIDEO.test(f) || VIP_FX_IMG.test(f) || APPRECIATION_ART.has(f) || BRAND_ASSETS.has(f)));
 app.use((req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
