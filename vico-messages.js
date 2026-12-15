@@ -69,14 +69,16 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
   // The Android app and vico-sw.js read payload.data.type (call_incoming / call_end) and ring, show Accept / Reject, or stop ringing.
   async function notifyCall(to, fromEmail, call, phase, status) {
     try {
-      if (!push.anyReady()) return { sent: 0 };
-      await users.warm([fromEmail]);
+      if (!push.anyReady()) { console.log("CALL ALERT not sent: neither Firebase nor VAPID is set up on this server."); return { sent: 0 }; }
+      await users.warm([fromEmail, to]);
       const name = displayNameOf(fromEmail), word = call.kind === "video" ? "video" : "voice";
       const data = { type: phase === "incoming" ? "call_incoming" : "call_end", callId: call.id, kind: call.kind === "video" ? "video" : "voice", fromHandle: publicHandle(fromEmail), fromName: name, fromAvatar: avatarUrl(fromEmail) || "", status: status || "", ts: Date.now() };
       const payload = phase === "incoming"
         ? { title: name + " is calling you", body: "VicoPay " + word + " call · tap to answer", tag: "call-" + call.id, url: "incoming-call.html?call=" + encodeURIComponent(call.id) + "&kind=" + data.kind, ttl: 45, dataOnly: true, data }
         : { title: (status === "missed" || status === "cancelled") ? "Missed " + word + " call" : "Call ended", body: name, tag: "call-" + call.id, url: "calls.html", ttl: 600, dataOnly: true, data };
-      return await push.sendToUser(to, payload);
+      const out = await push.sendToUser(to, payload);
+      if (phase === "incoming") console.log("CALL ALERT to @" + usernameOf(to) + ": firebase=" + (push.fcmReady() ? "on" : "OFF") + ", android phones=" + (await push.counts(to)).fcm + ", browsers=" + (await push.counts(to)).web + ", delivered=" + out.sent + "/" + out.tried + " " + out.kinds.join(","));
+      return out;
     } catch (e) { console.error("VM CALL PUSH:", e.message); return { sent: 0 }; }
   }
   const SCHEMA = [
@@ -449,9 +451,12 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
   app.post("/api/vm/push/fcm", requireAuth, async (req, res) => {
     try {
       await ready; const me = lc(req.userEmail);
+      await users.warm([me]);
+      if (!push.fcmReady()) console.log("ANDROID PHONE NOT SAVED: FIREBASE_SERVICE_ACCOUNT_JSON is missing or not valid.");
       if (!push.fcmReady()) return bad(res, 503, "Android notifications are not switched on yet.", { notConfigured: true });
       if (!allow("push-reg:" + me, 30, HOUR)) return bad(res, 429, "Too many attempts. Please try again later.");
       if (!(await push.addFcm(me, (req.body || {}).token))) return bad(res, 400, "That device token is not valid.");
+      console.log("ANDROID PHONE SAVED for @" + usernameOf(me));
       res.json({ success: true });
     } catch (e) { console.error("VM PUSH FCM:", e); bad(res, 500, "Could not save this device."); }
   });
