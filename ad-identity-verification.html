@@ -126,7 +126,7 @@ form.addEventListener('submit',async e=>{
 
   // No menu button inside admin pages, inside the Vehicle Admin frames, or on broadcasting / calling screens
   // (the button would sit on top of their own End / Stop buttons).
-  var NO_BUTTON = ["vehicle-admin.html", "go-live.html", "vip-go-live.html", "vip-stage.html", "product-live.html",
+  var NO_BUTTON = ["vehicle-admin.html", "go-live.html", "product-live.html",
     "active-call.html", "incoming-call.html", "sms-test.html", "404.html", "commerce-return.html", "payment-success.html",
     "promotion-return.html", "verify-email.html", "verify-phone.html", "reset-password.html", "forgot-password.html"];
   if (window.top !== window.self) return;
@@ -144,7 +144,7 @@ form.addEventListener('submit',async e=>{
       ["host-wallet.html", "Host Wallet"]
     ]],
     ["VIP", [
-      ["vip-watch.html", "VIP Watch Live"], ["vip-go-live.html", "VIP Go Live"], ["vip-profile.html", "My VIP"],
+      ["vip-watch.html", "VIP Watch Live"], ["vip-profile.html", "My VIP"],
       ["vip-upgrade.html", "Upgrade to VIP"]
     ]],
     ["Wallet & Coins", [

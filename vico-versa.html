@@ -2,8 +2,10 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0a2fc4">
 <title>Update to Vico Versa - VicoPay Live</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;background:#0a2fc4}
-.poster{position:relative;width:100%;max-width:640px;margin:0 auto;line-height:0}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#010858}
+/* full phone screen: the page fills the whole screen; the poster keeps its shape and is centred inside it */
+body{min-height:100dvh;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#010858 0,#010858 45%,#010243 100%);overflow-x:hidden}
+.poster{position:relative;width:min(100vw,calc(100dvh * 2 / 3));margin:0;line-height:0;flex:none}
 .poster img{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
 .hit{position:absolute;display:block;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
 </style></head><body>
@@ -39,7 +41,7 @@
 
   // No menu button inside admin pages, inside the Vehicle Admin frames, or on broadcasting / calling screens
   // (the button would sit on top of their own End / Stop buttons).
-  var NO_BUTTON = ["vehicle-admin.html", "go-live.html", "vip-go-live.html", "vip-stage.html", "product-live.html",
+  var NO_BUTTON = ["vehicle-admin.html", "go-live.html", "product-live.html",
     "active-call.html", "incoming-call.html", "sms-test.html", "404.html", "commerce-return.html", "payment-success.html",
     "promotion-return.html", "verify-email.html", "verify-phone.html", "reset-password.html", "forgot-password.html"];
   if (window.top !== window.self) return;
@@ -57,7 +59,7 @@
       ["host-wallet.html", "Host Wallet"]
     ]],
     ["VIP", [
-      ["vip-watch.html", "VIP Watch Live"], ["vip-go-live.html", "VIP Go Live"], ["vip-profile.html", "My VIP"],
+      ["vip-watch.html", "VIP Watch Live"], ["vip-profile.html", "My VIP"],
       ["vip-upgrade.html", "Upgrade to VIP"]
     ]],
     ["Wallet & Coins", [

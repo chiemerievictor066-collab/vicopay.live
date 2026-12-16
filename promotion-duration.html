@@ -39,7 +39,7 @@ body{min-height:100vh;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Ar
   <div class="or"><b>OR</b></div>
   <section class="panel violet"><h2>Promotional Duration (Direct Upgrade)</h2>
     <div class="lead" style="margin-top:14px">If you do not want to wait, you can get the promotion straight away by purchasing the Promotional Duration.</div>
-    <div class="buy"><img class="vip" src="vico-promo-vip.jpg" alt="VIP Go Live"><div class="price"><b id="price">$12</b><span>Only</span></div>
+    <div class="buy"><img class="vip" src="vico-promo-vip.jpg" alt="VIP"><div class="price"><b id="price">$12</b><span>Only</span></div>
       <ul class="checks"><li>Upgrade to VIP Instantly</li><li>Unlock Premium Features</li><li>Boost Your Live Audience</li><li>Enjoy More Visibility</li></ul></div>
     <div class="cur" id="cur"><button type="button" data-c="USD" class="on">Pay in Dollars</button><button type="button" data-c="NGN">Pay in Naira</button></div>
   </section>
@@ -98,7 +98,7 @@ load();
 
   // No menu button inside admin pages, inside the Vehicle Admin frames, or on broadcasting / calling screens
   // (the button would sit on top of their own End / Stop buttons).
-  var NO_BUTTON = ["vehicle-admin.html", "go-live.html", "vip-go-live.html", "vip-stage.html", "product-live.html",
+  var NO_BUTTON = ["vehicle-admin.html", "go-live.html", "product-live.html",
     "active-call.html", "incoming-call.html", "sms-test.html", "404.html", "commerce-return.html", "payment-success.html",
     "promotion-return.html", "verify-email.html", "verify-phone.html", "reset-password.html", "forgot-password.html"];
   if (window.top !== window.self) return;
@@ -116,7 +116,7 @@ load();
       ["host-wallet.html", "Host Wallet"]
     ]],
     ["VIP", [
-      ["vip-watch.html", "VIP Watch Live"], ["vip-go-live.html", "VIP Go Live"], ["vip-profile.html", "My VIP"],
+      ["vip-watch.html", "VIP Watch Live"], ["vip-profile.html", "My VIP"],
       ["vip-upgrade.html", "Upgrade to VIP"]
     ]],
     ["Wallet & Coins", [

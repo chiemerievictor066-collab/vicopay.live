@@ -112,18 +112,22 @@ body.gm.vs-page{background:#eef0ff;min-height:100vh;padding-bottom:84px}
 </div>
 
 <div class="gm-modal" id="mUp"><div class="box">
-  <h2 style="margin:0 0 4px">Upload a short video</h2><div style="color:#5d7096;font-weight:600;font-size:13.5px">MP4, MOV or WebM · up to 90 seconds · up to 30 MB. Selling a product? Use the Ad Center so it appears with a Buy Now button.</div>
-  <label class="gm-lab">Video</label><input type="file" id="uF" accept="video/mp4,video/quicktime,video/webm"><div id="uPrev" style="margin-top:8px"></div>
+  <h2 style="margin:0 0 4px">Upload a short video</h2><div style="color:#5d7096;font-weight:600;font-size:13.5px">MP4, MOV or WebM · up to 90 seconds · up to 30 MB. Videos are for advertising your product, so you need a product already registered in the Vico Ad Center.</div>
+  <div id="uBlock" style="display:none;margin-top:14px;background:#fff4e5;border:1px solid #f5c27a;border-radius:14px;padding:14px"><b style="display:block;margin-bottom:6px">Register a product first</b><div id="uBlockMsg" style="font-weight:600;font-size:14px;color:#6b4a14"></div><a class="gm-btn" href="vico-ad-center.html" style="display:block;text-align:center;text-decoration:none;margin-top:12px">Go to Vico Ad Center</a></div>
+  <div id="uForm">
+  <label class="gm-lab">Video</label><input type="file" id="uF" accept="video/mp4,video/quicktime,video/webm"><div id="uPrev" style="margin-top:8px"></div><button class="gm-btn blue sm" id="uEd" type="button" style="display:none;margin-top:8px">✂️ Edit video · cut, text, filter</button>
   <label class="gm-lab">Title</label><input class="gm-in" id="uT" maxlength="80">
   <label class="gm-lab">Hashtags</label><input class="gm-in" id="uH" maxlength="200" placeholder="#VicoPay #GreatDeals">
   <label class="gm-lab">Category</label><select class="gm-in" id="uC"></select>
   <div id="uBar" style="display:none;margin-top:10px;height:8px;border-radius:8px;background:#e3eefc;overflow:hidden"><i id="uBarI" style="display:block;height:100%;width:0;background:#6d28d9"></i></div>
   <div class="err" id="uE" style="color:#dc2626;font-weight:700;font-size:13.5px;min-height:18px;margin-top:8px"></div>
   <div style="display:flex;gap:10px;margin-top:12px"><button class="gm-btn" id="uGo" type="button">Upload</button><button class="gm-btn blue" id="uX" type="button">Cancel</button></div>
+  </div>
+  <div id="uClose" style="display:none;margin-top:12px"><button class="gm-btn blue" id="uX2" type="button">Close</button></div>
 </div></div>
 <div class="gm-modal" id="mCom"><div class="box"><h3 style="margin:0 0 8px">Comments</h3><div id="cList" style="max-height:45vh;overflow:auto"></div><div style="display:flex;gap:8px;margin-top:10px"><input class="gm-in" id="cIn" maxlength="300" placeholder="Add a comment…"><button class="gm-btn sm" id="cGo" type="button">Send</button></div><div style="margin-top:10px"><button class="gm-btn sm blue" id="cX" type="button">Close</button></div></div></div>
 
-<script src="auth.js"></script><script src="gm-nav.js"></script><script src="vico-shell.js"></script><script src="vico-buy.js"></script><script src="vico-social.js"></script>
+<script src="auth.js"></script><script src="gm-nav.js"></script><script src="vico-shell.js"></script><script src="vico-buy.js"></script><script src="vico-social.js"></script><script src="vico-video-editor.js"></script>
 <script>
 /* one share per video per person: remembered on this device, no counter shown */
 function sharedList(){try{return JSON.parse(localStorage.getItem("vicoSharedVideos")||"[]");}catch(e){return [];}}
@@ -200,23 +204,32 @@ var ty=null;$("pl").addEventListener("touchstart",function(e){ty=e.touches[0].cl
 var wl=0;$("pl").addEventListener("wheel",function(e){var t=Date.now();if(t-wl<700||!feed.length)return;wl=t;e.preventDefault();select(cur+(e.deltaY>0?1:-1),false);},{passive:false});
 document.addEventListener("keydown",function(e){if(!feed.length||/input|textarea/i.test(e.target.tagName))return;if(e.key==="ArrowDown")select(cur+1,false);if(e.key==="ArrowUp")select(cur-1,false);});
 /* ---- upload ---- */
-var upFile=null,upThumb="",upDur=0;
+var upFile=null,upThumb="",upDur=0,upNeed="",upBig=false,upLong=false,canEdit=!!(window.VicoEditor&&VicoEditor.supported());
 gmApi("/api/videos/categories").then(function(d){$("uC").innerHTML=(d.categories||[]).map(function(c){return "<option>"+c+"</option>";}).join("");});
-$("upB").onclick=function(){if(!gmSignedIn()){gmNeedLogin();return;}$("uE").textContent="";$("mUp").classList.add("on");};
+$("upB").onclick=function(){if(!gmSignedIn()){gmNeedLogin();return;}$("uE").textContent="";
+ /* only someone with a product already advertised in the Ad Center may upload */
+ gmApi("/api/videos/can-upload").then(function(d){var ok=!(d&&d.allowed===false);
+  $("uBlock").style.display=ok?"none":"block";$("uForm").style.display=ok?"block":"none";$("uClose").style.display=ok?"none":"block";
+  if(!ok)$("uBlockMsg").textContent=d.message||"To upload a video you must first advertise a product in the Vico Ad Center.";
+  $("mUp").classList.add("on");});};
+$("uX2").onclick=function(){$("mUp").classList.remove("on");};
 $("uX").onclick=function(){$("mUp").classList.remove("on");};
-$("uF").onchange=function(){var f=this.files[0];upFile=null;upThumb="";$("uPrev").innerHTML="";$("uE").textContent="";if(!f)return;
- if(f.size>30*1024*1024){$("uE").textContent="That video is too big (30 MB at most).";return;}
+$("uF").onchange=function(){var f=this.files[0];upFile=null;upThumb="";upNeed="";upBig=false;upLong=false;$("uEd").style.display="none";$("uPrev").innerHTML="";$("uE").textContent="";if(!f)return;
+ if(f.size>30*1024*1024){if(!canEdit||f.size>300*1024*1024){$("uE").textContent="That video is too big (30 MB at most).";return;}upBig=true;}
  var v=document.createElement("video"),url=URL.createObjectURL(f);v.preload="metadata";v.muted=true;v.playsInline=true;
- v.onloadedmetadata=function(){upDur=Math.round(v.duration);if(!(upDur>=1&&upDur<=MAXS)){$("uE").textContent="Videos must be between 1 and "+MAXS+" seconds (yours is "+upDur+").";URL.revokeObjectURL(url);return;}v.currentTime=Math.min(1,v.duration/2);};
+ v.onloadedmetadata=function(){upDur=Math.round(v.duration);if(upDur<1||(upDur>MAXS&&!canEdit)){$("uE").textContent="Videos must be between 1 and "+MAXS+" seconds (yours is "+upDur+").";URL.revokeObjectURL(url);return;}if(upDur>MAXS)upLong=true;v.currentTime=Math.min(1,v.duration/2);};
  v.onseeked=function(){try{var c=document.createElement("canvas"),s=Math.min(1,480/Math.max(v.videoWidth,v.videoHeight));c.width=Math.round(v.videoWidth*s);c.height=Math.round(v.videoHeight*s);c.getContext("2d").drawImage(v,0,0,c.width,c.height);var q=.8,d=c.toDataURL("image/jpeg",q);while(d.length>140000&&q>.3){q-=.1;d=c.toDataURL("image/jpeg",q);}upThumb=d.length>140000?"":d;}catch(x){upThumb="";}
-  upFile=f;$("uPrev").innerHTML=(upThumb?'<img alt="" src="'+upThumb+'" style="max-width:120px;border-radius:12px"> ':"")+'<span class="gm-pill">'+fmtT(upDur)+" · "+(f.size/1048576).toFixed(1)+" MB</span>";URL.revokeObjectURL(url);};
+  upFile=f;upNeed=upLong?"Your video is "+fmtT(upDur)+". Tap “Edit video” and cut it to "+MAXS+" seconds or less, then press Done.":upBig?"This video is over 30 MB. Tap “Edit video” and press Done to make it smaller.":"";if(canEdit)$("uEd").style.display="inline-block";if(upNeed)$("uE").textContent=upNeed;$("uPrev").innerHTML=(upThumb?'<img alt="" src="'+upThumb+'" style="max-width:120px;border-radius:12px"> ':"")+'<span class="gm-pill">'+fmtT(upDur)+" · "+(f.size/1048576).toFixed(1)+" MB</span>";URL.revokeObjectURL(url);};
  v.onerror=function(){$("uE").textContent="This browser cannot read that video. Try an MP4.";};v.src=url;};
-$("uGo").onclick=function(){var e=$("uE");e.textContent="";if(!upFile){e.textContent="Choose a video first.";return;}var go=this;go.disabled=true;
+$("uEd").onclick=function(){if(!upFile||!canEdit)return;
+ VicoEditor.open(upFile,{needEdit:!!upNeed,note:upNeed},function(r){upFile=r.file;upDur=r.durationSec;if(r.thumb)upThumb=r.thumb;upNeed="";upBig=false;upLong=false;$("uE").textContent="";
+  $("uPrev").innerHTML=(upThumb?'<img alt="" src="'+upThumb+'" style="max-width:120px;border-radius:12px"> ':"")+'<span class="gm-pill">'+fmtT(upDur)+" · "+(upFile.size/1048576).toFixed(1)+" MB · edited ✓</span>";});};
+$("uGo").onclick=function(){var e=$("uE");e.textContent="";if(!upFile){e.textContent="Choose a video first.";return;}if(upNeed){e.textContent=upNeed;return;}var go=this;go.disabled=true;
  gmApi("/api/videos",{body:{title:$("uT").value,hashtags:$("uH").value,category:$("uC").value,durationSec:upDur,thumb:upThumb}}).then(function(d){
   if(!d.success){go.disabled=false;e.textContent=d.message||"Could not start the upload.";return;}
   $("uBar").style.display="block";var x=new XMLHttpRequest();x.open("PUT","/api/videos/"+d.id+"/file");x.setRequestHeader("Authorization","Bearer "+(window.VicoAuth?VicoAuth.getToken():""));x.setRequestHeader("Content-Type",upFile.type||"video/mp4");
   x.upload.onprogress=function(p){if(p.lengthComputable)$("uBarI").style.width=Math.round(p.loaded/p.total*100)+"%";};
-  x.onload=function(){go.disabled=false;var r={};try{r=JSON.parse(x.responseText);}catch(z){}if(r.success){$("mUp").classList.remove("on");$("uBar").style.display="none";$("uBarI").style.width="0";gmToast("Your video is live.");["uT","uH","uF"].forEach(function(i){$(i).value="";});$("uPrev").innerHTML="";upFile=null;loadGrid();}else e.textContent=r.message||"Upload failed. Please try again.";};
+  x.onload=function(){go.disabled=false;var r={};try{r=JSON.parse(x.responseText);}catch(z){}if(r.success){$("mUp").classList.remove("on");$("uBar").style.display="none";$("uBarI").style.width="0";gmToast("Your video is live.");["uT","uH","uF"].forEach(function(i){$(i).value="";});$("uPrev").innerHTML="";upFile=null;upNeed="";$("uEd").style.display="none";loadGrid();}else e.textContent=r.message||"Upload failed. Please try again.";};
   x.onerror=function(){go.disabled=false;e.textContent="Upload failed. Check your connection.";};x.send(upFile);});};
 window.gmOnCurrency=function(){if(cur>=0)info(feed[cur]);};
 loadGrid();
@@ -268,7 +281,7 @@ function openGiftSheet(){
 
   // No menu button inside admin pages, inside the Vehicle Admin frames, or on broadcasting / calling screens
   // (the button would sit on top of their own End / Stop buttons).
-  var NO_BUTTON = ["vehicle-admin.html", "go-live.html", "vip-go-live.html", "vip-stage.html", "product-live.html",
+  var NO_BUTTON = ["vehicle-admin.html", "go-live.html", "product-live.html",
     "active-call.html", "incoming-call.html", "sms-test.html", "404.html", "commerce-return.html", "payment-success.html",
     "promotion-return.html", "verify-email.html", "verify-phone.html", "reset-password.html", "forgot-password.html"];
   if (window.top !== window.self) return;
@@ -286,7 +299,7 @@ function openGiftSheet(){
       ["host-wallet.html", "Host Wallet"]
     ]],
     ["VIP", [
-      ["vip-watch.html", "VIP Watch Live"], ["vip-go-live.html", "VIP Go Live"], ["vip-profile.html", "My VIP"],
+      ["vip-watch.html", "VIP Watch Live"], ["vip-profile.html", "My VIP"],
       ["vip-upgrade.html", "Upgrade to VIP"]
     ]],
     ["Wallet & Coins", [

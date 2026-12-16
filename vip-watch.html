@@ -30,6 +30,15 @@ a{color:inherit;text-decoration:none}
 .card .meta small{display:block;color:#dfe8ff;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .empty{grid-column:1/-1;text-align:center;padding:34px 14px;color:var(--mute);font-weight:700;background:#ffffff0d;border-radius:20px}.empty b{display:block;color:#fff;font-size:18px;margin-bottom:6px}
 .empty a{display:inline-block;margin-top:12px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1b1300;border-radius:14px;padding:10px 16px;font-weight:900}
+/* gift shop: opens small (half screen) from the bottom, like the normal live gift shop */
+#gsW{position:fixed;inset:0;z-index:95;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.4)}
+#gsW.on{display:flex}
+#gsS{width:min(100vw,560px);height:55dvh;display:flex;flex-direction:column;background:#0a0f24;border:1px solid #6b4d0e;border-bottom:0;border-radius:22px 22px 0 0;overflow:hidden;animation:gsUp .22s ease-out}
+@keyframes gsUp{from{transform:translateY(100%)}to{transform:none}}
+#gsS .gh{display:flex;align-items:center;padding:10px 14px 4px;flex:none}#gsS .gh i{width:44px;height:5px;border-radius:4px;background:#ffffff44;margin:0 auto}
+#gsS .gh button{position:absolute;right:10px;top:8px;width:32px;height:32px;border-radius:50%;border:0;background:#1c2450;color:#fff;font-size:16px;cursor:pointer}
+#gsS iframe{flex:1;border:0;width:100%;background:#0a0f24}
+@media(prefers-reduced-motion:reduce){#gsS{animation:none}}
 /* bottom bar, like the VicoPay Live home: Home, Gift Shop, GO LIVE in the middle, Rankings, Wallet */
 .bb{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:0 10px calc(8px + env(safe-area-inset-bottom))}
 .bb nav{position:relative;max-width:560px;margin:0 auto;height:74px;border-radius:26px;background:linear-gradient(180deg,#0d2490,#071a66);border:1px solid #2d49c6;display:grid;grid-template-columns:1fr 1fr 96px 1fr 1fr;align-items:center;box-shadow:0 -6px 30px #0007}
@@ -69,9 +78,11 @@ a{color:inherit;text-decoration:none}
   <section class="grid" id="grid" aria-live="polite"></section>
 </div>
 
+<div id="gsW" role="dialog" aria-modal="true" aria-label="VIP gift shop"><div id="gsS"><div class="gh"><i></i><button type="button" id="gsX" aria-label="Close gift shop">✕</button></div><iframe id="gsF" title="VIP gift shop"></iframe></div></div>
+
 <div class="bb"><nav>
   <a href="global-market-community.html"><span>🏠</span>Home</a>
-  <a href="vip-gift-shop.html"><span>🎁</span>Gift Shop</a>
+  <button class="n" id="gs" type="button"><span>🎁</span>Gift Shop</button>
   <button class="go" id="go" type="button" aria-label="Go live as a VIP"><span>🎥</span>Go Live</button>
   <a href="gifters.html"><span>🏆</span>Rankings</a>
   <a href="wallet.html"><span>👛</span>Wallet</a>
@@ -131,6 +142,16 @@ a{color:inherit;text-decoration:none}
   $("sb").onclick = function () { var s = $("sf"); s.classList.toggle("on"); if (s.classList.contains("on")) $("q").focus(); };
   $("q").oninput = function () { q = this.value; paint(); };
   $("sf").onsubmit = function (e) { e.preventDefault(); q = $("q").value; paint(); };
+
+  /* ---- Gift Shop: small half-screen sheet, gifts appear below ---- */
+  (function () {
+    var wrap = document.getElementById("gsW"), fr = document.getElementById("gsF");
+    function close() { wrap.classList.remove("on"); fr.removeAttribute("src"); }
+    document.getElementById("gs").onclick = function () { fr.src = "vip-gift-shop.html?sheet=1"; wrap.classList.add("on"); };
+    document.getElementById("gsX").onclick = close;
+    wrap.addEventListener("click", function (e) { if (e.target === wrap) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
 
   /* ---- Go Live: a VIP starts the VIP live; anyone else sees the "upgrade to VIP" page ---- */
   $("go").onclick = function () {
@@ -213,7 +234,7 @@ a{color:inherit;text-decoration:none}
 
   // No menu button inside admin pages, inside the Vehicle Admin frames, or on broadcasting / calling screens
   // (the button would sit on top of their own End / Stop buttons).
-  var NO_BUTTON = ["vehicle-admin.html", "go-live.html", "vip-go-live.html", "vip-stage.html", "product-live.html",
+  var NO_BUTTON = ["vehicle-admin.html", "go-live.html", "product-live.html",
     "active-call.html", "incoming-call.html", "sms-test.html", "404.html", "commerce-return.html", "payment-success.html",
     "promotion-return.html", "verify-email.html", "verify-phone.html", "reset-password.html", "forgot-password.html"];
   if (window.top !== window.self) return;
@@ -231,7 +252,7 @@ a{color:inherit;text-decoration:none}
       ["host-wallet.html", "Host Wallet"]
     ]],
     ["VIP", [
-      ["vip-watch.html", "VIP Watch Live"], ["vip-go-live.html", "VIP Go Live"], ["vip-profile.html", "My VIP"],
+      ["vip-watch.html", "VIP Watch Live"], ["vip-profile.html", "My VIP"],
       ["vip-upgrade.html", "Upgrade to VIP"]
     ]],
     ["Wallet & Coins", [

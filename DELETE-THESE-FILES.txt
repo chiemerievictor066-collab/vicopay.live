@@ -1,0 +1,3 @@
+Delete these two files from your project (VIP Go Live was removed):
+vip-go-live.html
+vip-stage.html

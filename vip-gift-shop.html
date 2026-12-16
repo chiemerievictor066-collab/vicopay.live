@@ -35,8 +35,11 @@ body.vgs{margin:0;background:radial-gradient(900px 500px at 50% -10%,#2b1d05,#0a
 .hist .r{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #1f2850;font-size:13px}
 .muted{color:#8fa0c8}
 .off{padding:60px 20px;text-align:center}
+/* half-screen sheet mode (opened from VIP Watch Live) */
+body.emb{padding-bottom:12px;background:#0a0f24}body.emb .vgs-top{padding-top:10px;padding-bottom:10px}body.emb .vgs-top a.back,body.emb .hist,body.emb .wrap>p.muted{display:none}
 </style></head>
 <body class="vgs">
+<script>if(/[?&]sheet=1/.test(location.search))document.body.classList.add('emb')</script>
 <div class="vgs-top"><a class="back" href="javascript:history.back()">←</a><h1>👑 VIP Gift Shop</h1>
   <div class="bal">🪙 <span id="bal">…</span><a href="buy-coin.html">Buy coins</a></div></div>
 <div class="wrap">
@@ -138,7 +141,7 @@ load();
 
   // No menu button inside admin pages, inside the Vehicle Admin frames, or on broadcasting / calling screens
   // (the button would sit on top of their own End / Stop buttons).
-  var NO_BUTTON = ["vehicle-admin.html", "go-live.html", "vip-go-live.html", "vip-stage.html", "product-live.html",
+  var NO_BUTTON = ["vehicle-admin.html", "go-live.html", "product-live.html",
     "active-call.html", "incoming-call.html", "sms-test.html", "404.html", "commerce-return.html", "payment-success.html",
     "promotion-return.html", "verify-email.html", "verify-phone.html", "reset-password.html", "forgot-password.html"];
   if (window.top !== window.self) return;
@@ -156,7 +159,7 @@ load();
       ["host-wallet.html", "Host Wallet"]
     ]],
     ["VIP", [
-      ["vip-watch.html", "VIP Watch Live"], ["vip-go-live.html", "VIP Go Live"], ["vip-profile.html", "My VIP"],
+      ["vip-watch.html", "VIP Watch Live"], ["vip-profile.html", "My VIP"],
       ["vip-upgrade.html", "Upgrade to VIP"]
     ]],
     ["Wallet & Coins", [

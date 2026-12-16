@@ -80,6 +80,13 @@ module.exports = function makeVideos({ app, db, requireAuth, requireAdmin, store
 
   app.get("/api/videos/categories", (req, res) => res.json({ success: true, categories: CATEGORIES }));
 
+  // ---- who may upload: only someone who already has a paid product advertised in the Vico Ad Center ----
+  const NEED_AD = "To upload a video you must first advertise a product in the Vico Ad Center. Register your product there, then come back to upload.";
+  const hasAdProduct = async (email) => !!(await db.get("SELECT c.id FROM ad_campaigns c JOIN ad_flow f ON f.campaign_id = c.id WHERE c.owner_email = ? AND f.paid = 1 AND COALESCE(c.status, '') NOT IN ('rejected', 'cancelled') LIMIT 1", [email]));
+  app.get("/api/videos/can-upload", requireAuth, async (req, res) => {
+    try { await ready; const ok = await hasAdProduct(req.userEmail); res.json({ success: true, allowed: ok, message: ok ? "" : NEED_AD }); }
+    catch (e) { console.error(e); bad(res, 500, "Could not check your Ad Center product."); } });
+
   app.get("/api/videos", async (req, res) => {
     try { await ready; const me = getAuthEmail ? getAuthEmail(req) : null, tab = TABS.includes(req.query.tab) ? req.query.tab : "foryou", cat = String(req.query.category || ""), q = String(req.query.q || "").trim().toLowerCase().slice(0, 60);
       const d = today(), t = now(), where = ["v.status = 'active'"], p = [];
@@ -125,7 +132,7 @@ module.exports = function makeVideos({ app, db, requireAuth, requireAdmin, store
         const f = await db.get("SELECT f.listing_id AS lid, f.paid, c.id FROM ad_campaigns c JOIN ad_flow f ON f.campaign_id = c.id WHERE c.id = ? AND c.owner_email = ?", [cid, req.userEmail]);
         if (!f || !Number(f.paid)) return bad(res, 400, "Pay for the ad before uploading its video."); if (!f.lid) return bad(res, 400, "Save your product choices first, then upload the video.");
         listingId = Number(f.lid); adId = cid;
-      }
+      } else if (!(await hasAdProduct(req.userEmail))) return bad(res, 403, NEED_AD);   // a normal video needs an advertised product first
       const r = await db.get("INSERT INTO videos (owner, title, hashtags, category, duration_s, thumb, status, listing_id, ad_campaign_id, created_at) VALUES (?,?,?,?,?,?, 'uploading', ?, ?, ?) RETURNING id", [req.userEmail, v.title, v.hashtags, adId ? "Shopping" : v.category, v.durationSec, v.thumb || null, listingId, adId, now()]);
       res.json({ success: true, id: Number(r.id) });
     } catch (e) { console.error(e); bad(res, 500, "Could not start the upload."); } });
