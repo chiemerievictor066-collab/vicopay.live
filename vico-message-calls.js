@@ -1,5 +1,5 @@
 // =====================================================
-// Vico Message — voice and video calls between two people (chat style)
+// Vico Chat — voice and video calls between two people (chat style)
 // =====================================================
 // The server only does the "phone" part: ringing, answering, declining, missed calls, busy, the call log and a LiveKit token.
 // The audio/video itself flows through the SAME LiveKit account as Go Live (LIVEKIT_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET).
@@ -65,7 +65,7 @@ module.exports = function makeMessageCalls({ app, db, requireAuth, requireActiva
     finally { try { await c.query("SELECT pg_advisory_unlock(727293)"); } catch (_) { /* ignore */ } c.release(); }
     await sweep();
     started = setInterval(() => sweep().catch(() => {}), 60 * 1000); if (started.unref) started.unref();
-  })().catch((e) => { console.error("VICO MESSAGE CALLS MIGRATE ERROR:", e); });
+  })().catch((e) => { console.error("VICO CHAT CALLS MIGRATE ERROR:", e); });
 
   const resolve = async (handle) => { const e = await store.users.resolveHandle(String(handle || "").replace(/^@/, "")); return e ? lc(e) : null; };
   const own = async (id, me) => {
@@ -140,6 +140,17 @@ module.exports = function makeMessageCalls({ app, db, requireAuth, requireActiva
       // phone notification for every device (the page itself hides it when VicoPay is open and visible); the old text alert is only the last resort
       if (notifyCall) Promise.resolve(notifyCall(other, me, call, "incoming")).then((r) => { if (!online && !(r && r.sent) && notifyOffline) notifyOffline(other, me, "call"); }).catch(() => { if (!online && notifyOffline) notifyOffline(other, me, "call"); });
       else if (!online && notifyOffline) notifyOffline(other, me, "call");
+      // A closed app can only play the phone's notification sound, so send the call alert again while it is still ringing.
+      if (notifyCall) {
+        const again = setInterval(async () => {
+          try {
+            const c = await db.get("SELECT status FROM vm_calls WHERE id = ?", [id]);
+            if (!c || c.status !== "ringing" || now() - t > RING_MS - 5000) return clearInterval(again);
+            await notifyCall(other, me, call, "incoming");
+          } catch (e) { clearInterval(again); }
+        }, 7000);
+        if (again.unref) again.unref();
+      }
       const tm = setTimeout(async () => { try { const c = await db.get("SELECT * FROM vm_calls WHERE id = ?", [id]); if (c && c.status === "ringing") await finish(c, "missed"); } catch (_) { /* ignore */ } }, RING_MS);
       if (tm.unref) tm.unref(); timers.set(id, tm);
       res.json({ success: true, callId: id, kind, with: who(other), calleeOnline: online, ringMs: RING_MS });

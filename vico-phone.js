@@ -1,5 +1,5 @@
 // =====================================================
-// Vico Message — phone numbers, one-time codes and SMS delivery
+// Vico Chat — phone numbers, one-time codes and SMS delivery
 // =====================================================
 // Pure helpers (no database, no network unless sendSms() is called) so they can be tested: tests/vico-message.test.js
 //
@@ -54,7 +54,7 @@ function normalizePhone(raw, country) {
   return { ok: true, e164: "+" + d, digits: d, dial, country: home };
 }
 
-// Two spellings of one number are equal (used to match an advertiser's business phone with a verified Vico Message number).
+// Two spellings of one number are equal (used to match an advertiser's business phone with a verified Vico Chat number).
 function samePhone(a, b) {
   const x = normalizePhone(a), y = normalizePhone(b);
   return !!(x.ok && y.ok && x.digits === y.digits);
@@ -83,7 +83,7 @@ function otpHost(env) {
 }
 const codeText = (code, env) => {
   const host = otpHost(env);
-  return "Your Vico Message code is " + code + ". Do not share it with anyone. It expires in " + CODE_MINUTES + " minutes." + (host ? "\n\n@" + host + " #" + code : "");
+  return "Your Vico Chat code is " + code + ". Do not share it with anyone. It expires in " + CODE_MINUTES + " minutes." + (host ? "\n\n@" + host + " #" + code : "");
 };
 
 // ---- SMS providers ----
@@ -155,7 +155,7 @@ async function sendSms({ to, text, axios, env, log }) {
   const provider = providerName(env);
   if (provider === "none") {
     if (env.NODE_ENV === "production") { const e = new Error("SMS is not configured"); e.code = "not_configured"; throw e; }
-    log("VICO MESSAGE CODE (no SMS provider is set up, development only) for " + to + ": " + text);
+    log("VICO CHAT CODE (no SMS provider is set up, development only) for " + to + ": " + text);
     return { via: "console" };
   }
   const rq = buildSmsRequest(provider, { to, text }, env);
@@ -174,7 +174,7 @@ async function sendSms({ to, text, axios, env, log }) {
         await sleep(3500);
         const fin = await infobipStatus(m.messageId, axios, env);
         if (fin) {
-          console.log("VICO MESSAGE SMS (infobip) to " + String(to).replace(/\d(?=\d{4})/g, "•") + " id " + m.messageId + " -> " + fin.group + " / " + fin.name + " " + fin.description);
+          console.log("VICO CHAT SMS (infobip) to " + String(to).replace(/\d(?=\d{4})/g, "•") + " id " + m.messageId + " -> " + fin.group + " / " + fin.name + " " + fin.description);
           if (/REJECTED|UNDELIVERABLE|EXPIRED/i.test(fin.group + " " + fin.name)) throw new Error("Infobip could not deliver the message: " + fin.group + " / " + fin.name + " - " + fin.description);
         }
       }
@@ -182,7 +182,7 @@ async function sendSms({ to, text, axios, env, log }) {
     return { via: provider };
   } catch (err) {
     const detail = err.response ? JSON.stringify(err.response.data).slice(0, 300) : err.message;
-    console.error("VICO MESSAGE SMS ERROR (" + provider + "):", detail);
+    console.error("VICO CHAT SMS ERROR (" + provider + "):", detail);
     const e = new Error("SMS could not be sent"); e.code = "send_failed"; throw e;
   }
 }

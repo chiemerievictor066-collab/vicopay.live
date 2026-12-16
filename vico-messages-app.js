@@ -1,4 +1,4 @@
-/* Vico Message — browser app for vico-messages.html
+/* Vico Chat — browser app for vico-messages.html
    Verify account email -> chat (instant, with ticks) -> voice / video calls (LiveKit).
    Talks to /api/vm/* and /api/dm/* (vico-messages.js, vico-message-calls.js). Needs auth.js and gm-nav.js first. */
 (function () {
@@ -66,7 +66,7 @@
     if (st === "declined") return { t: mine ? "Declined " + k + " call" : "You declined a " + k + " call", red: false };
     return { t: (mine ? "Outgoing " : "Incoming ") + k + " call", extra: d ? dur(d) : "", red: false };
   }
-  function setTitle() { var n = S.threads.reduce(function (a, t) { return a + (t.unread || 0); }, 0); document.title = (n ? "(" + n + ") " : "") + "Vico Message - Vico Pay Live"; }
+  function setTitle() { var n = S.threads.reduce(function (a, t) { return a + (t.unread || 0); }, 0); document.title = (n ? "(" + n + ") " : "") + "Vico Chat - Vico Pay Live"; }
 
   /* ---------- gate: sign in, email, code, profile ---------- */
   function gate(html, step) {
@@ -76,7 +76,7 @@
     g.innerHTML = '<div class="gate-card"><div class="logo">' + ico("chat") + "</div>" + bar + html + "</div>";
   }
   function gateLogin() {
-    gate("<h2>Log in to use Vico Message</h2><p>Chat and call buyers, sellers and streamers. Log in first.</p>" +
+    gate("<h2>Log in to use Vico Chat</h2><p>Chat and call buyers, sellers and streamers. Log in first.</p>" +
       '<a class="btn-main" style="display:block;text-align:center;text-decoration:none" href="join-now.html?next=vico-messages.html">Log in</a>');
   }
 
@@ -115,8 +115,8 @@
 
   function gateProfile(settings) {
     var st = S.status, me = st.me;
-    gate("<h2>" + (settings ? "Your Vico Message profile" : "Set up your profile") + "</h2><p>People find you as <b>@" + esc(me.handle) + "</b>.</p>" +
-      '<label class="f" for="pabout">About</label><input id="pabout" class="fi" maxlength="139" value="' + esc(me.about || "Hey there! I use Vico Message.") + '">' +
+    gate("<h2>" + (settings ? "Your Vico Chat profile" : "Set up your profile") + "</h2><p>People find you as <b>@" + esc(me.handle) + "</b>.</p>" +
+      '<label class="f" for="pabout">About</label><input id="pabout" class="fi" maxlength="139" value="' + esc(me.about || "Hey there! I use Vico Chat.") + '">' +
       '<label class="toggle"><span>Show when I am online<small>If off, you will not see other people\'s status either.</small></span><input type="checkbox" id="ponl"' + (st.showOnline ? " checked" : "") + "></label>" +
       '<div class="err" id="gerr" role="alert"></div><button class="btn-main" id="saveProf" type="button">' + (settings ? "Save" : "Start messaging") + "</button>" +
       (settings ? '<p style="text-align:center;margin:10px 0 0"><button class="link" id="closeSet" type="button">Close</button></p>' : ""), settings ? 0 : 4);
@@ -190,7 +190,7 @@
     if (q.length < 2) { out.innerHTML = '<div class="empty" style="padding:18px 22px">Type a username to start a conversation.</div>'; return; }
     api("/api/vm/contacts/search?q=" + encodeURIComponent(q)).then(function (d) {
       if (q !== $("findPeople").value.trim()) return;
-      out.innerHTML = d.success ? (d.people.map(function (p) { return personRow(p, "msg"); }).join("") || '<div class="empty" style="padding:18px 22px">No one found. Check the spelling, or ask them to join Vico Message.</div>') : '<div class="empty">' + esc(d.message || "Search failed.") + "</div>";
+      out.innerHTML = d.success ? (d.people.map(function (p) { return personRow(p, "msg"); }).join("") || '<div class="empty" style="padding:18px 22px">No one found. Check the spelling, or ask them to join Vico Chat.</div>') : '<div class="empty">' + esc(d.message || "Search failed.") + "</div>";
     });
   }
   function loadBiz() {
@@ -266,9 +266,9 @@
       if (!d.success) { say(d.message || "Could not open the chat."); backToList(); return; }
       S.info = d.with; $("chName").textContent = d.with.displayName; $("chAv").outerHTML = avatar(d.with).replace('class="av"', 'class="av" id="chAv"');
       var p = presence(d.presence, d.with); setSub(p.t, p.live);
-      $("chVoice").disabled = $("chVideo").disabled = !d.with.activated; $("chVoice").title = $("chVideo").title = d.with.activated ? "" : d.with.displayName + " has not activated Vico Message yet";
+      $("chVoice").disabled = $("chVideo").disabled = !d.with.activated; $("chVoice").title = $("chVideo").title = d.with.activated ? "" : d.with.displayName + " has not activated Vico Chat yet";
       applyBlocked(d.blockedByMe);
-      if (!d.with.activated) addNotice(d.with.displayName + " has not activated Vico Message yet. Your messages will be waiting for them, but you cannot call them yet.");
+      if (!d.with.activated) addNotice(d.with.displayName + " has not activated Vico Chat yet. Your messages will be waiting for them, but you cannot call them yet.");
       if (!d.messages.length) addNotice("No messages yet. Say hello 👋");
       draw(d.messages); applyStates(d.states);
       if (prefill) { $("in").value = prefill; autoGrow(); }
@@ -401,12 +401,15 @@
   /* ---------- calls ---------- */
   var call = null, ac = null, ringT = null;
   function tone(f, d) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); var o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.16, ac.currentTime + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d); o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d + 0.05); } catch (e) {} }
+  // The person RECEIVING hears the VicoPay ringtone (with vibration). The person CALLING only feels a short vibration.
   function startRing(incoming) {
     stopRing();
-    function beat() { if (incoming) { tone(880, 0.32); setTimeout(function () { tone(660, 0.32); }, 380); if (navigator.vibrate) try { navigator.vibrate([300, 150, 300]); } catch (e) {} } else tone(440, 0.9); }
-    beat(); ringT = setInterval(beat, incoming ? 2300 : 3200);
+    if (incoming) { if (window.VicoRing) VicoRing.start(); return; }
+    function beat() { if (navigator.vibrate) try { navigator.vibrate(400); } catch (e) {} }
+    beat(); ringT = setInterval(beat, 3000);
   }
-  function stopRing() { clearInterval(ringT); ringT = null; if (navigator.vibrate) try { navigator.vibrate(0); } catch (e) {} }
+  function stopRing() { clearInterval(ringT); ringT = null; if (window.VicoRing) VicoRing.stop(); if (navigator.vibrate) try { navigator.vibrate(0); } catch (e) {} }
+  window.addEventListener("vicoringblocked", function () { if (call && call.state === "incoming") $("callState").textContent = "Tap the screen to hear the ringtone"; });
   function mediaError(e, kind) {
     var n = e && e.name; if (n === "NotAllowedError" || n === "PermissionDeniedError") return "Allow the microphone" + (kind === "video" ? " and camera" : "") + " in your browser to make calls.";
     if (n === "NotFoundError") return "No " + (kind === "video" ? "camera or " : "") + "microphone was found."; if (!window.isSecureContext) return "Calls need a secure (https) connection."; return "Could not start your microphone" + (kind === "video" ? " or camera" : "") + ".";
@@ -416,7 +419,7 @@
 
   function showCall() {
     var L = $("callLayer"); L.classList.add("on"); L.classList.toggle("video-on", call.kind === "video");
-    $("callName").textContent = call.peer.displayName; $("callAv").innerHTML = call.peer.avatar ? '<img src="' + esc(call.peer.avatar) + '" alt="">' : esc((call.peer.displayName || "?").charAt(0).toUpperCase());
+    $("callName").textContent = call.peer.displayName; $("callAv").innerHTML = '<img class="vcd" alt="" src="vico-call-design.png">';
     $("callStage").classList.toggle("ringing", call.state === "ringing" || call.state === "incoming");
     $("remoteVideo").style.display = "none"; $("localVideo").style.display = "none";
     if (call.kind === "video" && call.tracks) { var v = call.tracks.filter(function (t) { return t.kind === "video"; })[0]; if (v) { v.attach($("localVideo")); $("localVideo").style.display = "block"; } }
@@ -424,7 +427,7 @@
   }
   function callStatus() {
     var st = { incoming: "Incoming " + call.kind + " call", ringing: call.calleeOnline === false ? "Calling…" : "Ringing…", connecting: "Connecting…", active: call.connected ? dur((Date.now() - call.t0) / 1000) : "Connecting…" }[call.state] || "";
-    $("callState").textContent = st; $("callStage").classList.toggle("ringing", call.state === "ringing" || call.state === "incoming"); document.title = call.state === "incoming" ? "📞 Incoming call - Vico Message" : document.title;
+    $("callState").textContent = st; $("callStage").classList.toggle("ringing", call.state === "ringing" || call.state === "incoming"); document.title = call.state === "incoming" ? "📞 Incoming call - Vico Chat" : document.title;
   }
   function renderCtl() {
     var c = $("callCtl"); c.classList.toggle("incoming", call.state === "incoming"); function b(cls, id, label, icon, off) { return '<div><button class="cbtn ' + cls + (off ? " off" : "") + '" id="' + id + '" type="button" aria-label="' + label + '">' + ico(icon) + "</button><small>" + label + "</small></div>"; }
@@ -730,7 +733,7 @@
 
   /* ---------- start ---------- */
   function loadStatus() {
-    return api("/api/vm/status").then(function (d) { if (!d.success) throw new Error(d.message || "Could not load Vico Message."); S.status = d; return d; });
+    return api("/api/vm/status").then(function (d) { if (!d.success) throw new Error(d.message || "Could not load Vico Chat."); S.status = d; return d; });
   }
   var wired = false;
   function enter() {
@@ -759,7 +762,7 @@
   function init() {
     if (!window.gmSignedIn || !gmSignedIn()) return gateLogin();
     loadStatus().then(function (st) { if (st.needsUsername) return askUsername(); enter(); })
-      .catch(function (e) { gate("<h2>Vico Message is not available</h2><p>" + esc(e.message || "Please try again.") + '</p><button class="btn-main" type="button" onclick="location.reload()">Try again</button>'); });
+      .catch(function (e) { gate("<h2>Vico Chat is not available</h2><p>" + esc(e.message || "Please try again.") + '</p><button class="btn-main" type="button" onclick="location.reload()">Try again</button>'); });
   }
   window.addEventListener("beforeunload", function () { S.stream.stop = true; if (S.stream.ctl) try { S.stream.ctl.abort(); } catch (e) {} });
   init();

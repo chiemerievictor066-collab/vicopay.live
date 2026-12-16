@@ -2,7 +2,7 @@
 // Vico Pay Live — VICO MARKETPLACE (buy and sell)
 // =====================================================
 // New tables only: market_listings, market_reports. Prices are in Naira (₦).
-// A buyer contacts the seller through Vico Messages; money does not move through the marketplace yet (buyer and seller agree directly).
+// A buyer contacts the seller through Vico Chat; money does not move through the marketplace yet (buyer and seller agree directly).
 // One photo per listing (compressed by the page to under ~300 KB) is kept in the database and served from /api/market/listings/:id/image.
 // Safety: 3 different people reporting a listing hides it until an admin looks (admin-community.html); admins can remove or restore any listing.
 // =====================================================
@@ -42,7 +42,7 @@ function cleanListing(b) {
   const oldPrice = b.oldPrice ? Math.round(Number(b.oldPrice)) : 0;
   if (oldPrice && !(oldPrice > price && oldPrice <= 1000000000)) return { error: "The old price must be higher than the new price." };
   const saleMode = b.saleMode === "direct" ? "direct" : "vico", contactMode = b.contactMode === "phone" ? "phone" : "whatsapp", contactNumber = String(b.contactNumber || "").trim();
-  if (saleMode === "direct" && !PHONE_RE.test(contactNumber)) return { error: "Enter the phone or Vico Message number buyers should use." };
+  if (saleMode === "direct" && !PHONE_RE.test(contactNumber)) return { error: "Enter the phone or Vico Chat number buyers should use." };
   return { value: { title, description, category, price, oldPrice, saleMode, contactMode, contactNumber: saleMode === "direct" ? contactNumber : "", callEnabled: b.callEnabled !== false, location: String(b.location || "").trim().slice(0, 60), image } };
 }
 
@@ -134,7 +134,7 @@ module.exports = function makeMarket({ app, db, requireAuth, requireAdmin, store
     try { await ready; const id = Math.floor(Number(req.params.id));
       await db.run("DELETE FROM market_images WHERE id = ? AND listing_id IN (SELECT id FROM market_listings WHERE seller = ?)", [id, req.userEmail]); res.json({ success: true });
     } catch (e) { bad(res, 500, "Could not remove the picture."); } });
-  // direct deals: the seller's phone / Vico Message is shown only to a signed-in buyer (not to scrapers)
+  // direct deals: the seller's phone / Vico Chat is shown only to a signed-in buyer (not to scrapers)
   app.post("/api/market/listings/:id/contact", requireAuth, async (req, res) => {
     try { await ready; const id = Math.floor(Number(req.params.id));
       const l = Number.isFinite(id) && await db.get(`SELECT title, price_ngn AS price, sale_mode AS mode, contact_mode AS cm, contact_number AS num FROM market_listings WHERE id = ? AND ${VISIBLE}`, [id, now()]);

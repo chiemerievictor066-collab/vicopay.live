@@ -85,7 +85,7 @@ module.exports = function makeStore(db) {
       catch (e) { if (isUnique(e)) return false; throw e; }
       cache.delete(lc(email)); return true;
     },
-    // Vico Message search: usernames only, exact match first.
+    // Vico Chat search: usernames only, exact match first.
     async searchUsernames(q, limit) {
       const k = lc(q).trim(), s = "%" + k.replace(/[\\%_]/g, "\\$&") + "%";
       const rows = await db.all(SEL + " WHERE u.username LIKE ? ORDER BY (u.username = ?) DESC, u.username LIMIT ?", [s, k, limit || 20]);

@@ -1,5 +1,5 @@
 // VicoPay service worker.
-//   1) shows Vico Message verification codes sent by Web Push (even when the page is closed);
+//   1) shows Vico Chat verification codes sent by Web Push (even when the page is closed);
 //   2) INCOMING CALLS: rings the phone with a "VicoPay voice/video call" notification (Accept / Reject, vibration) when VicoPay is
 //      closed or in the background, and clears it when the caller hangs up or someone answers. If VicoPay is open and visible, the page
 //      shows its own full-screen call screen, so no second notification is shown.

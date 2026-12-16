@@ -83,7 +83,7 @@ const GIFT_VIDEO = /^gift-[a-z0-9-]+\.(mp4|jpg)$/;   // gift videos + their smal
 const VIP_FX_IMG = /^(vipfx-[a-z0-9-]+\.webp|vico-art-[a-z0-9-]+\.jpg|vico-animals\.webp|vico-ai-guide\.gif|vico-promo-(?:hero|vip|notvip|celebrate|benefits)\.jpg|vico-bc-(?:hero|shield|support)\.jpg)$/;   // VIP emoji / avatar / sticker / frame pictures used by the live Effects
 const ANIMAL_PAGES = new RegExp("^(go-?live[a-z0-9_-]*\\.html|vip-go-?live[a-z0-9_-]*\\.html" + (process.env.ANIMAL_FILTER_PAGES ? "|" + process.env.ANIMAL_FILTER_PAGES.split(",").map((p) => p.trim().replace(/[^a-zA-Z0-9_.-]/g, "").replace(/\./g, "\\.")).filter(Boolean).join("|") : "") + ")$", "i");
 const APPRECIATION_ART = new Set(["vico-monthly-appreciation.png", "vico-yearly-appreciation.png"]);
-const BRAND_ASSETS = new Set(["vicopay-ringtone.mp3", "vicopay-ringtone.ogg", "vicopay-ringtone.wav", "favicon.ico", "favicon-32x32.png", "apple-touch-icon.png", "vico-app-icon.png", "vico-app-icon-192.png", "vico-app-icon-512.png", "site.webmanifest"]);
+const BRAND_ASSETS = new Set(["vico-call-design.png", "vicopay-ringtone.mp3", "vicopay-ringtone.ogg", "vicopay-ringtone.wav", "favicon.ico", "favicon-32x32.png", "apple-touch-icon.png", "vico-app-icon.png", "vico-app-icon-192.png", "vico-app-icon-512.png", "site.webmanifest"]);
 const SITE_FILES = new Set(fs.readdirSync(SITE_DIR).filter((f) => /\.html$/i.test(f) || f === "vico.css" || f === "gm.css" || BROWSER_SCRIPTS.has(f) || GIFT_VIDEO.test(f) || VIP_FX_IMG.test(f) || APPRECIATION_ART.has(f) || BRAND_ASSETS.has(f)));
 app.use((req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
@@ -3537,9 +3537,9 @@ callSystem = require("./vico-calls")({ app, db, requireAuth, store, vip, liveRoo
 // Email verification through Resend (6-digit code + Resend delivery webhook). New tables only. See email-verify.js.
 const emailVerify = require("./email-verify")({ app, db, requireAuth, onBounce: (addr) => referrals.rejectForEmail(addr) });
 const referrals = require("./referrals")({ app, db, requireAuth, requireAdmin, ledger, emailVerified: emailVerify.isVerified });
-// Market Community: Vico AI, Vico Messages, Vico Marketplace and the Vico Ad Center. New tables only. See vico-ai.js, vico-messages.js, vico-market.js, vico-ads.js.
+// Market Community: Vico AI, Vico Chat, Vico Marketplace and the Vico Ad Center. New tables only. See vico-ai.js, vico-messages.js, vico-market.js, vico-ads.js.
 require("./vico-ai")({ app, db, requireAuth, requireAdmin, axios });
-// Vico Message: phone-verified chat + voice/video calls (vico-messages.js, vico-message-calls.js, vico-phone.js). Private calls with a VIP follow the same paid-call rule as live calls.
+// Vico Chat: phone-verified chat + voice/video calls (vico-messages.js, vico-message-calls.js, vico-phone.js). Private calls with a VIP follow the same paid-call rule as live calls.
 // VicoPay Wallet: one central naira balance for paid messages and calls, recharged with Paystack. New tables only. See vico-wallet.js.
 vicoWallet = require("./vico-wallet")({ app, db, requireAuth, axios, siteUrlOf, walletSecurity });
 const vicoMessage = require("./vico-messages")({ app, db, requireAuth, requireAdmin, store, axios, callAccess: callSystem && callSystem.access, wallet: vicoWallet, isEmailVerified: emailVerify.isVerified });

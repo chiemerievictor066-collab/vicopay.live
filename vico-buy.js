@@ -1,6 +1,6 @@
 /* Vico Pay — "Buy Now". VicoBuy.open(item): item = { id, title, price (Naira), saleMode: "vico" | "direct" }.
    saleMode "vico"   -> pay on Vico with Paystack (the money is held until you confirm you received the item).
-   saleMode "direct" -> the seller deals directly: opens Vico Message chat or a Vico call with the seller. */
+   saleMode "direct" -> the seller deals directly: opens Vico Chat chat or a Vico call with the seller. */
 (function () {
   "use strict";
   if (window.VicoBuy) return;

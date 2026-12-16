@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><title>Message - Vico Pay Live</title><script>window.VM_PAGE="message";</script>
 <link rel="stylesheet" href="gm.css">
 <style>
-/* ===== Vico Message: full-height workspace inside the Market Community shell ===== */
+/* ===== Vico Chat: full-height workspace inside the Market Community shell ===== */
 body.gm[data-gm="messages"]{height:100dvh;min-height:100dvh;overflow:hidden;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .vm{--bubble-me:#4c1d95;--tick:#8fd3ff;--wall:#eaf3ff;height:100%;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);background:#fff;overflow:hidden;height:calc(100dvh - 76px - env(safe-area-inset-bottom))}
 @media(min-width:1000px){.vm{margin-top:10px;height:calc(100dvh - 96px - env(safe-area-inset-bottom));border:1px solid var(--gm-line);border-radius:22px;box-shadow:var(--gm-shadow)}}
@@ -214,7 +214,8 @@ button{font:inherit;color:inherit}
 @media(prefers-reduced-motion:reduce){.typing i,.ringing .big{animation:none}}
 .vm-wallet{width:38px;padding:0!important;justify-content:center;background:#16a34a!important;color:#fff!important;font-size:18px!important}
 .vm-wallet.low{background:#dc2626!important;color:#fff!important}
-</style></head>
+</style><style>img.vcd{display:block!important;width:min(70vw,38vh,320px)!important;height:auto!important;border-radius:0!important;object-fit:contain!important;margin:0 auto}#callAv{width:auto!important;height:auto!important;background:none!important;box-shadow:none!important;border:0!important;overflow:visible!important}</style>
+</head>
 <body class="gm" data-gm="messages">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-compose" viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></symbol>
@@ -255,7 +256,7 @@ button{font:inherit;color:inherit}
             <a class="vm-wallet" id="walletBtn" href="wallet.html" aria-label="VicoPay Wallet"><span id="walletBal" aria-hidden="true">●</span></a>
       <button class="vm-icon" id="openSettings" type="button" aria-label="Settings"><svg class="i"><use href="#i-gear"/></svg></button>
     </header>
-    <nav class="vm-tabs" role="tablist" aria-label="Vico Message">
+    <nav class="vm-tabs" role="tablist" aria-label="Vico Chat">
       <button class="vm-tab" role="tab" id="tab-message" data-tab="message" aria-selected="false" type="button"><svg class="i"><use href="#i-compose"/></svg>Message</button>
       <button class="vm-tab" role="tab" id="tab-chat" data-tab="chat" aria-selected="true" type="button"><svg class="i"><use href="#i-chat"/></svg>Chat<b id="chatBadge" hidden></b></button>
       <button class="vm-tab" role="tab" id="tab-call" data-tab="call" aria-selected="false" type="button"><svg class="i"><use href="#i-phone"/></svg>Call<b id="callBadge" hidden></b></button>
@@ -289,7 +290,7 @@ button{font:inherit;color:inherit}
   <main class="vm-main" id="main">
     <div class="vm-hello" id="hello">
       <div class="logo"><svg class="i" style="stroke-width:1.6"><use href="#i-chat"/></svg></div>
-      <h2>Vico Message</h2>
+      <h2>Vico Chat</h2>
       <p>Send messages and make voice or video calls to buyers, sellers, streamers and friends. Pick a chat on the left to begin.</p>
       <small><svg class="i mini"><use href="#i-lock"/></svg>Email-verified VicoPay accounts only</small>
     </div>
@@ -333,7 +334,7 @@ button{font:inherit;color:inherit}
 <div id="audioSink" style="display:none"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.22.3/dist/livekit-client.umd.min.js"></script>
-<script src="auth.js"></script><script src="gm-nav.js"></script><script src="vico-messages-app.js"></script>
+<script src="auth.js"></script><script src="gm-nav.js"></script><script src="vico-ring.js"></script><script src="vico-messages-app.js"></script>
 <script>window.__vicoDialNoFab=true;</script>
 <script>/*vico-menu*/
 /* =====================================================

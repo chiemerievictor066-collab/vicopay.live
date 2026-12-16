@@ -120,7 +120,7 @@ module.exports = function makeCommerce({ app, db, requireAuth, requireAdmin, sto
     const S = await settings(), sp = splitSale(o.amount, S.commissionPercent);
     await t.run("UPDATE market_orders SET status = 'paid', paid_at = ? WHERE id = ?", [now(), o.id]);
     await t.run("INSERT INTO seller_wallet_entries (seller, order_id, gross, commission, net, status, release_at, created_at) VALUES (?,?,?,?,?, 'pending', ?, ?) ON CONFLICT (order_id) DO NOTHING", [o.seller, o.id, sp.gross, sp.commission, sp.net, now() + S.releaseDays * DAY, now()]);
-    return async () => {   // after the money is safely recorded: tell the seller in Vico Messages
+    return async () => {   // after the money is safely recorded: tell the seller in Vico Chat
       const text = "🛍️ I paid ₦" + Number(o.amount).toLocaleString() + " for “" + o.title + "”. " + (o.method === "address" ? "Please send it to my address (see My Sales in Vico Wallet)." : "Please contact me to arrange delivery (see My Sales in Vico Wallet).");
       const a = o.seller < o.buyer ? [o.seller, o.buyer] : [o.buyer, o.seller], t2 = now();
       const th = await db.get("INSERT INTO dm_threads (user_a, user_b, last_message_at) VALUES (?,?,?) ON CONFLICT (user_a, user_b) DO UPDATE SET last_message_at = EXCLUDED.last_message_at RETURNING id", [a[0], a[1], t2]);

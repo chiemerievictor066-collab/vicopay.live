@@ -1,5 +1,5 @@
 // =====================================================
-// Vico Message — push delivery for verification codes
+// Vico Chat — push delivery for verification codes
 // =====================================================
 //   Browsers (Chrome and other supported browsers):  Web Push  (RFC 8291 encryption + RFC 8292 VAPID, built with Node's own crypto)
 //   Android app:                                      Firebase Cloud Messaging (HTTP v1 API, service-account login)

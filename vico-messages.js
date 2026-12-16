@@ -1,5 +1,5 @@
 // =====================================================
-// Vico Message — chat-style chat + calls for Vico Pay Live
+// Vico Chat — chat-style chat + calls for Vico Pay Live
 // =====================================================
 // 1. Activation: a person verifies their VicoPay account email (using the existing email-verify / Resend flow) and sets a name.
 //    Email verification confirms control of the email address; it does not verify ownership of a phone number.
@@ -42,7 +42,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
   const isUnique = (e) => e && (e.code === "23505" || /UNIQUE constraint/i.test(String(e.message)));
 
   const push = makePush({ db, axios, env });
-  // ---- advertisers: anyone who put a phone number on a Vico Pay product advert is listed in Vico Message ----
+  // ---- advertisers: anyone who put a phone number on a Vico Pay product advert is listed in Vico Chat ----
   const AD_NOT_COUNTED = "('draft','cancelled','rejected')";
   async function adPhoneOf(email) {
     try {
@@ -60,8 +60,8 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
       if (!allow("alert-to:" + to, 8, HOUR)) return;
       alertLog.set(k, t); if (alertLog.size > 20000) alertLog.clear();
       await users.warm([fromEmail]);
-      const title = what === "call" ? "Someone is calling you on Vico Message" : "A customer needs you on Vico Message";
-      const body = what === "call" ? "You have a call waiting. Open Vico Message now to answer." : "You are needed by a customer who needs a product. Go online now and reply quickly so you do not lose the sale.";
+      const title = what === "call" ? "Someone is calling you on Vico Chat" : "A customer needs you on Vico Chat";
+      const body = what === "call" ? "You have a call waiting. Open Vico Chat now to answer." : "You are needed by a customer who needs a product. Go online now and reply quickly so you do not lose the sale.";
       const r = await push.sendToUser(to, { title, body, tag: "vm-needed", url: "vico-messages.html?to=" + encodeURIComponent(publicHandle(fromEmail)), data: { type: "vm_needed", url: "vico-messages.html" } });
     } catch (e) { console.error("VM OFFLINE ALERT:", e.message); }
   }
@@ -88,7 +88,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
     `CREATE INDEX IF NOT EXISTS idx_dm_conversations_b ON dm_conversations(user_b,updated_at DESC)`,
     `CREATE TABLE IF NOT EXISTS dm_messages (id BIGSERIAL PRIMARY KEY, conversation_id BIGINT NOT NULL REFERENCES dm_conversations(id) ON DELETE CASCADE, sender_id TEXT NOT NULL, recipient_id TEXT NOT NULL, body TEXT NOT NULL, created_at BIGINT NOT NULL, read_at BIGINT)`,
     `CREATE INDEX IF NOT EXISTS idx_dm_messages_conversation ON dm_messages(conversation_id,id)`,
-    // Vico Message additions: delivery ticks, call entries in the chat
+    // Vico Chat additions: delivery ticks, call entries in the chat
     `ALTER TABLE dm_messages ADD COLUMN IF NOT EXISTS delivered_at BIGINT`,
     `ALTER TABLE dm_messages ADD COLUMN IF NOT EXISTS kind TEXT`,
     `ALTER TABLE dm_messages ADD COLUMN IF NOT EXISTS meta TEXT`,
@@ -119,7 +119,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
     const c = await db.pool.connect();
     try { await c.query("SELECT pg_advisory_lock(727291)"); for (const q of SCHEMA) await c.query(q); }
     finally { try { await c.query("SELECT pg_advisory_unlock(727291)"); } catch (_) { /* ignore */ } c.release(); }
-  })().catch((e) => { console.error("VICO MESSAGE MIGRATE ERROR:", e); });
+  })().catch((e) => { console.error("VICO CHAT MIGRATE ERROR:", e); });
 
   // ---------- small in-memory helpers (a restart only resets the counters) ----------
   const buckets = new Map();
@@ -158,14 +158,14 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
       [me, t, t, t]);
     return profile(me);
   }
-  const ADV_VERIFY_MSG = "Verify your phone number in Vico Message to be able to start using Vico Message for calling, chatting and messaging for the advertisement of products in Vico Pay.";
+  const ADV_VERIFY_MSG = "Verify your phone number in Vico Chat to be able to start using Vico Chat for calling, chatting and messaging for the advertisement of products in Vico Pay.";
   const requireActivated = async (req, res, next) => {
     try {
       await ready;
       const me = lc(req.userEmail);
       await users.warm([me]);
-      // A username is all anyone needs for Vico Message: no phone number, no code.
-      if (!usernameOf(me)) return bad(res, 403, "Choose your username to use Vico Message.", { needsVerification: true, needsUsername: true });
+      // A username is all anyone needs for Vico Chat: no phone number, no code.
+      if (!usernameOf(me)) return bad(res, 403, "Choose your username to use Vico Chat.", { needsVerification: true, needsUsername: true });
       const p = await ensureEmailProfile(me);
       req.vm = p; return next();
     } catch (e) { next(e); }
@@ -233,7 +233,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
         suggestedPhone: phoneVerified ? null : suggested, countries: phoneLib.COUNTRIES,
         vicoReady: vicoSms.ready(env) || vicoOtp.ready(env), viaSms: vicoSms.ready(env), smsReady: provider !== "none" || env.NODE_ENV !== "production", callsReady: !!(env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET)
       });
-    } catch (e) { console.error("VM STATUS:", e); bad(res, 500, "Could not load Vico Message."); }
+    } catch (e) { console.error("VM STATUS:", e); bad(res, 500, "Could not load Vico Chat."); }
   });
 
   app.post("/api/vm/phone/send", requireAuth, async (req, res) => {
@@ -308,7 +308,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
           return bad(res, e.status || 502, e.userMessage || "We could not send the code right now. Please try again in a moment.", e.extra);
         }
       } else if (channel === "push") {
-        const r = await push.sendToUser(me, { title: "VicoPay verification code", body: "Your Vico Message code is " + code + ". Do not share it. It expires in " + phoneLib.CODE_MINUTES + " minutes.", tag: "vm-code", url: "vico-messages.html",
+        const r = await push.sendToUser(me, { title: "VicoPay verification code", body: "Your Vico Chat code is " + code + ". Do not share it. It expires in " + phoneLib.CODE_MINUTES + " minutes.", tag: "vm-code", url: "vico-messages.html",
           data: { type: "vm_phone_code", code, url: "vico-messages.html" } });
         if (!r.sent) { await refund(); return bad(res, 502, "We could not reach your device. Please use SMS instead.", { useSms: true }); }
         via = r.kinds.join("+");
@@ -548,7 +548,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
   });
 
   // Everyone who advertised a product in Vico Pay with a phone number. They are registered automatically, but a person who has not
-  // verified their phone in Vico Message shows as "not active yet" and must verify before they can use Vico Message.
+  // verified their phone in Vico Chat shows as "not active yet" and must verify before they can use Vico Chat.
   app.get("/api/vm/advertisers", requireAuth, requireActivated, async (req, res) => {
     try {
       const me = lc(req.userEmail), q = "%" + String(req.query.q || "").toLowerCase().replace(/[\\%_]/g, " ").trim().slice(0, 40) + "%";

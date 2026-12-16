@@ -284,7 +284,7 @@
   function drawContactLinks() {
     var box = $("#contactLinks"); box.innerHTML = "";
     if (cfg.email) { var m = el("a", "btn", "📧 " + cfg.email); m.href = "mailto:" + cfg.email; box.appendChild(m); }
-    var w = el("a", "btn", "💬 Vico Message us"); w.href = "message.html"; box.appendChild(w); var w2 = el("a", "btn", "📞 Call us"); w2.href = "calls.html"; box.appendChild(w2);
+    var w = el("a", "btn", "💬 Vico Chat us"); w.href = "message.html"; box.appendChild(w); var w2 = el("a", "btn", "📞 Call us"); w2.href = "calls.html"; box.appendChild(w2);
     if (cfg.replyTime) $("#replyTime").textContent = cfg.replyTime;
   }
 

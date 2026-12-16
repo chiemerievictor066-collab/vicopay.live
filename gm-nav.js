@@ -7,7 +7,7 @@
     { k: "home", icon: "🏠", label: "Home", href: "global-market-community.html", ready: true },
     { k: "live", icon: "📡", label: "Live", href: "live-room.html", ready: true },
     { k: "videos", icon: "🖥️", label: "Vico Studio", href: "vico-studio.html", ready: true },
-    { k: "messages", icon: "💬", label: "Vico Message", href: "vico-messages.html", ready: true },
+    { k: "messages", icon: "💬", label: "Vico Chat", href: "vico-messages.html", ready: true },
     { k: "wallet", icon: "👛", label: "Vico Wallet", href: "vico-wallet.html", ready: true },
     { k: "ads", icon: "📢", label: "Ad Center", href: "vico-ad-center.html", ready: true },
     { k: "market", icon: "🛒", label: "Marketplace", href: "vico-marketplace.html", ready: true },
@@ -80,7 +80,7 @@
     }).catch(function () { });
   }
 
-  /* ---- someone is calling you on Vico Message: a banner on any Market Community page (the full call screen is on the Vico Message page) ---- */
+  /* ---- someone is calling you on Vico Chat: a banner on any Market Community page (the full call screen is on the Vico Chat page) ---- */
   function ring() {
     if (!window.gmSignedIn() || document.body.getAttribute("data-gm") === "messages") return;
     var bn = null, dismissed = {};
