@@ -3597,7 +3597,7 @@ const appreciation = require("./appreciation")({ app, db, ledger, requireAuth, h
 // ============================================================
 
 // Friendly aliases so a Profile link can never end on the 404 page
-["/vico-profile", "/profile", "/my-profile"].forEach((r) => app.get(r, (req, res) => res.sendFile(path.join(SITE_DIR, "vico-profile.html"))));
+["/vico-profile", "/profile", "/my-profile"].forEach((r) => app.get(r, (req, res) => res.sendFile(path.join(SITE_DIR, "profile.html"))));
 app.use("/api", async (req, res) => res.status(404).json({ success: false, message: "Not found." }));
 app.use(async (req, res) => res.status(404).sendFile(path.join(SITE_DIR, "404.html")));
 app.use((err, req, res, next) => {

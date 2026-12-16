@@ -8,7 +8,7 @@
 <label>Business logo *</label><div class="upload"><input name="logo" type="file" required accept="image/png,image/jpeg,image/webp"></div>
 <label>Business description *</label><textarea name="description" required maxlength="2500" placeholder="Describe your business, products and services."></textarea>
 <div class="row"><div><label>Phone number *</label><input name="phone" type="tel" required placeholder="+234…"></div><div><label>Business email</label><input name="email" type="email" placeholder="business@example.com"></div></div>
-<label>Vico Chat contact</label><input name="whatsapp" placeholder="+234… or Vico Chat link">
+<label>Vico Chat contact (your username)</label><input name="whatsapp" maxlength="21" autocapitalize="none" placeholder="@yourusername">
 <label>Business address / operating location *</label><input name="address" required placeholder="Street, town/city, state, country">
 <div class="row"><div><label>Country *</label><input name="country" required value="Nigeria"></div><div><label>City / state *</label><input name="city" required placeholder="Lagos, Lagos State"></div></div>
 <label>Where should your advert appear? Choose at least one *</label>
@@ -17,9 +17,9 @@
 <div class="check"><input type="checkbox" name="placements" value="Marketplace"><span>Vico Marketplace</span></div>
 <div class="check"><input type="checkbox" name="placements" value="Vico Live"><span>Vico Live promotions</span></div>
 <label>Main social media link *</label><input name="socialLink" type="url" required placeholder="https://tiktok.com/@yourname or Instagram / Facebook / website"><label>Other social media links</label><textarea name="social" placeholder="TikTok, Instagram, Facebook, YouTube or website links — one per line"></textarea>
-<label>Product pictures *</label><div class="upload"><div class="meta">Take a picture of your product with your camera or upload existing pictures (up to 8).</div><div class="capture-actions"><button class="action" type="button" id="pCam">📷 Take picture</button><button class="action upload" type="button" id="pUp">↥ Upload picture</button></div><input class="hidden-picker" id="pCamIn" type="file" accept="image/*" capture="environment"><input class="hidden-picker" id="pUpIn" type="file" accept="image/jpeg,image/png,image/webp" multiple><div class="selected" id="pSel">No product picture added yet.</div></div>
+<label>Product pictures *</label><div class="upload"><div class="meta">Take a picture of your product with your camera or upload existing pictures: JPG, PNG or WebP, up to 8.</div><div class="capture-actions"><button class="action" type="button" id="pCam">📷 Take picture</button><button class="action upload" type="button" id="pUp">↥ Upload picture</button></div><input class="hidden-picker" id="pCamIn" type="file" accept="image/*" capture="environment"><input class="hidden-picker" id="pUpIn" type="file" accept="image/jpeg,image/png,image/webp" multiple><div class="selected" id="pSel">No product picture added yet.</div></div>
 <label>Products and services *</label><textarea name="products" required maxlength="2500" placeholder="List the products or services you want to advertise."></textarea>
-<label>Business promotional video *</label><div class="upload"><div class="meta">Record a video now with your camera, or upload a video you own or have permission to use. Maximum 30 MB.</div><div class="capture-actions"><button class="action" type="button" id="vCam">🎥 Make video</button><button class="action upload" type="button" id="vUp">↥ Upload video</button></div><input class="hidden-picker" id="vCamIn" type="file" accept="video/*" capture="environment"><input class="hidden-picker" id="vUpIn" type="file" accept="video/mp4,video/webm,video/quicktime"><div class="selected" id="vSel">No promotional video added yet.</div></div>
+<label>Business promotional video *</label><div class="upload"><div class="meta">Record a video now with your camera, or upload a video you own or have permission to use. Allowed: MP4, MOV or WebM, up to 30 MB.</div><div class="capture-actions"><button class="action" type="button" id="vCam">🎥 Make video</button><button class="action upload" type="button" id="vUp">↥ Upload video</button></div><input class="hidden-picker" id="vCamIn" type="file" accept="video/*" capture="environment"><input class="hidden-picker" id="vUpIn" type="file" accept="video/mp4,video/webm,video/quicktime"><div class="selected" id="vSel">No promotional video added yet.</div></div>
 <label class="check"><input id="permission" type="checkbox" required><span>I own or have permission to use the name, logo, video and other submitted content.</span></label>
 <button class="btn" id="save" type="submit">Save information and continue to identity verification</button><div class="status" id="status" role="status"></div></form>
 <div class="note"><b>Privacy:</b> Your files are sent securely to Vico and shown only to the Vico review team. Selecting TikTok does not automatically publish; an official integration and authorization are required. Pictures are made smaller on your phone before they are sent, and videos can be up to 30 MB.</div></section>
@@ -33,9 +33,33 @@ function shrink(file,maxDim,q,asDataUrl){return new Promise((ok,no)=>{const img=
  img.onload=()=>{let w=img.naturalWidth,h=img.naturalHeight,s=Math.min(1,maxDim/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);URL.revokeObjectURL(u);
   if(asDataUrl)ok(c.toDataURL('image/jpeg',q));else c.toBlob(b=>b?ok(b):no(Error('Could not read that picture.')),'image/jpeg',q);};
  img.onerror=()=>{URL.revokeObjectURL(u);no(Error('Could not read that picture. Please use a JPG, PNG or WebP photo.'));};img.src=u;});}
-function showProd(){const saved=CUR&&CUR.media?CUR.media.products:0;document.getElementById('pSel').textContent=(prod.length||saved)?('✓ '+(saved?saved+' saved · ':'')+prod.length+' new picture(s) ready'+(prod.length?': '+prod.map(f=>f.name).join(', '):'')):'No product picture added yet.';}
-function addProd(files){for(const f of files){if(!f.type.startsWith('image/')){status.textContent='Product pictures must be images.';continue;}if((CUR&&CUR.media?CUR.media.products:0)+prod.length>=8){status.textContent='Maximum 8 product pictures.';break;}prod.push(f);status.textContent='';}showProd();}
-function setVid(f){if(!f)return;if(!f.type.startsWith('video/')){status.textContent='Please choose a video file.';return;}if(f.size>30*1024*1024){status.textContent='This video is '+Math.round(f.size/1048576)+' MB. The limit is 30 MB — record a shorter video.';return;}vid.file=f;status.textContent='';document.getElementById('vSel').textContent='✓ Selected: '+f.name+' ('+(f.size/1048576).toFixed(1)+' MB)';}
+const OKIMG=['image/jpeg','image/png','image/webp'],OKVID=['video/mp4','video/quicktime','video/webm'];
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const orderId=()=>CUR&&CUR.order?CUR.order.id:0,items=k=>((CUR&&CUR.media&&CUR.media.items)||[]).filter(x=>x.kind===k);
+function watch(src,isVideo){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99999;display:grid;place-items:center;padding:16px';
+ o.innerHTML='<div style="position:relative;max-width:min(92vw,520px);width:100%"><button type="button" style="position:absolute;right:0;top:-44px;background:#fff;border:0;border-radius:10px;padding:8px 14px;font-weight:800">Close ✕</button>'+(isVideo?'<video controls autoplay playsinline style="width:100%;max-height:78vh;border-radius:12px;background:#000"></video>':'<img style="width:100%;max-height:78vh;object-fit:contain;border-radius:12px">')+'</div>';
+ o.querySelector(isVideo?'video':'img').src=src;const x=()=>{const v=o.querySelector('video');if(v)v.pause();o.remove();};o.onclick=e=>{if(e.target===o||e.target.tagName==='BUTTON')x();};document.body.appendChild(o);}
+async function removeSaved(id){if(!confirm('Remove this file?'))return;try{const r=await fetch('/api/ads/orders/'+orderId()+'/media/'+id,{method:'DELETE',credentials:'same-origin'}),d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Could not remove it.');
+ CUR.media.items=CUR.media.items.filter(x=>x.id!==id);CUR.media.products=items('product').length;CUR.media.video=items('video').length>0;status.textContent='Removed.';renderMedia();}catch(e){status.textContent=e.message;}}
+const thumb=(src,label,onOpen,onDel)=>{const d=document.createElement('div');d.style.cssText='position:relative;display:inline-block;margin:6px 8px 0 0';
+ d.innerHTML='<img alt="" style="width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid #cfd9f2;cursor:pointer;background:#e8eefb"><button type="button" aria-label="Remove" style="position:absolute;right:-6px;top:-6px;width:24px;height:24px;border-radius:50%;border:0;background:#dc2626;color:#fff;font-weight:900;line-height:1">✕</button>'+(label?'<div style="position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:11px;font-weight:800;color:#fff;background:rgba(0,0,0,.45);border-radius:0 0 10px 10px">'+label+'</div>':'');
+ const im=d.querySelector('img');im.src=src;im.onclick=onOpen;d.querySelector('button').onclick=onDel;return d;};
+function renderMedia(){
+ const p=document.getElementById('pSel'),v=document.getElementById('vSel');p.textContent='';v.textContent='';
+ items('product').forEach(m=>{const u='/api/ads/orders/'+orderId()+'/media/'+m.id;p.appendChild(thumb(u,'',()=>watch(u,false),()=>removeSaved(m.id)));});
+ prod.forEach((f,i)=>{const u=URL.createObjectURL(f);p.appendChild(thumb(u,'new',()=>watch(u,false),()=>{prod.splice(i,1);renderMedia();}));});
+ if(!items('product').length&&!prod.length)p.textContent='No product picture added yet.';
+ const sv=items('video')[0];
+ if(vid.file){const u=URL.createObjectURL(vid.file);v.appendChild(vthumb(u,'new',()=>{vid.file=null;renderMedia();}));v.appendChild(note('Tap the picture to watch it. Choose another video to change it.'));}
+ else if(sv){const u='/api/ads/orders/'+orderId()+'/media/'+sv.id;v.appendChild(vthumb(u,'saved',()=>removeSaved(sv.id)));v.appendChild(note('Tap the picture to watch your saved video. Choose another video to change it.'));}
+ else v.textContent='No promotional video added yet.';}
+function note(t){const d=document.createElement('div');d.style.cssText='font-size:12px;color:#5b6f94;margin-top:4px';d.textContent=t;return d;}
+function vthumb(u,label,onDel){const d=document.createElement('div');d.style.cssText='position:relative;display:inline-block;margin-top:6px';
+ d.innerHTML='<div style="width:120px;height:84px;border-radius:10px;background:#0b1b44;color:#fff;display:grid;place-items:center;font-size:30px;cursor:pointer;border:1px solid #cfd9f2">▶</div><button type="button" aria-label="Remove video" style="position:absolute;right:-6px;top:-6px;width:24px;height:24px;border-radius:50%;border:0;background:#dc2626;color:#fff;font-weight:900;line-height:1">✕</button><div style="position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:11px;font-weight:800;color:#fff;background:rgba(0,0,0,.45);border-radius:0 0 10px 10px">'+label+'</div>';
+ d.firstChild.onclick=()=>watch(u,true);d.querySelector('button').onclick=onDel;return d;}
+function showProd(){renderMedia();}
+function addProd(files){for(const f of files){if(!OKIMG.includes(f.type)&&!f.type.startsWith('image/')){status.textContent='"'+f.name+'" is not a picture. Use JPG, PNG or WebP.';continue;}if(items('product').length+prod.length>=8){status.textContent='Maximum 8 product pictures. Remove one first.';break;}prod.push(f);status.textContent='';}renderMedia();}
+function setVid(f){if(!f)return;if(!OKVID.includes(f.type)){status.textContent='"'+f.name+'" is not a supported video. Use MP4, MOV or WebM.';return;}if(f.size>30*1024*1024){status.textContent='This video is '+Math.round(f.size/1048576)+' MB. The limit is 30 MB. Choose a shorter video.';return;}vid.file=f;status.textContent='';renderMedia();}
 ['pCamIn','pUpIn'].forEach(id=>{const el=document.getElementById(id);el.onchange=()=>{addProd([...el.files]);el.value='';};});
 ['vCamIn','vUpIn'].forEach(id=>{const el=document.getElementById(id);el.onchange=()=>{setVid(el.files[0]);el.value='';};});
 function lockAll(msg,link){form.querySelectorAll('input,textarea,button,select').forEach(e=>e.disabled=true);orderTxt.innerHTML=msg+(link?' <a href="'+link[0]+'" style="color:#087fe8">'+link[1]+'</a>':'');}
@@ -46,8 +70,7 @@ function lockAll(msg,link){form.querySelectorAll('input,textarea,button,select')
  const p=d.profile;if(p){for(const k of ['ownerName','businessName','description','phone','email','whatsapp','address','country','city','socialLink','social','products']){const el=form.elements[k];if(el&&p[k])el.value=p[k];}
   form.querySelectorAll('[name="placements"]').forEach(c=>{c.checked=(p.placements||[]).includes(c.value);});
   if(p.hasLogo)form.elements.logo.required=false;}
- if(d.media&&d.media.video){document.getElementById('vSel').textContent='✓ A promotional video is already saved (choose a new one to replace it).';}
- showProd();
+ renderMedia();
 }catch(e){orderTxt.textContent=e.message;}})();
 async function put(url,blob,what){const r=await fetch(url,{method:'PUT',body:blob,credentials:'same-origin',headers:{'Content-Type':blob.type||'application/octet-stream'}});let d={};try{d=await r.json();}catch(_){}if(!r.ok||!d.success)throw Error(d.message||('Could not upload your '+what+'.'));return d;}
 async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body||{})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||'Could not save.');return d;}
@@ -68,7 +91,7 @@ form.onsubmit=async e=>{e.preventDefault();if(!form.reportValidity())return;
 </script><script>/*vico-menu*/
 /* =====================================================
    VicoPay Live — permanent Dashboard rail (green strip on the LEFT edge with the three dashes)
-   A permanent green strip sits on the left edge of every page and the page itself starts after it.
+   Only the green three-dash button is shown (no strip).
    Tap the three dashes on the strip and a panel opens (about a quarter of the screen on a computer) listing every page of the website BY NAME. Tap a name and that page opens.
    The server adds this script to every page automatically (see server.js), so a new page only needs
    one line in the PAGES list below.
@@ -97,7 +120,7 @@ form.onsubmit=async e=>{e.preventDefault();if(!form.reportValidity())return;
   var PAGES = [
     ["Main", [
       ["home.html", "Home"], ["live-room.html", "Live Room"], ["watch-live.html", "Watch Live"], ["Go-Live.html", "Go Live"],
-      ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"]
+      ["followers.html", "Following"], ["profile.html", "My Profile"]
     ]],
     ["Live & Creators", [
       ["hosts.html", "Host Ranking"], ["gifters.html", "Gifter Ranking"], ["pk-battles.html", "PK Battles"], ["fan-club.html", "Fan Club"],
@@ -135,7 +158,7 @@ form.onsubmit=async e=>{e.preventDefault();if(!form.reportValidity())return;
 
   function esc(t) { var d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; }
 
-  var RAIL = 46;   // width of the permanent green strip, in px
+  var RAIL = 0;   // width of the permanent green strip, in px
 
   var css = document.createElement("style");
   css.textContent =
@@ -168,6 +191,11 @@ form.onsubmit=async e=>{e.preventDefault();if(!form.reportValidity())return;
     "body.vm-lock{overflow:hidden}" +
     "@media print{#vmRail,#vmShade,#vmPanel{display:none!important}html{padding-left:0!important}}";
   document.head.appendChild(css);
+  var ov = document.createElement("style");   // no green strip: only the green three-dash button is left
+  ov.textContent = "#vmRail{background:none!important;box-shadow:none!important;width:0!important;pointer-events:none!important;overflow:visible!important}" +
+    "#vmBtn{pointer-events:auto;position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;width:44px;height:44px;margin:0!important;border-radius:12px;color:#16a34a!important;background:transparent!important;filter:drop-shadow(0 0 3px rgba(255,255,255,.95))}" +
+    "#vmBtn:hover,#vmBtn:focus-visible{background:rgba(22,163,74,.15)!important}";
+  document.head.appendChild(ov);
 
   var rail, btn, shade, panel, find, list, note, acct;
 

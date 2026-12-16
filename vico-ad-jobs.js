@@ -101,7 +101,7 @@ function stageOf(order, profileComplete, idStatus) {
   return "identity";   // not submitted yet, or rejected (the reason is shown)
 }
 function sniffImage(buf, allowPdf) {
-  if (!buf || buf.length < 12) return "";
+  if (!Buffer.isBuffer(buf) || buf.length < 12) return "";
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
   if (buf.slice(0, 8).toString("hex") === "89504e470d0a1a0a") return "image/png";
   if (buf.slice(0, 4).toString("latin1") === "RIFF" && buf.slice(8, 12).toString("latin1") === "WEBP") return "image/webp";
@@ -109,19 +109,20 @@ function sniffImage(buf, allowPdf) {
   return "";
 }
 function sniffVideo(buf) {
-  if (!buf || buf.length < 12) return "";
+  if (!Buffer.isBuffer(buf) || buf.length < 12) return "";
   if (buf.slice(4, 8).toString("latin1") === "ftyp") return /^qt/.test(buf.slice(8, 10).toString("latin1")) ? "video/quicktime" : "video/mp4";
   if (buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) return "video/webm";
   return "";
 }
-function idKey() { const k = String(process.env.ID_DOC_KEY || "").trim(); if (/^[0-9a-fA-F]{64}$/.test(k)) return Buffer.from(k, "hex"); try { const b = Buffer.from(k, "base64"); return b.length === 32 ? b : null; } catch (_) { return null; } }
+function idKey() { const k = String(process.env.ID_DOC_KEY || "").trim(); if (/^[0-9a-fA-F]{64}$/.test(k)) return Buffer.from(k, "hex"); try { const b = Buffer.from(k, "base64"); if (b.length === 32) return b; } catch (_) {} const s = String(process.env.AUTH_SECRET || "").trim(); return s.length >= 24 ? crypto.createHash("sha256").update("vico-id-docs:" + s).digest() : null; }
 function encryptBuf(key, buf) { const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", key, iv), enc = Buffer.concat([c.update(buf), c.final()]); return { enc, iv: iv.toString("base64"), tag: c.getAuthTag().toString("base64") }; }
 function decryptBuf(key, p) { const d = crypto.createDecipheriv("aes-256-gcm", key, Buffer.from(p.iv, "base64")); d.setAuthTag(Buffer.from(p.tag, "base64")); return Buffer.concat([d.update(p.enc), d.final()]); }
 function cleanProfile(b, linkProblem) {
   b = b || {}; const s = (k, n) => String(b[k] == null ? "" : b[k]).trim().slice(0, n);
-  const p = { ownerName: s("ownerName", 80), businessName: s("businessName", 120), description: s("description", 2500), phone: s("phone", 20), email: s("email", 120), whatsapp: s("whatsapp", 120),
+  const p = { ownerName: s("ownerName", 80), businessName: s("businessName", 120), description: s("description", 2500), phone: s("phone", 20), email: s("email", 120), whatsapp: s("whatsapp", 40).replace(/^@/, "").toLowerCase(),
     address: s("address", 200), country: s("country", 40), city: s("city", 60), socialLink: s("socialLink", 300), social: s("social", 1200), products: s("products", 2500), logo: b.logo ? String(b.logo) : "" };
   p.placements = [...new Set([].concat(b.placements || []).map(String))].filter((x) => PLACEMENT_CHOICES.includes(x));
+  if (p.whatsapp && !/^[a-z0-9_]{3,20}$/.test(p.whatsapp)) return { error: "Vico Chat contact must be a username (3-20 letters, numbers or _)." };
   if (p.ownerName.length < 3) return { error: "Enter your full name (the person who owns this advert)." };
   if (p.businessName.length < 2) return { error: "Enter your business or advertiser name." };
   if (p.description.length < 10) return { error: "Describe your business (at least 10 letters)." };
@@ -230,7 +231,7 @@ module.exports = function makeAdJobs({ app, db, requireAuth, requireAdmin, comme
       }
       const label = CATALOG.tiers[o.tier] ? CATALOG.tiers[o.tier].label : o.tier;
       res.json({ success: true, stage, order: { id: Number(o.id), tier: o.tier, level: label, job: o.job, usd: Number(o.usd), amountNgn: Number(o.amountNgn), status: o.status, paidAt: Number(o.paidAt) },
-        profile: pr ? { ...pr, complete: !!Number(pr.complete), placements: pr.placements ? pr.placements.split("|") : [] } : null, media: { products: cnt.product || 0, video: (cnt.video || 0) > 0 },
+        profile: pr ? { ...pr, complete: !!Number(pr.complete), placements: pr.placements ? pr.placements.split("|") : [] } : null, media: { products: cnt.product || 0, video: (cnt.video || 0) > 0, items: (await db.all("SELECT id, kind, size FROM ad_job_media WHERE order_id = ? ORDER BY id", [o.id])).map((x) => ({ id: Number(x.id), kind: x.kind, size: Number(x.size) })) },
         identity: { status: idr ? idr.status : "none", reason: (idr && idr.reason) || "", files: files.map((f) => f.part) }, organisation });
     } catch (e) { console.error(e); bad(res, 500, "Could not load your order."); }
   });
@@ -242,6 +243,7 @@ module.exports = function makeAdJobs({ app, db, requireAuth, requireAdmin, comme
       if (!o) return bad(res, 403, "Pay for your advert first. Choose a level and job, then pay.");
       const idr = await idRowOf(o.id); if (idr && (idr.status === "pending" || idr.status === "approved")) return bad(res, 400, "Your identity is already " + (idr.status === "pending" ? "being checked" : "verified") + ", so the business information can no longer be changed.");
       const r = cleanProfile(req.body, linkProblem); if (r.error) return bad(res, 400, r.error);
+      if (r.value.whatsapp) { const who = await db.get("SELECT 1 AS x FROM users WHERE username = ?", [r.value.whatsapp]); if (!who) return bad(res, 400, "There is no Vico Chat user with the username @" + r.value.whatsapp + ". Check it, or leave it empty."); }
       const p = r.value, old = await db.get("SELECT logo FROM ad_job_profiles WHERE order_id = ?", [o.id]), logo = p.logo || (old && old.logo) || "";
       if (!logo) return bad(res, 400, "Add your business logo.");
       await db.run(`INSERT INTO ad_job_profiles (order_id, owner_name, business_name, logo, description, phone, email, whatsapp, address, country, city, placements, social_link, social, products, complete, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 0, ?, ?)
@@ -270,6 +272,15 @@ module.exports = function makeAdJobs({ app, db, requireAuth, requireAdmin, comme
       await db.tx(async (t) => { await t.run("DELETE FROM ad_job_media WHERE order_id = ? AND kind = 'video'", [req.order.id]); await t.run("INSERT INTO ad_job_media (order_id, kind, mime, size, data, created_at) VALUES (?, 'video', ?, ?, ?, ?)", [req.order.id, mime, buf.length, buf, now()]); });
       res.json({ success: true });
     } catch (e) { console.error(e); tooBig(e, res, "video (30 MB at most)"); } });
+  app.get("/api/ads/orders/:id/media/:mid", requireAuth, async (req, res) => {   // the advertiser looks at his own picture or video
+    try { await ready; const o = await ownOrder(req.params.id, req.userEmail); if (!o) return bad(res, 404, "Order not found.");
+      const m = await db.get("SELECT mime, data FROM ad_job_media WHERE id = ? AND order_id = ?", [Math.floor(Number(req.params.mid)) || 0, o.id]); if (!m) return bad(res, 404, "File not found.");
+      res.set({ "Content-Type": m.mime, "Cache-Control": "private, max-age=300", "Accept-Ranges": "none" }).send(m.data);
+    } catch (e) { bad(res, 500, "Could not open the file."); } });
+  app.delete("/api/ads/orders/:id/media/:mid", requireAuth, mediaGate, async (req, res) => {   // remove one picture or the video
+    try { const r = await db.run("DELETE FROM ad_job_media WHERE id = ? AND order_id = ?", [Math.floor(Number(req.params.mid)) || 0, req.order.id]);
+      await db.run("UPDATE ad_job_profiles SET complete = 0 WHERE order_id = ?", [req.order.id]); res.json({ success: true });
+    } catch (e) { bad(res, 500, "Could not remove the file."); } });
   app.post("/api/ads/orders/:id/media/product/clear", requireAuth, mediaGate, async (req, res) => {   // start the product pictures again
     try { await db.run("DELETE FROM ad_job_media WHERE order_id = ? AND kind = 'product'", [req.order.id]); await db.run("UPDATE ad_job_profiles SET complete = 0 WHERE order_id = ?", [req.order.id]); res.json({ success: true }); } catch (e) { bad(res, 500, "Could not clear the pictures."); } });
   app.post("/api/ads/orders/:id/profile/complete", requireAuth, mediaGate, async (req, res) => {

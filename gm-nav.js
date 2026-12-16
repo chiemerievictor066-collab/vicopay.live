@@ -13,7 +13,7 @@
     { k: "market", icon: "🛒", label: "Marketplace", href: "vico-marketplace.html", ready: true },
     { k: "partnership", icon: "🎬", label: "Creator Partnership", href: "creator-partnership.html", ready: true },
     { k: "vip", icon: "👑", label: "VIP", href: "vip-watch.html", ready: true },
-    { k: "profile", icon: "👤", label: "Profile", href: "vico-profile.html", ready: true }
+    { k: "profile", icon: "👤", label: "Profile", href: "profile.html", ready: true }
   ];
   var here = document.body.getAttribute("data-gm") || "";
   var bar = document.createElement("div"); bar.className = "gm-bar";

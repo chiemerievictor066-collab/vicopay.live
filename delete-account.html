@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Delete account - VicoPay</title>
+<style>body{margin:0;min-height:100vh;background:#0b0f2a;color:#fff;font-family:system-ui,Arial,sans-serif;display:grid;place-items:center}main{width:min(420px,90vw);padding:24px 0}
+h1{margin:0 0 8px}p{color:#c9d3f5;line-height:1.5}input,button,a.btn{display:block;width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:0;font-size:16px;margin-top:12px;text-align:center;text-decoration:none}
+button.danger{background:#dc2626;color:#fff;font-weight:800}a.btn{background:#1f2a5c;color:#fff}#m{color:#fca5a5;min-height:20px}small a{color:#86efac}</style></head><body>
+<main><h1>Delete your account</h1>
+<p>This permanently deletes your VicoPay account and signs you out. Your username becomes free for someone else. Coin and gift history are kept for financial records.</p>
+<input id="pw" type="password" placeholder="Enter your password to confirm" autocomplete="current-password">
+<p><small>Signed up with Google and never made a password? <a href="forgot-password.html">Create one here</a> first.</small></p>
+<button class="danger" id="del">Delete my account</button><a class="btn" href="settings.html">Cancel</a><p id="m" role="alert"></p></main>
+<script src="auth.js"></script><script>
+document.getElementById("del").onclick=function(){
+  var m=document.getElementById("m"),b=this,pw=document.getElementById("pw").value;
+  if(!pw){m.textContent="Enter your password.";return;}
+  if(!confirm("Delete your account for good? This cannot be undone."))return;
+  b.disabled=true;m.textContent="";
+  fetch("/api/auth/delete-account",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw})})
+  .then(function(r){return r.json();}).then(function(d){
+    if(d&&d.success){alert("Your account has been deleted.");VicoAuth.signOut();return;}
+    m.textContent=(d&&d.message)||"Could not delete the account.";b.disabled=false;})
+  .catch(function(){m.textContent="Connection problem. Try again.";b.disabled=false;});};
+</script></body></html>

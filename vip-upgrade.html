@@ -30,7 +30,7 @@ fetch("/api/vip/me",{credentials:"same-origin"}).then(function(r){return r.json(
 <script>/*vico-menu*/
 /* =====================================================
    VicoPay Live — permanent Dashboard rail (green strip on the LEFT edge with the three dashes)
-   A permanent green strip sits on the left edge of every page and the page itself starts after it.
+   Only the green three-dash button is shown (no strip).
    Tap the three dashes on the strip and a panel opens (about a quarter of the screen on a computer) listing every page of the website BY NAME. Tap a name and that page opens.
    The server adds this script to every page automatically (see server.js), so a new page only needs
    one line in the PAGES list below.
@@ -59,7 +59,7 @@ fetch("/api/vip/me",{credentials:"same-origin"}).then(function(r){return r.json(
   var PAGES = [
     ["Main", [
       ["home.html", "Home"], ["live-room.html", "Live Room"], ["watch-live.html", "Watch Live"], ["Go-Live.html", "Go Live"],
-      ["followers.html", "Following"], ["profile.html", "My Profile"], ["vico-profile.html", "Vico Pay Profile"]
+      ["followers.html", "Following"], ["profile.html", "My Profile"]
     ]],
     ["Live & Creators", [
       ["hosts.html", "Host Ranking"], ["gifters.html", "Gifter Ranking"], ["pk-battles.html", "PK Battles"], ["fan-club.html", "Fan Club"],
@@ -97,7 +97,7 @@ fetch("/api/vip/me",{credentials:"same-origin"}).then(function(r){return r.json(
 
   function esc(t) { var d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; }
 
-  var RAIL = 46;   // width of the permanent green strip, in px
+  var RAIL = 0;   // width of the permanent green strip, in px
 
   var css = document.createElement("style");
   css.textContent =
@@ -130,6 +130,11 @@ fetch("/api/vip/me",{credentials:"same-origin"}).then(function(r){return r.json(
     "body.vm-lock{overflow:hidden}" +
     "@media print{#vmRail,#vmShade,#vmPanel{display:none!important}html{padding-left:0!important}}";
   document.head.appendChild(css);
+  var ov = document.createElement("style");   // no green strip: only the green three-dash button is left
+  ov.textContent = "#vmRail{background:none!important;box-shadow:none!important;width:0!important;pointer-events:none!important;overflow:visible!important}" +
+    "#vmBtn{pointer-events:auto;position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;width:44px;height:44px;margin:0!important;border-radius:12px;color:#16a34a!important;background:transparent!important;filter:drop-shadow(0 0 3px rgba(255,255,255,.95))}" +
+    "#vmBtn:hover,#vmBtn:focus-visible{background:rgba(22,163,74,.15)!important}";
+  document.head.appendChild(ov);
 
   var rail, btn, shade, panel, find, list, note, acct;
 

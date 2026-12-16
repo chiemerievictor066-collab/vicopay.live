@@ -137,7 +137,7 @@ function cleanContact(b) {
 }
 const ID_TYPES = { national_id: "National ID card", voters_card: "Voter's card", bank_statement: "Bank statement", drivers_license: "Driver's license", passport: "International passport" };
 // ID photos are encrypted before they touch the database (AES-256-GCM, key from .env ID_DOC_KEY) and are only ever shown to an admin.
-function idKey() { const k = String(process.env.ID_DOC_KEY || "").trim(); if (/^[0-9a-fA-F]{64}$/.test(k)) return Buffer.from(k, "hex"); try { const b = Buffer.from(k, "base64"); return b.length === 32 ? b : null; } catch (_) { return null; } }
+function idKey() { const k = String(process.env.ID_DOC_KEY || "").trim(); if (/^[0-9a-fA-F]{64}$/.test(k)) return Buffer.from(k, "hex"); try { const b = Buffer.from(k, "base64"); if (b.length === 32) return b; } catch (_) {} const s = String(process.env.AUTH_SECRET || "").trim(); return s.length >= 24 ? require("crypto").createHash("sha256").update("vico-id-docs:" + s).digest() : null; }
 function encryptDoc(key, text) { const iv = require("crypto").randomBytes(12), c = require("crypto").createCipheriv("aes-256-gcm", key, iv), enc = Buffer.concat([c.update(String(text), "utf8"), c.final()]); return { enc: enc.toString("base64"), iv: iv.toString("base64"), tag: c.getAuthTag().toString("base64") }; }
 function decryptDoc(key, p) { const d = require("crypto").createDecipheriv("aes-256-gcm", key, Buffer.from(p.iv, "base64")); d.setAuthTag(Buffer.from(p.tag, "base64")); return Buffer.concat([d.update(Buffer.from(p.enc, "base64")), d.final()]).toString("utf8"); }
 // which step the advertiser is on, from what is really recorded
@@ -413,15 +413,19 @@ module.exports = function makeAds({ app, db, requireAuth, requireAdmin, emailVer
       if (!Number(f.placementsDone)) return bad(res, 400, "Choose where your ad will appear first.");
       const adv = await db.get("SELECT status FROM ad_advertisers WHERE user_email = ?", [req.userEmail]);
       if (!adv || adv.status !== "active") return bad(res, 403, "Your advertiser account cannot submit ads right now.");
-      if (!(await emailVerified(req.userEmail))) return bad(res, 403, "Please verify your email before submitting an ad.");
-      const hasImg = await db.get("SELECT (image IS NOT NULL AND image <> '') AS ok FROM ad_campaigns WHERE id = ?", [cur.id]), pics = f.listingId ? await db.get("SELECT COUNT(*) AS n FROM market_images WHERE listing_id = ?", [f.listingId]) : { n: 0 };
+            const hasImg = await db.get("SELECT (image IS NOT NULL AND image <> '') AS ok FROM ad_campaigns WHERE id = ?", [cur.id]), pics = f.listingId ? await db.get("SELECT COUNT(*) AS n FROM market_images WHERE listing_id = ?", [f.listingId]) : { n: 0 };
       const vid = f.videoId ? await db.get("SELECT status FROM videos WHERE id = ?", [f.videoId]).catch(() => null) : null;
       if (!(hasImg && hasImg.ok) && !Number(pics.n) && !(vid && vid.status === "pending_ad")) return bad(res, 400, "Add a picture or a short video of your product first.");
       const flags = autoReview(cur), blocks = flags.filter((x) => x.level === "block");
       if (blocks.length) return bad(res, 400, blocks.map((x) => x.note).join(" "));
-      await db.run("UPDATE ad_campaigns SET status = 'under_review', submitted_at = ?, updated_at = ?, reject_reason = NULL WHERE id = ?", [now(), now(), cur.id]);
+      await db.run("UPDATE ad_campaigns SET status = 'active', submitted_at = ?, updated_at = ?, reject_reason = NULL WHERE id = ?", [now(), now(), cur.id]);
+      if (f.listingId) {
+        const l = await db.get("SELECT status, keep_until AS keep FROM market_listings WHERE id = ?", [f.listingId]);
+        if (l) await db.run("UPDATE market_listings SET status = CASE WHEN status = 'pending' THEN 'active' ELSE status END, keep_until = ?, keep_notified = NULL, updated_at = ? WHERE id = ?", [extendKeep(l.keep, now(), KEEP_DAYS), now(), f.listingId]);
+        await db.run("UPDATE videos SET status = 'active' WHERE ad_campaign_id = ? AND status = 'pending_ad'", [cur.id]).catch(() => {});
+      }
       for (const x of flags) await db.run("INSERT INTO ad_reviews (campaign_id, reviewer, decision, reason, created_at) VALUES (?,?,?,?,?)", [cur.id, "auto", "flag", x.note, now()]);
-      await audit(cur.id, req.userEmail, "submitted", "sent for review"); res.json({ success: true, status: "under_review" });
+      await audit(cur.id, req.userEmail, "submitted", "live straight away (identity already verified)"); res.json({ success: true, status: "active" });
     } catch (e) { console.error(e); bad(res, 500, "Could not submit your campaign."); }
   });
   app.post("/api/ads/campaigns/:id/cancel", requireAuth, async (req, res) => {
