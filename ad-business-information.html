@@ -27,7 +27,8 @@
 const form=document.getElementById('form'),status=document.getElementById('status'),btn=document.getElementById('save'),orderTxt=document.getElementById('orderTxt');
 const prod=[],vid={file:null};let CUR=null;
 function wire(a,i){document.getElementById(a).onclick=()=>document.getElementById(i).click();}
-wire('pCam','pCamIn');wire('pUp','pUpIn');wire('vCam','vCamIn');wire('vUp','vUpIn');
+wire('pUp','pUpIn');wire('vUp','vUpIn');
+document.getElementById('pCam').onclick=()=>openCamera('photo');document.getElementById('vCam').onclick=()=>openCamera('video');
 // make a picture smaller before sending: returns a Blob (or a data URL) no bigger than maxDim, as JPEG
 function shrink(file,maxDim,q,asDataUrl){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);
  img.onload=()=>{let w=img.naturalWidth,h=img.naturalHeight,s=Math.min(1,maxDim/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);URL.revokeObjectURL(u);
@@ -59,9 +60,60 @@ function vthumb(u,label,onDel){const d=document.createElement('div');d.style.css
  d.firstChild.onclick=()=>watch(u,true);d.querySelector('button').onclick=onDel;return d;}
 function showProd(){renderMedia();}
 function addProd(files){for(const f of files){if(!OKIMG.includes(f.type)&&!f.type.startsWith('image/')){status.textContent='"'+f.name+'" is not a picture. Use JPG, PNG or WebP.';continue;}if(items('product').length+prod.length>=8){status.textContent='Maximum 8 product pictures. Remove one first.';break;}prod.push(f);status.textContent='';}renderMedia();}
-function setVid(f){if(!f)return;if(!OKVID.includes(f.type)){status.textContent='"'+f.name+'" is not a supported video. Use MP4, MOV or WebM.';return;}if(f.size>30*1024*1024){status.textContent='This video is '+Math.round(f.size/1048576)+' MB. The limit is 30 MB. Choose a shorter video.';return;}vid.file=f;status.textContent='';renderMedia();}
+function setVid(f){if(!f)return;if(!(OKVID.includes(f.type)||/^video\//.test(f.type)||/\.(mp4|mov|m4v|3gp|webm)$/i.test(f.name||''))){status.textContent='"'+f.name+'" is not a supported video. Use MP4, MOV or WebM.';return;}if(f.size>30*1024*1024){status.textContent='This video is '+Math.round(f.size/1048576)+' MB. The limit is 30 MB. Tap Make video to record a smaller one here, or choose a shorter video.';return;}vid.file=f;status.textContent='';renderMedia();}
 ['pCamIn','pUpIn'].forEach(id=>{const el=document.getElementById(id);el.onchange=()=>{addProd([...el.files]);el.value='';};});
 ['vCamIn','vUpIn'].forEach(id=>{const el=document.getElementById(id);el.onchange=()=>{setVid(el.files[0]);el.value='';};});
+
+/* ---- In-page camera: Take picture / Make video (falls back to the phone's own camera app) ---- */
+(function(){const st=document.createElement('style');st.textContent='.cam{position:fixed;inset:0;z-index:100000;background:#000;color:#fff;display:flex;flex-direction:column;font-family:Arial,sans-serif}.cam video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}.cam .bar{display:flex;align-items:center;justify-content:space-around;padding:14px 10px calc(18px + env(safe-area-inset-bottom));background:#000}.cam button{border:0;color:#fff;background:#ffffff26;border-radius:50%;width:52px;height:52px;font-size:22px;cursor:pointer}.cam .shut{width:74px;height:74px;background:#fff;border:5px solid #ffffff88;background-clip:padding-box}.cam .shut.rec{background:#e11d48;border-color:#fff}.cam .top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 14px;display:flex;justify-content:space-between;font-weight:800;text-shadow:0 1px 4px #000}.cam .msg{position:absolute;left:12px;right:12px;bottom:130px;text-align:center;font-weight:700;text-shadow:0 1px 4px #000}';document.head.appendChild(st);})();
+function openCamera(mode){
+ const nativeIn=document.getElementById(mode==='photo'?'pCamIn':'vCamIn');
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.isSecureContext){nativeIn.click();return;}
+ if(mode==='video'&&!window.MediaRecorder){nativeIn.click();return;}
+ const o=document.createElement('div');o.className='cam';
+ o.innerHTML='<video playsinline muted autoplay></video><div class="top"><span id="cT"></span><span id="cN"></span></div><div class="msg" id="cM"></div><div class="bar"><button type="button" id="cX" aria-label="Close camera">✕</button><button type="button" class="shut" id="cS" aria-label="'+(mode==='photo'?'Take picture':'Start recording')+'"></button><button type="button" id="cF" aria-label="Switch camera">🔄</button></div>';
+ document.body.appendChild(o);
+ const v=o.querySelector('video'),$=i=>o.querySelector('#'+i);let stream=null,facing='environment',rec=null,chunks=[],tick=0,t0=0,added=0,closed=false;
+ const MAXV=60;
+ function stop(){closed=true;clearInterval(tick);try{if(rec&&rec.state!=='inactive'){rec.onstop=null;rec.stop();}}catch(e){}if(stream)stream.getTracks().forEach(t=>t.stop());o.remove();}
+ async function start(){
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}},audio:mode==='video'});}
+  catch(e){if(closed)return;
+   const why=e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'Camera is blocked. Allow camera access for this site in your browser settings, then try again.':'No camera could be opened on this device.';
+   stop();status.textContent=why+' You can still upload a '+(mode==='photo'?'picture':'video')+'.';
+   if(e&&e.name!=='NotAllowedError'){try{nativeIn.click();}catch(_){}}return;}
+  if(closed){stream.getTracks().forEach(t=>t.stop());return;}
+  v.srcObject=stream;v.style.transform=facing==='user'?'scaleX(-1)':'none';v.play().catch(()=>{});
+ }
+ $('cX').onclick=stop;
+ $('cF').onclick=()=>{if(rec&&rec.state==='recording')return;facing=facing==='user'?'environment':'user';start();};
+ if(mode==='photo'){
+  $('cT').textContent='Take picture';
+  $('cS').onclick=()=>{
+   if(!v.videoWidth)return;
+   if(items('product').length+prod.length>=8){$('cM').textContent='Maximum 8 product pictures.';return;}
+   const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+   c.toBlob(b=>{if(!b)return;addProd([new File([b],'product-'+Date.now()+'.jpg',{type:'image/jpeg'})]);added++;$('cN').textContent='✓ '+added+' added';$('cM').textContent='Tap ✕ when you are finished.';},'image/jpeg',0.92);
+  };
+ }else{
+  $('cT').textContent='Make video (up to '+MAXV+' seconds)';
+  const finish=()=>{clearInterval(tick);if(rec&&rec.state==='recording')rec.stop();};
+  $('cS').onclick=()=>{
+   if(rec&&rec.state==='recording'){finish();return;}
+   const mime=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>{try{return MediaRecorder.isTypeSupported(m);}catch(e){return false;}})||'';
+   chunks=[];
+   try{rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:2000000,audioBitsPerSecond:96000}:{videoBitsPerSecond:2000000});}catch(e){stop();status.textContent='This browser cannot record here. You can upload a video instead.';try{nativeIn.click();}catch(_){}return;}
+   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+   rec.onstop=()=>{const type=(rec.mimeType||mime||'video/webm').split(';')[0],blob=new Blob(chunks,{type}),ext=/mp4/.test(type)?'mp4':'webm';stop();
+    if(!blob.size){status.textContent='Nothing was recorded. Please try again.';return;}
+    setVid(new File([blob],'promo-video.'+ext,{type}));};
+   rec.start(1000);t0=Date.now();$('cS').classList.add('rec');$('cF').style.visibility='hidden';$('cM').textContent='Recording… tap the red button to stop.';
+   tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('cN').textContent='● '+Math.floor(s/60)+':'+('0'+s%60).slice(-2);if(s>=MAXV)finish();},250);
+  };
+ }
+ start();
+}
 function lockAll(msg,link){form.querySelectorAll('input,textarea,button,select').forEach(e=>e.disabled=true);orderTxt.innerHTML=msg+(link?' <a href="'+link[0]+'" style="color:#087fe8">'+link[1]+'</a>':'');}
 (async()=>{try{const r=await fetch('/api/ads/orders/current',{credentials:'same-origin'}),d=await r.json();CUR=d;
  if(!d.order||d.stage==='payment'||d.stage==='none'){lockAll('No paid advert found. Choose a level and a job, then pay first.',['ad-sense-home.html','Choose your advert →']);return;}

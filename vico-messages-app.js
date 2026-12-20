@@ -5,6 +5,10 @@
   "use strict";
   // Which page this is: message.html (MESSAGE), vico-messages.html (CHAT). The Call tab is a link to the main Calls page.
   var MODE = window.VM_PAGE === "message" ? "message" : "chat";
+  // "Messaging only" window (opened by the Vico Chat button on live, video and picture pages: vico-messages.html?only=message[&to=name]):
+  // no Message / Chat / Call tabs and no call buttons, only writing messages. Every message sent from here is paid at the first-message rate.
+  var ONLY = new URLSearchParams(location.search).get("only") === "message", DIRECT = ONLY && !!new URLSearchParams(location.search).get("to");
+  if (ONLY) { document.body.classList.add("vm-only"); if (DIRECT) document.body.classList.add("vm-direct"); }
   var PAGE_OF = { message: "message.html", chat: "vico-messages.html", call: "calls.html" };
   function route(tab) { if (tab === MODE) setTab(tab); else location.href = PAGE_OF[tab] || "calls.html"; }
   var $ = function (id) { return document.getElementById(id); };
@@ -24,7 +28,7 @@
     setTimeout(function () { if (bar.parentNode) bar.remove(); }, 20000);
   }
   var api = function (p, body) { return window.gmApi(p, body === undefined ? undefined : { body: body }); };
-  var S = { status: null, tab: MODE, threads: [], cur: null, info: null, lastId: 0, ids: {}, sending: 0, lastDay: "", typingUntil: 0, typingSent: 0,
+  var S = { status: null, tab: ONLY ? "message" : MODE, threads: [], cur: null, info: null, lastId: 0, ids: {}, sending: 0, lastDay: "", typingUntil: 0, typingSent: 0,
     stream: { on: false, stop: false, fails: 0 }, calls: [], searchT: null };
   var EMOJI = "😀 😂 😍 🥰 😎 🤝 🙏 👍 👏 🔥 🎉 ❤️ 😊 😉 🤔 😢 😭 😡 🙌 💯 ✅ 🎁 💰 📞 📦 🛒 ⭐ 👑 🌍 🚀 ✨".split(" ");
   var SEEN_KEY = "vmCallsSeen";
@@ -135,7 +139,7 @@
   function setTab(tab) {
     S.tab = tab;
     ["message", "chat", "call"].forEach(function (t) { $("tab-" + t).setAttribute("aria-selected", t === tab); $("panel-" + t).hidden = t !== tab; });
-    if (tab === "message") { loadPeople(); loadBiz(); loadOnline(); loadAdvertisers(); }
+    if (tab === "message") { loadPeople(); if (!ONLY) { loadBiz(); loadOnline(); loadAdvertisers(); } }
     if (tab === "chat") loadThreads();
     if (tab === "call") { loadCalls(); try { localStorage.setItem(SEEN_KEY, String(Date.now())); } catch (e) {} $("callBadge").hidden = true; }
   }
@@ -332,7 +336,7 @@
     if (dk !== S.lastDay) { S.lastDay = dk; var dv = document.createElement("div"); dv.className = "day"; dv.textContent = "Today"; $("msgs").appendChild(dv); }
     var n0 = $("msgs").querySelector(".notice"); if (n0 && n0.textContent.indexOf("No messages yet") === 0) n0.remove();
     $("msgs").appendChild(el); removeTyping(); scrollEnd(true); S.sending++;
-    api("/api/dm/with/" + encodeURIComponent(h), { body: body }).then(function (d) {
+    api("/api/dm/with/" + encodeURIComponent(h) + (ONLY ? "?via=msg" : ""), { body: body }).then(function (d) {
       S.sending--;
       if (d.success) {
         if (S.ids[d.message.id]) { el.remove(); } else { S.ids[d.message.id] = true; S.lastId = Math.max(S.lastId, d.message.id); el.dataset.id = d.message.id; el.dataset.state = "pending"; setState(el, d.message.state); }
@@ -476,7 +480,7 @@
     }, function (e) { say(mediaError(e, kind)); });
   }
   function onIncoming(d) {
-    if (call || !d || !d.callId) return;
+    if (ONLY || call || !d || !d.callId) return;      // the messaging-only window never rings or shows calls
     call = { id: d.callId, kind: d.kind === "video" ? "video" : "voice", dir: "in", peer: d.from, state: "incoming" };
     showCall(); startRing(true);
   }
@@ -595,7 +599,7 @@
     });
   }
   function postMedia(handle, kind, blob, extra) {
-    return fetch("/api/vm/media/" + encodeURIComponent(handle) + "?kind=" + kind + (extra || ""), { method: "POST", headers: { "Content-Type": blob.type || "application/octet-stream" }, body: blob })
+    return fetch("/api/vm/media/" + encodeURIComponent(handle) + "?kind=" + kind + (ONLY ? "&via=msg" : "") + (extra || ""), { method: "POST", headers: { "Content-Type": blob.type || "application/octet-stream" }, body: blob })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { d._status = r.status; return d; }); });
   }
   function afterMediaSent(d) {
@@ -709,7 +713,7 @@
     $("chMore").onclick = function (e) {
       e.stopPropagation(); var m = $("chMenu"); if (!m.hidden) { m.hidden = true; return; }
       m.innerHTML = '<button type="button" id="mBlock" class="' + (S.blocked ? "" : "danger") + '">' + (S.blocked ? "Unblock contact" : "Block contact") + '</button><button type="button" id="mDelete" class="danger">Delete chat</button><button type="button" id="mClose">Close chat</button>'; m.hidden = false;
-      $("mBlock").onclick = function () { toggleBlock(); }; $("mClose").onclick = backToList; $("mDelete").onclick = deleteChat;
+      $("mBlock").onclick = function () { toggleBlock(); }; $("mClose").onclick = backToList; if (ONLY && DIRECT) $("mClose").remove(); $("mDelete").onclick = deleteChat;
     };
     $("unblockBtn").onclick = toggleBlock;
     document.addEventListener("click", function (e) { if (!e.target.closest("#chMenu") && !e.target.closest("#chMore")) $("chMenu").hidden = true; if (!e.target.closest("#emoji") && !e.target.closest("#emojiBtn")) $("emoji").hidden = true; });
@@ -740,11 +744,11 @@
     $("gate").hidden = true; $("vm").hidden = false; document.body.classList.remove("vm-inchat");
     if (!wired) { wired = true; wire(); }
     S.stream.stop = false; setTab(S.tab); startStream();
-    loadWallet(); offerPush();
+    loadWallet(); if (!ONLY) offerPush();
     var qs = new URLSearchParams(location.search), to = (qs.get("to") || "").replace(/^@/, ""), callTo = (qs.get("call") || "").replace(/^@/, "");
-    if (to) { openChat(to, qs.get("t") ? "Hi, I am interested in “" + qs.get("t") + "”. Is it still available?" : ""); history.replaceState(null, "", PAGE_OF[MODE]); }
-    else if (callTo) { history.replaceState(null, "", PAGE_OF[MODE]); startCall(callTo, qs.get("kind") === "video" ? "video" : "voice"); }
-    api("/api/vm/calls/incoming").then(function (d) { if (d.success && d.calls.length) onIncoming({ callId: d.calls[0].callId, kind: d.calls[0].kind, from: d.calls[0].from }); });
+    if (to) { openChat(to, qs.get("t") ? "Hi, I am interested in “" + qs.get("t") + "”. Is it still available?" : ""); history.replaceState(null, "", PAGE_OF[MODE] + (ONLY ? "?only=message" : "")); }
+    else if (callTo && !ONLY) { history.replaceState(null, "", PAGE_OF[MODE]); startCall(callTo, qs.get("kind") === "video" ? "video" : "voice"); }
+    if (!ONLY) api("/api/vm/calls/incoming").then(function (d) { if (d.success && d.calls.length) onIncoming({ callId: d.calls[0].callId, kind: d.calls[0].kind, from: d.calls[0].from }); });
   }
   // So a customer's message reaches this person's phone even when the page is closed, ask once to allow notifications.
   function offerPush() {

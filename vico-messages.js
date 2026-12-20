@@ -706,13 +706,13 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
 
   // One place that prices, saves and delivers a message of any kind (text, photo, voice note).
   // Returns { ok:true, message, charged, balance } or { low:true, cost, have, first }.
-  async function deliver({ me, other, kind, body, meta, media }) {
+  async function deliver({ me, other, kind, body, meta, media, via }) {
     await users.warm([me, other]);
     let cost = 0, first = false;
     if (charging()) {
       const c0 = await conversation(me, other, false);
       const prior = c0 ? await db.get("SELECT id FROM dm_messages WHERE conversation_id = ? AND (kind IS NULL OR kind IN ('text','image','voice')) LIMIT 1", [c0.id]) : null;
-      first = !prior; cost = first ? wallet.RATES.firstMessage : wallet.RATES.message;
+      first = !prior; cost = first || via ? wallet.RATES.firstMessage : wallet.RATES.message;   // via: sent from the messaging-only window (Vico Chat button), always the messaging price
       const have = await wallet.balanceOf(me);
       if (have < cost) return { low: true, cost, have, first };
     }
@@ -749,7 +749,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
       if (body.length > MAX_BODY) return bad(res, 400, "Messages can contain up to " + MAX_BODY.toLocaleString("en-US") + " characters.");
       if (!allow("send:" + me, 40, 60 * 1000)) return bad(res, 429, "You are sending messages too fast. Wait a moment.");
       if (await isBlocked(me, other)) return bad(res, 403, "This message could not be sent.");
-      sent(res, await deliver({ me, other, kind: "text", body }), "send this message");
+      sent(res, await deliver({ me, other, kind: "text", body, via: req.query.via === "msg" }), "send this message");
     } catch (e) { console.error("DM SEND:", e); bad(res, 500, "Could not send your message."); }
   });
 
@@ -849,7 +849,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
       const id = crypto.randomUUID();
       const meta = { mediaId: id, mime: found.mime, size: data.length, duration, w: kind === "image" ? clampInt(req.query.w, 10000) : 0, h: kind === "image" ? clampInt(req.query.h, 10000) : 0 };
       const body = kind === "image" ? "📷 Photo" : "🎤 Voice note " + mm(duration);
-      sent(res, await deliver({ me, other, kind, body, meta, media: { id, mime: found.mime, data, duration } }), kind === "image" ? "send this photo" : "send this voice note");
+      sent(res, await deliver({ me, other, kind, body, meta, media: { id, mime: found.mime, data, duration }, via: req.query.via === "msg" }), kind === "image" ? "send this photo" : "send this voice note");
     } catch (e) {
       if (e && e.type === "entity.too.large") return bad(res, 413, "That file is too large.");
       console.error("DM MEDIA SEND:", e); bad(res, 500, "Could not send that file.");
