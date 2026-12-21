@@ -19,7 +19,7 @@
   var css = document.createElement("style");
   css.textContent =
     "#lcFloat{display:none!important}" +             // the older small round chat button: replaced by this one
-    "#vcBtn{position:fixed;left:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:9400;display:inline-flex;align-items:center;gap:7px;border:2px solid #fff;border-radius:26px;padding:10px 15px;font:800 14px/1 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#fff;cursor:pointer;background:linear-gradient(135deg,#2a8cff,#0b5fe0);box-shadow:0 6px 18px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent}" +
+    "#vcBtn{position:fixed;left:0;top:0;z-index:9400;width:52px;height:52px;display:flex;align-items:center;justify-content:center;padding:0;border:2px solid #fff;border-radius:50%;font-size:24px;line-height:1;color:#fff;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;background:linear-gradient(135deg,#2a8cff,#0b5fe0);box-shadow:0 6px 18px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent}" +
     "#vcBtn:active{transform:scale(.97)}" +
     "#vcSheet{position:fixed;left:0;right:0;bottom:0;z-index:9600;height:82dvh;max-height:calc(100dvh - 40px);display:none;flex-direction:column;background:#fff;border-radius:18px 18px 0 0;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.5)}" +
     "#vcSheet.on{display:flex}" +
@@ -57,11 +57,45 @@
   window.openLiveChat = open;                         // the old chat buttons on the live pages now open the messaging-only window too
   window.openVicoMessage = open;
 
+  // Icon-only round button, floating in the middle of the screen at first. Drag it anywhere so it never covers something; it remembers the spot.
+  var KEY = "vcBtnPos", SZ = 52;
+  function place(b, fx, fy) {
+    var W = window.innerWidth, H = window.innerHeight;
+    var x = Math.max(4, Math.min(W - SZ - 4, fx * W - SZ / 2)), y = Math.max(4, Math.min(H - SZ - 4, fy * H - SZ / 2));
+    b.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
+  }
   function addButton() {
     if (document.getElementById("vcBtn")) return;
-    var b = document.createElement("button"); b.id = "vcBtn"; b.type = "button"; b.setAttribute("aria-label", "Open Vico Chat to send a message");
-    b.innerHTML = "<span aria-hidden=\"true\">💬</span>Vico Chat"; b.onclick = function () { open(); };
-    document.body.appendChild(b);
+    var b = document.createElement("button"); b.id = "vcBtn"; b.type = "button"; b.setAttribute("aria-label", "Vico Chat: send a message"); b.title = "Vico Chat (drag to move)";
+    b.textContent = "💬"; document.body.appendChild(b);
+    var pos = { x: 0.5, y: 0.5 };                                   // exact middle of the screen
+    try { var sv = JSON.parse(localStorage.getItem(KEY) || "null"); if (sv && sv.x >= 0 && sv.x <= 1 && sv.y >= 0 && sv.y <= 1) pos = sv; } catch (e) { }
+    place(b, pos.x, pos.y);
+    window.addEventListener("resize", function () { place(b, pos.x, pos.y); });
+    var drag = null;
+    b.addEventListener("pointerdown", function (e) {
+      var m = /translate\((-?\d+)px,\s*(-?\d+)px\)/.exec(b.style.transform) || [0, 0, 0];
+      drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: +m[1], oy: +m[2], moved: false };
+      try { b.setPointerCapture(e.pointerId); } catch (x) { }
+    });
+    b.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 8) return;
+      drag.moved = true; e.preventDefault();
+      var W = window.innerWidth, H = window.innerHeight, x = Math.max(4, Math.min(W - SZ - 4, drag.ox + dx)), y = Math.max(4, Math.min(H - SZ - 4, drag.oy + dy));
+      b.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
+      pos = { x: (x + SZ / 2) / W, y: (y + SZ / 2) / H };
+    });
+    function end(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var moved = drag.moved; drag = null;
+      if (moved) { try { localStorage.setItem(KEY, JSON.stringify(pos)); } catch (x) { } }
+      else open();                                                  // a plain tap opens the messaging window
+    }
+    b.addEventListener("pointerup", end);
+    b.addEventListener("pointercancel", function () { drag = null; });
+    b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
   }
   if (document.body) addButton(); else document.addEventListener("DOMContentLoaded", addButton);
 })();

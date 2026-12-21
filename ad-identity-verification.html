@@ -59,7 +59,7 @@
 <button class="btn" id="submit" type="submit">Submit identity documents for review</button>
 <div class="status" id="status" role="status"></div>
 </form>
-<div class="note"><b>Camera note:</b> On supported phones, Take photo opens the camera. If the browser or device does not support direct camera capture, use Upload photo / PDF instead. Camera access needs a secure (https) website address.</div>
+<div class="note"><b>Camera note:</b> Choose your ID type first. Take photo then opens the camera with a frame the exact size of that document (card or passport page) and saves only what is inside the frame. If your browser blocks the camera, allow it in settings or use Upload photo instead. Camera access needs a secure (https) website address.</div>
 <div class="note"><b>Accepted photo IDs:</b> National identity card, international passport, driver's licence or voter's card, where legally accepted. A bank statement is proof of address in some checks, not a government photo ID.</div>
 <div class="note"><b>Protect people's identity:</b> Vico compares these details with your saved business information and then a person from the Vico team reviews your documents. Your photos are encrypted, are seen only by the review team, and are deleted once a decision is made.</div>
 </section>
@@ -69,16 +69,77 @@ const chosen={front:null,back:null,selfie:null};let ORDER=null;
 function shrink(file,maxDim,q){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);
  img.onload=()=>{let w=img.naturalWidth,h=img.naturalHeight,k=Math.min(1,maxDim/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(Error('Could not read that photo.')),'image/jpeg',q);};
  img.onerror=()=>{URL.revokeObjectURL(u);no(Error('Could not read that photo. Please use a JPG, PNG or WebP photo.'));};img.src=u;});}
-function chooseFile(kind,file){
+const NAMES={front:'Front of your ID (photo 1)',back:'Back of your ID (photo 2)',selfie:'Your selfie (photo 3)'};
+const CARD=1.586,PASSPORT=1.42;   // shape of an ID card / driver's licence / voter's card, and of a passport photo page (long side divided by short side)
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function docRatio(){const t=form.elements.idType.value;return /passport/i.test(t)?PASSPORT:t?CARD:0;}
+function docName(){return form.elements.idType.value||'ID';}
+// show the problem on the exact photo that has it, and in the message line
+function flag(kind,msg){const el=document.getElementById(kind+'Selected');el.textContent='✗ '+NAMES[kind]+': '+msg;el.style.color='#b91c1c';status.textContent=NAMES[kind]+': '+msg;el.closest('.capture-card').scrollIntoView({block:'center',behavior:'smooth'});}
+function good(kind,file,label){const el=document.getElementById(kind+'Selected');el.style.color='';el.textContent='';
+ const t=document.createElement('span');t.textContent='✓ '+(label||('Selected: '+file.name));el.appendChild(t);
+ if(file.type!=='application/pdf'){const im=document.createElement('img');im.src=URL.createObjectURL(file);im.alt='';im.style.cssText='display:block;margin-top:6px;max-width:170px;max-height:120px;border-radius:8px;border:1px solid #cfd9f2';el.appendChild(im);}
+ status.textContent='';}
+function dims(file){return new Promise(ok=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(u);ok({w:img.naturalWidth,h:img.naturalHeight});};img.onerror=()=>{URL.revokeObjectURL(u);ok(null);};img.src=u;});}
+async function chooseFile(kind,file,fromCamera){
  if(!file)return;
  const allowed=kind==='front'?['image/jpeg','image/png','image/webp','application/pdf']:['image/jpeg','image/png','image/webp'];
- if(!allowed.includes(file.type)){status.textContent='Please choose a supported image'+(kind==='front'?' or PDF.':'.');return;}
- if(file.size>25*1024*1024){status.textContent='That file is too large. Please take a new photo.';return;}
- chosen[kind]=file;document.getElementById(kind+'Selected').textContent='✓ Selected: '+file.name;status.textContent='';
+ if(!allowed.includes(file.type)){flag(kind,'this file type is not supported. Use a JPG, PNG or WebP photo'+(kind==='front'?' or a PDF':'')+', or tap Take photo.');return;}
+ if(file.size>25*1024*1024){flag(kind,'this file is too large. Please take a new photo.');return;}
+ if(file.type!=='application/pdf'&&!fromCamera){
+  const d=await dims(file);
+  if(!d){flag(kind,'this photo could not be read. Please take it again with Take photo.');return;}
+  if(Math.max(d.w,d.h)<640){flag(kind,'this photo is too small to read ('+d.w+'×'+d.h+'). Please take it again with Take photo.');return;}
+  if(kind!=='selfie'){const r=docRatio();if(!r){flag(kind,'choose your identity document type above first, so we know the card size to expect.');return;}
+   const q=Math.max(d.w,d.h)/Math.min(d.w,d.h);
+   if(q<r*0.88||q>r*1.18){flag(kind,'this picture is not the shape of a '+(r===PASSPORT?'passport page':'card')+' ('+docName()+'). Show only the '+(r===PASSPORT?'photo page':'card')+' filling the picture, or tap Take photo and fit it in the frame.');return;}}
+ }
+ chosen[kind]=file;good(kind,file,fromCamera?'Photo taken':undefined);
 }
-document.querySelectorAll('[data-camera]').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.camera+'Camera').click()));
 document.querySelectorAll('[data-upload]').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.upload+'Upload').click()));
-['front','back','selfie'].forEach(kind=>{[kind+'Camera',kind+'Upload'].forEach(id=>document.getElementById(id).addEventListener('change',e=>chooseFile(kind,e.target.files[0])));});
+['front','back','selfie'].forEach(kind=>{[kind+'Camera',kind+'Upload'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{chooseFile(kind,e.target.files[0],id.endsWith('Camera'));e.target.value='';}));});
+// the guide boxes on the page follow the document the person picked
+function syncGuides(){const r=docRatio()||CARD,t=form.elements.idType.value;document.querySelectorAll('.card-guide').forEach((g,i)=>{g.style.aspectRatio=String(r);g.style.minHeight='0';g.innerHTML='PLACE THE '+(i===0?'FRONT':'BACK')+' OF YOUR '+esc(t?t.toUpperCase():'ID')+' INSIDE THIS FRAME<br>Show all four edges clearly';});}
+form.elements.idType.addEventListener('change',syncGuides);syncGuides();
+
+/* ---- In-page camera: the screen shows only the shape of the document (card / passport page) or a face; the photo is cut to exactly that shape ---- */
+(function(){const st=document.createElement('style');st.textContent='.cam{position:fixed;inset:0;z-index:100000;background:#000;color:#fff;display:flex;flex-direction:column;font-family:Arial,sans-serif}.cam .stage{position:relative;flex:1;min-height:0;overflow:hidden}.cam video,.cam .shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}.cam .frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 100vmax rgba(0,0,0,.6);pointer-events:none}.cam .frame.face{border-radius:50%}.cam .hint{position:absolute;left:10px;right:10px;top:calc(12px + env(safe-area-inset-top));text-align:center;font-weight:800;font-size:15px;text-shadow:0 1px 4px #000}.cam .bar{display:flex;align-items:center;justify-content:space-around;padding:14px 10px calc(18px + env(safe-area-inset-bottom));background:#000}.cam button{border:0;color:#fff;background:#ffffff26;border-radius:26px;min-width:52px;height:52px;font-size:16px;font-weight:800;padding:0 18px;cursor:pointer}.cam .shut{width:74px;height:74px;padding:0;border-radius:50%;background:#fff;border:5px solid #ffffff88;background-clip:padding-box}.cam .ok{background:#16a34a}';document.head.appendChild(st);})();
+function openCamera(kind){
+ const nativeIn=document.getElementById(kind+'Camera'),selfie=kind==='selfie',r=selfie?0.75:docRatio();
+ if(!selfie&&!r){flag(kind,'choose your identity document type above first (National ID card, Driver\'s licence, Voter\'s card or Passport). The camera then shows the right size frame.');form.elements.idType.focus();return;}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.isSecureContext){nativeIn.click();return;}
+ const o=document.createElement('div');o.className='cam';
+ const what=selfie?'your face':('the '+(kind==='front'?'FRONT':'BACK')+' of your '+docName());
+ const startBar='<button type="button" id="cX">✕ Close</button><button type="button" class="shut" id="cS" aria-label="Take photo"></button><button type="button" id="cF">🔄 Flip</button>';
+ o.innerHTML='<div class="stage"><video playsinline muted autoplay></video><img class="shot" alt="" hidden><div class="frame'+(selfie?' face':'')+'"></div><div class="hint">'+(selfie?'Put your face inside the oval. Good light, look at the camera.':'Fit '+esc(what)+' inside the frame. Show all four edges.')+'</div></div><div class="bar">'+startBar+'</div>';
+ document.body.appendChild(o);
+ const v=o.querySelector('video'),stage=o.querySelector('.stage'),fr=o.querySelector('.frame'),shot=o.querySelector('.shot'),bar=o.querySelector('.bar');
+ let stream=null,facing=selfie?'user':'environment',closed=false,result=null;
+ function size(){const W=stage.clientWidth,H=stage.clientHeight;let w,h;
+  if(selfie){h=Math.min(H*0.7,W*0.9/0.75);w=h*0.75;}else{w=Math.min(W*0.92,H*0.62*r);h=w/r;}
+  fr.style.width=Math.round(w)+'px';fr.style.height=Math.round(h)+'px';}
+ size();window.addEventListener('resize',size);
+ function stop(){closed=true;window.removeEventListener('resize',size);if(stream)stream.getTracks().forEach(t=>t.stop());if(result)URL.revokeObjectURL(result.url);o.remove();}
+ async function start(){if(stream)stream.getTracks().forEach(t=>t.stop());
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}},audio:false});}
+  catch(e){if(closed)return;stop();flag(kind,(e&&e.name==='NotAllowedError'?'the camera is blocked. Allow camera access for this site in your browser settings, or upload a photo instead.':'no camera could be opened. You can upload a photo instead.'));return;}
+  if(closed){stream.getTracks().forEach(t=>t.stop());return;}
+  v.srcObject=stream;v.style.transform=facing==='user'?'scaleX(-1)':'none';v.play().catch(()=>{});}
+ // the part of the camera picture that is inside the frame, at full camera quality
+ function cut(){
+  const vw=v.videoWidth,vh=v.videoHeight;if(!vw)return null;const cw=stage.clientWidth,ch=stage.clientHeight,sc=Math.max(cw/vw,ch/vh),offx=(vw*sc-cw)/2,offy=(vh*sc-ch)/2;
+  const fb=fr.getBoundingClientRect(),sb=stage.getBoundingClientRect();let fx=fb.left-sb.left;const fy=fb.top-sb.top,fw=fb.width,fh=fb.height;
+  if(facing==='user')fx=cw-(fx+fw);   // the selfie preview is mirrored; the saved photo is not
+  let sx=(fx+offx)/sc,sy=(fy+offy)/sc,sw=fw/sc,sh=fh/sc;sx=Math.max(0,sx);sy=Math.max(0,sy);sw=Math.min(sw,vw-sx);sh=Math.min(sh,vh-sy);
+  const k=Math.min(1,2000/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext('2d').drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);return c;}
+ function wire(){o.querySelector('#cX').onclick=stop;o.querySelector('#cF').onclick=()=>{facing=facing==='user'?'environment':'user';start();};o.querySelector('#cS').onclick=snap;}
+ function review(){bar.innerHTML='<button type="button" id="cR">↺ Retake</button><button type="button" class="ok" id="cU">✓ Use this photo</button>';
+  o.querySelector('#cR').onclick=()=>{URL.revokeObjectURL(result.url);result=null;shot.hidden=true;fr.style.display='';v.play().catch(()=>{});bar.innerHTML=startBar;wire();};
+  o.querySelector('#cU').onclick=()=>{const f=result.file;stop();chooseFile(kind,f,true);};}
+ function snap(){const c=cut();if(!c)return;c.toBlob(b=>{if(!b)return;const f=new File([b],kind+'-'+Date.now()+'.jpg',{type:'image/jpeg'});result={file:f,url:URL.createObjectURL(b)};v.pause();shot.src=result.url;shot.style.objectFit='contain';shot.hidden=false;fr.style.display='none';review();},'image/jpeg',0.92);}
+ wire();start();
+}
+document.querySelectorAll('[data-camera]').forEach(b=>b.addEventListener('click',()=>openCamera(b.dataset.camera)));
 function lock(html){form.querySelectorAll('input,textarea,button,select').forEach(e=>e.disabled=true);stageBox.style.display='block';stageBox.innerHTML=html;}
 (async()=>{try{const r=await fetch('/api/ads/orders/current',{credentials:'same-origin'}),d=await r.json();ORDER=d;
  if(!d.order||d.stage==='payment'||d.stage==='none'){lock('No paid advert found. <a href="ad-sense-home.html" style="color:#087fe8">Choose a level and a job, then pay first →</a>');return;}
@@ -88,21 +149,22 @@ function lock(html){form.querySelectorAll('input,textarea,button,select').forEac
  if(d.identity&&d.identity.status==='rejected'){stageBox.style.display='block';stageBox.style.background='#fee2e2';stageBox.style.borderColor='#fca5a5';stageBox.style.color='#991b1b';stageBox.textContent='Your last documents were not accepted: '+(d.identity.reason||'please try again')+'. Please submit them again.';}
  else {stageBox.style.display='block';stageBox.textContent='Advert: '+d.order.level+' — '+d.order.job+'. Enter your details exactly as on your ID and exactly as in your business information.';}
 }catch(e){status.textContent=e.message;}})();
-async function put(url,blob){const r=await fetch(url,{method:'PUT',body:blob,credentials:'same-origin',headers:{'Content-Type':blob.type||'application/octet-stream'}});let d={};try{d=await r.json();}catch(_){}if(!r.ok||!d.success)throw Error(d.message||'Could not upload a document.');}
+async function put(url,blob,kind){let r,d={};try{r=await fetch(url,{method:'PUT',body:blob,credentials:'same-origin',headers:{'Content-Type':blob.type||'application/octet-stream'}});}catch(e){throw Object.assign(Error(NAMES[kind]+': no connection while uploading. Please try again.'),{kind});}try{d=await r.json();}catch(_){}if(!r.ok||!d.success)throw Object.assign(Error(NAMES[kind]+': '+(d.message||'could not be uploaded. Please take this photo again.')),{kind});}
 form.addEventListener('submit',async e=>{
  e.preventDefault();if(!form.reportValidity())return;if(!ORDER||!ORDER.order)return;
- if(!chosen.front){status.textContent='Please take or upload a photo of the front of your ID.';return;}
- if(!chosen.selfie){status.textContent='Please take or upload your selfie.';return;}
+ if(!chosen.front){flag('front','please take or upload a photo of the front of your ID.');return;}
+ if(!chosen.selfie){flag('selfie','please take or upload your selfie.');return;}
  submitBtn.disabled=true;
- try{const id=ORDER.order.id,names={front:'front of your ID',back:'back of your ID',selfie:'selfie'};
-  for(const kind of ['front','back','selfie']){const f=chosen[kind];if(!f)continue;status.textContent='Uploading '+names[kind]+' securely…';
-   const blob=f.type==='application/pdf'?f:await shrink(f,2000,0.9);await put('/api/ads/orders/'+id+'/identity/'+kind,blob);}
-  status.textContent='Checking your details…';
+ try{const id=ORDER.order.id,ready={};
+   for(const kind of ['front','back','selfie']){const f=chosen[kind];if(!f)continue;status.textContent='Preparing '+NAMES[kind]+'…';
+    try{ready[kind]=f.type==='application/pdf'?f:await shrink(f,2000,0.9);}catch(e){throw Object.assign(Error(NAMES[kind]+': this photo could not be read. Please take it again.'),{kind});}}
+   for(const kind of ['front','back','selfie']){if(!ready[kind])continue;status.textContent='Uploading '+NAMES[kind]+' securely…';await put('/api/ads/orders/'+id+'/identity/'+kind,ready[kind],kind);}
+   status.textContent='Checking your details…';
   const body={};for(const k of ['legalName','dateOfBirth','idType','idNumber','residentialAddress','phone','country','city'])body[k]=form.elements[k].value;
   const r=await fetch('/api/ads/identity-verification',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)});const d=await r.json();
   if(!r.ok||!d.success)throw Error(d.message||'Submission failed.');
   form.reset();lock('⏳ <b>'+(d.message||'Documents submitted. Your verification is pending review.')+'</b>');status.textContent='';
- }catch(err){status.textContent=err.message;submitBtn.disabled=false;}
+ }catch(err){if(err.kind){flag(err.kind,err.message.replace(NAMES[err.kind]+': ',''));}else status.textContent=err.message;submitBtn.disabled=false;}
 });
 </script><script>/*vico-menu*/
 /* =====================================================
