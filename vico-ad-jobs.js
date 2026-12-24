@@ -362,9 +362,13 @@ module.exports = function makeAdJobs({ app, db, requireAuth, requireAdmin, comme
         await t.run("DELETE FROM ad_job_id_files WHERE order_id = ?", [id]);                                // the photos are deleted as soon as a decision is made
         await t.run("UPDATE ad_job_orders SET status = ?, updated_at = ? WHERE id = ?", [d === "approve" ? "verified" : "id_rejected", now(), id]); });
       await audit(id, "admin", "identity_" + d, reason);
-      await notify(o.email, d === "approve" ? "Your identity is verified. The Vico team will now prepare your advert." : "Your identity could not be verified: " + reason, "ad-identity-verification.html");
-      res.json({ success: true });
+      await notify(o.email, d === "approve" ? "Your identity is verified. Your advert is being published now." : "Your identity could not be verified: " + reason, d === "approve" ? "ad-publishing.html" : "ad-identity-verification.html");
+      if (d === "approve") publisher.publishOrder(id).catch(() => {});      // straight to the Marketplace, Short Videos and live rooms, nobody has to do it by hand
+      res.json({ success: true, published: d === "approve" });
     } catch (e) { console.error(e); bad(res, 500, "Could not save the decision."); } });
-  return { ready };
+  // ---- AUTOMATIC PUBLISHING: the moment an advert is verified the site puts it in the Marketplace, Short Videos and live rooms (vico-ad-publish.js) ----
+  const publisher = require("./vico-ad-publish")({ app, db, requireAuth, notify, audit });
+  publisher.start();
+  return { ready, publisher };
 };
 Object.assign(module.exports, { findJob, quoteFor, classifyAd, customQuote, searchAds, cleanJobText, normText, normPhone, compareIdentity, stageOf, sniffImage, sniffVideo, cleanProfile, cleanIdentity, encryptBuf, decryptBuf, CATALOG, ID_TYPES, PLACEMENT_CHOICES });

@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Publishing your advert | Vico Pay Live</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f2f7ff;color:#19345f;font-family:Arial,sans-serif}
+.top{background:linear-gradient(100deg,#062a75,#087fe8);color:#fff;padding:15px 4%}.brand{max-width:800px;margin:auto;font-size:18px;font-weight:900}.brand b{display:inline-grid;place-items:center;background:linear-gradient(145deg,#8ceaff,#7041d8);width:38px;height:38px;border-radius:12px;margin-right:9px}.brand small{display:block;margin-left:49px;font-size:10px;color:#cdeaff;letter-spacing:1px}
+.wrap{width:min(680px,92%);margin:26px auto 45px}.panel{background:#fff;border:1px solid #dce9f8;border-radius:20px;padding:clamp(20px,4vw,30px);box-shadow:0 14px 38px #174b8510;text-align:center}
+h1{font-size:clamp(24px,5vw,32px);color:#10285b;margin:12px 0 8px}.sub{font-size:14.5px;line-height:1.6;color:#4d6285;margin:0 0 18px}
+.spin{width:70px;height:70px;margin:6px auto 4px;border-radius:50%;border:7px solid #dbeafe;border-top-color:#087fe8;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.big{font-size:64px;line-height:1;margin:6px 0}
+.bar{height:10px;border-radius:8px;background:#e1ecfa;overflow:hidden;margin:14px 0 6px}.bar i{display:block;height:100%;width:6%;background:linear-gradient(90deg,#087fe8,#21b6ef);border-radius:8px;transition:width .6s ease}
+.small{font-size:12.5px;color:#687d99}
+.steps{list-style:none;margin:18px 0 6px;padding:0;text-align:left}.steps li{display:flex;gap:12px;align-items:flex-start;padding:13px 12px;border:1px solid #e3edf9;border-radius:14px;margin-bottom:9px;background:#fbfdff}
+.steps .ic{font-size:22px;width:30px;text-align:center;flex:none}.steps b{display:block;font-size:14.5px}.steps span.d{font-size:12.5px;color:#687d99}
+.steps li.done{background:#f0fdf4;border-color:#bbf7d0}.steps li.work .ic{animation:pu 1s ease-in-out infinite}@keyframes pu{50%{transform:scale(1.25)}}
+.steps a{display:inline-block;margin-top:6px;font-size:13px;font-weight:800;color:#087fe8;text-decoration:none}
+.note{background:#eef6ff;border:1px solid #cfe3fb;color:#1e4a84;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55;margin-top:14px;text-align:left}
+.warn{background:#fff1f1;border-color:#fecaca;color:#991b1b}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;background:linear-gradient(100deg,#087fe8,#21b6ef);color:#fff;font-size:14px;font-weight:900;text-decoration:none;margin-top:12px}.btn.alt{background:#fff;color:#087fe8;border:1px solid #bcd6f5}
+@media(prefers-reduced-motion:reduce){.spin,.steps li.work .ic{animation:none}}
+</style></head><body><script src="auth.js"></script><script>VicoAuth.requireLogin();</script>
+<header class="top"><div class="brand"><b>V</b>Vico Pay Live<small>VICO AD CENTER</small></div></header>
+<main class="wrap"><section class="panel" id="panel" aria-live="polite">
+<div class="spin" id="spin" role="status" aria-label="Loading"></div>
+<h1 id="h">Checking your advert…</h1>
+<p class="sub" id="sub">One moment please.</p>
+<div id="barBox" hidden><div class="bar"><i id="barI"></i></div><div class="small" id="barT"></div></div>
+<ul class="steps" id="steps"></ul>
+<div id="extra"></div>
+</section></main>
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i);},orderId=null,t0=Date.now(),timer=0,tip=0,lastState="",fails=0;
+ function esc(t){var d=document.createElement("div");d.textContent=t==null?"":String(t);return d.innerHTML;}
+ var ICON={pending:"⏳",working:"🔄",retrying:"🔄",done:"✅",skipped:"➖",manual:"🤝"};
+ var TIPS=["Creating your product page in the Marketplace…","Adding your pictures to the gallery…","Putting your video in the Short Videos feed…","Setting up your Sponsored card for live rooms…","Almost there. Please do not worry, this page is working."];
+ function api(p){return fetch(p,{credentials:"same-origin",headers:window.VicoAuth&&VicoAuth.getToken&&VicoAuth.getToken()?{Authorization:"Bearer "+VicoAuth.getToken()}:{}}).then(function(r){return r.json().catch(function(){return{};});});}
+ function steps(list){$("steps").innerHTML=(list||[]).map(function(s){
+  var cls=s.state==="done"?"done":(s.state==="working"||s.state==="retrying"||s.state==="pending")?"work":"";
+  var d=s.state==="done"?(s.detail||"Published"):s.state==="skipped"?(s.detail||"Not needed"):s.state==="manual"?s.detail:s.state==="retrying"?"Trying again automatically…":s.state==="working"?"Publishing now…":"Waiting…";
+  return '<li class="'+cls+'"><span class="ic">'+(ICON[s.state]||"⏳")+'</span><div><b>'+esc(s.label)+'</b><span class="d">'+esc(d)+'</span>'+(s.url?'<br><a href="'+esc(s.url)+'">'+(s.key==="marketplace"?"See your product page →":s.key==="video"?"Watch your video →":"Open →")+'</a>':"")+'</div></li>';}).join("");}
+ function show(h,sub,opts){opts=opts||{};$("h").textContent=h;$("sub").textContent=sub;$("spin").style.display=opts.spin===false?"none":"block";$("barBox").hidden=!opts.bar;$("extra").innerHTML=opts.html||"";}
+ function render(d){
+  var st=d.state;
+  if(st==="waiting_review"){show("Your ID is being checked","As soon as the Vico team approves your ID, your advert is published automatically. You do not need to do anything or press anything. This page updates by itself, and you will also get a notification.",{html:'<div class="note">⏳ Your documents were received. You can leave this page and come back later.</div>'});steps([]);return 8000;}
+  if(st==="need_id"){show("One step is left","Your advert is ready, but your identity has not been sent yet.",{spin:false,html:'<a class="btn" href="ad-identity-verification.html">Verify my identity →</a>'});steps([]);return 0;}
+  if(st==="not_ready"){show("Finish your business information","Your advert needs your business information first.",{spin:false,html:'<a class="btn" href="ad-business-information.html">Continue →</a>'});steps([]);return 0;}
+  if(st==="rejected"){show("Your ID was not accepted","Your advert is not published because the verification did not pass.",{spin:false,html:'<div class="note warn"><b>Reason:</b> '+esc(d.reason||"Please send clear documents again.")+'</div><a class="btn" href="ad-identity-verification.html">Send my documents again →</a>'});steps([]);return 0;}
+  var list=d.steps||[],done=list.filter(function(s){return["done","skipped","manual"].indexOf(s.state)>=0;}).length,pct=list.length?Math.max(8,Math.round(done/list.length*100)):8;
+  steps(list);
+  if(st==="live"){show("🎉 Your advert is live!","Your product is now published in Vico. People can see it, call you and message you.",{spin:false,html:'<div class="note">'+(list.some(function(s){return s.state==="manual";})?"TikTok is outside Vico, so the Vico team will contact you about that one. ":"")+'Your advert appears in the places below. Open any of them to check how it looks.</div><a class="btn" href="vico-marketplace.html">Open the Marketplace</a><a class="btn alt" href="vico-videos.html">Open Short Videos</a><a class="btn alt" href="ad-sense-home.html">Back to Ad Center</a>'});$("spin").outerHTML='<div class="big" id="spin">✅</div>';return 0;}
+  show("Publishing your advert…",TIPS[tip%TIPS.length],{bar:true});$("barI").style.width=pct+"%";$("barT").textContent=done+" of "+list.length+" places finished · "+Math.round((Date.now()-t0)/1000)+" seconds. This takes seconds, not minutes.";tip++;return 2500;
+ }
+ function poll(){
+  if(!orderId)return;
+  api("/api/ads/orders/"+orderId+"/publish-status").then(function(d){
+   if(!d.success){fails++;if(fails>3)show("We could not check your advert","Please check your internet and refresh this page. Your advert is safe.",{spin:false});timer=setTimeout(poll,5000);return;}
+   fails=0;var next=render(d);if(next)timer=setTimeout(poll,next);
+  }).catch(function(){fails++;timer=setTimeout(poll,5000);});
+ }
+ api("/api/ads/orders/current").then(function(d){
+  if(!d.success||!d.order||d.stage==="none"||d.stage==="payment"){show("No advert found","Choose a level and a job, then pay first.",{spin:false,html:'<a class="btn" href="ad-sense-home.html">Go to Ad Center →</a>'});return;}
+  orderId=d.order.id;poll();
+ }).catch(function(){show("We could not load your advert","Please refresh this page.",{spin:false});});
+})();
+</script></body></html>

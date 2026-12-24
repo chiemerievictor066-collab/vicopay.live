@@ -144,8 +144,8 @@ function lock(html){form.querySelectorAll('input,textarea,button,select').forEac
 (async()=>{try{const r=await fetch('/api/ads/orders/current',{credentials:'same-origin'}),d=await r.json();ORDER=d;
  if(!d.order||d.stage==='payment'||d.stage==='none'){lock('No paid advert found. <a href="ad-sense-home.html" style="color:#087fe8">Choose a level and a job, then pay first →</a>');return;}
  if(d.stage==='profile'){location.href='ad-business-information.html';return;}if(d.order&&['big-business','company','national'].includes(d.order.tier)){location.href='ad-organisation-verification.html';return;}
- if(d.stage==='review'){lock('⏳ <b>Your documents are being checked.</b> The Vico team will review them and you will get a notification. Nothing more is needed from you now.');return;}
- if(d.stage==='verified'){lock('✅ <b>Your identity is verified.</b> The Vico team will now prepare your advert ('+d.order.level+' — '+d.order.job+').');return;}
+ if(d.stage==='review'){lock('⏳ <b>Your documents are being checked.</b> As soon as the Vico team approves them, your advert is published automatically in the Marketplace, Short Videos and live rooms. Nothing more is needed from you. <a href="ad-publishing.html" style="color:#087fe8">Watch the progress →</a>');setInterval(function(){fetch('/api/ads/orders/current',{credentials:'same-origin'}).then(r=>r.json()).then(x=>{if(x&&x.stage==='verified')location.href='ad-publishing.html';}).catch(()=>{});},10000);return;}
+ if(d.stage==='verified'){lock('✅ <b>Your identity is verified.</b> Opening your advert page…');location.href='ad-publishing.html';return;}
  if(d.identity&&d.identity.status==='rejected'){stageBox.style.display='block';stageBox.style.background='#fee2e2';stageBox.style.borderColor='#fca5a5';stageBox.style.color='#991b1b';stageBox.textContent='Your last documents were not accepted: '+(d.identity.reason||'please try again')+'. Please submit them again.';}
  else {stageBox.style.display='block';stageBox.textContent='Advert: '+d.order.level+' — '+d.order.job+'. Enter your details exactly as on your ID and exactly as in your business information.';}
 }catch(e){status.textContent=e.message;}})();

@@ -77,7 +77,7 @@ app.use((req, res, next) => {
   next();
 });
 const SITE_DIR = __dirname;
-const BROWSER_SCRIPTS = new Set(["auth.js", "google-signin.js", "vico-ui.js", "vico-next.js", "vico-menu.js", "vico-currency.js", "live-effects.js", "vico-gifts.js", "vico-video-editor.js", "vico-chat-button.js", "go-live-studio.js", "forex-lab.js", "vip-ui.js", "vip-entrance.js", "share-menu.js", "gm-nav.js", "vico-shell.js", "vico-buy.js", "vico-social.js", "vico-live-panel.js", "vico-pin.js", "vico-animal-filters.js", "campaigns-ui.js", "campaign-calendar.js", "vico-messages-app.js", "vico-sw.js", "vico-install.js", "vico-ring.js", "vico-call-ui.js", "ad-search.js", "vico-watch-discovery.js"]);
+const BROWSER_SCRIPTS = new Set(["auth.js", "google-signin.js", "vico-ui.js", "vico-next.js", "vico-menu.js", "vico-currency.js", "live-effects.js", "vico-gifts.js", "vico-video-editor.js", "vico-chat-button.js", "vico-live-ads.js", "forex-plus-data.js", "forex-plus-calcs.js", "forex-plus-app.js", "go-live-studio.js", "forex-lab.js", "vip-ui.js", "vip-entrance.js", "share-menu.js", "gm-nav.js", "vico-shell.js", "vico-buy.js", "vico-social.js", "vico-live-panel.js", "vico-pin.js", "vico-animal-filters.js", "campaigns-ui.js", "campaign-calendar.js", "vico-messages-app.js", "vico-sw.js", "vico-install.js", "vico-ring.js", "vico-call-ui.js", "ad-search.js", "vico-watch-discovery.js"]);
 // gift videos are ordinary files next to the HTML pages: gift-rose.mp4, gift-lion.mp4 ... (there is NO gifts folder)
 const GIFT_VIDEO = /^gift-[a-z0-9-]+\.(mp4|jpg)$/;   // gift videos + their small thumbnails
 const VIP_FX_IMG = /^(vipfx-[a-z0-9-]+\.webp|vico-art-[a-z0-9-]+\.jpg|vico-animals\.webp|vico-ai-guide\.gif|vico-promo-(?:hero|vip|notvip|celebrate|benefits)\.jpg|vico-bc-(?:hero|shield|support)\.jpg)$/;   // VIP emoji / avatar / sticker / frame pictures used by the live Effects
@@ -3517,6 +3517,9 @@ const feat = require("./features")({
 
 // Forex Academy: paid membership, lessons, practice-trading saves
 const forex = require("./forex")({ app, db, axios, getAuthEmail, requireAuth, requireAdmin });
+// Forex Academy Plus: Groq AI tutor, journal, live class, Q&A, contact the director (reads the membership kept by forex.js)
+const forexPlus = require("./forex-plus")({ app, db, axios, requireAuth, requireAdmin });
+forexPlus.migrate().catch((e) => console.error("forex-plus migrate:", e.message));
 
 // Help Center: support tickets + replies
 require("./support")({ app, db, requireAuth, requireAdmin });

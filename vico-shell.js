@@ -67,7 +67,7 @@
       (b ? '<span class="vs-badge ' + b[0] + '">' + b[1] + " " + esc(it.badge) + "</span>" : "") + (it.discount ? '<span class="vs-off">-' + it.discount + "%</span>" : "") + (o.sponsored ? '<span class="vs-sp">Sponsored</span>' : "") + "</div>" +
       '<div class="vs-bd"><div class="vs-t">' + esc(it.title) + "</div>" +
       '<div class="vs-rate">' + (r.count ? stars(r.avg) + " <b>" + r.avg.toFixed(1) + "</b> (" + (r.count >= 1000 ? (r.count / 1000).toFixed(1) + "K" : r.count) + ")" : '<span style="font-weight:700">No ratings yet</span>') + "</div>" +
-      '<div class="vs-price"><b>' + money(it.price) + "</b>" + (it.oldPrice ? "<s>" + money(it.oldPrice) + "</s>" : "") + "</div>" +
+      '<div class="vs-price"><b>' + (Number(it.price) > 0 ? money(it.price) : "Contact for price") + "</b>" + (it.oldPrice ? "<s>" + money(it.oldPrice) + "</s>" : "") + "</div>" +
       '<div class="vs-foot"><div class="vs-store">' + icon("store", 18) + "<span>" + esc(it.seller ? it.seller.displayName : "") + "</span></div>" +
       (it.status === "sold" ? '<span class="vs-store" style="color:#b91c1c">Sold</span>' : '<button class="vs-btn vs-buy" type="button" data-id="' + it.id + '">' + icon("cart", 17) + " Buy Now</button>") + "</div></div></div>";
   }
