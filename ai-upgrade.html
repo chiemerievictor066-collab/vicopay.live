@@ -1,0 +1,84 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Upgrade your AI access | VicoPay</title><style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#101d30;--line:#243751;--text:#eaf2ff;--muted:#9db0c9;--blue:#3288ff;--cyan:#36d3e8;--gold:#f0bf57;--green:#38c98a;--red:#ff8a8a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#10284a 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif}
+header{padding:16px clamp(14px,4vw,40px);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.brand{font-weight:800;font-size:19px}.brand span{color:var(--cyan)}a{color:#8dc5ff;text-decoration:none}
+main{max-width:980px;margin:auto;padding:22px clamp(12px,3vw,28px) 60px}.hero{text-align:center;margin-bottom:18px}.hero h1{font-size:clamp(26px,5vw,38px);margin:6px 0}.muted{color:var(--muted)}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:1.5px;font-weight:800;text-transform:uppercase}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cur{display:inline-flex;background:#0b1a2e;border:1px solid var(--line);border-radius:30px;padding:4px}.cur button{border:0;background:none;color:var(--muted);padding:9px 18px;border-radius:24px;font-weight:800;cursor:pointer;font-size:14px}.cur button.on{background:linear-gradient(110deg,#1765cb,#167eaa);color:#fff}
+.bar{height:10px;background:#0b1a2e;border-radius:6px;overflow:hidden;margin:10px 0 4px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#38c98a,#f0bf57,#ff8a8a);transition:width .5s}
+.plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.plan{position:relative;background:#0e1b2e;border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px}.plan.best{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.plan .tag{position:absolute;top:-10px;left:12px;background:var(--gold);color:#241a00;font-size:11px;font-weight:800;border-radius:12px;padding:2px 9px}.plan h3{margin:4px 0 0;font-size:17px}.price{font-size:28px;font-weight:800}.per{color:var(--muted);font-size:12px}
+button.pay,a.pay{display:block;text-align:center;border:0;border-radius:11px;padding:12px;background:linear-gradient(110deg,#1765cb,#167eaa);color:#fff;font-weight:800;font-size:15px;cursor:pointer;margin-top:auto}button.pay:disabled{opacity:.45;cursor:not-allowed}
+.join{border-color:#1d5a78;background:#0f2a3d}.ok{color:var(--green);font-weight:700}.err{color:var(--red);font-weight:700}ul.f{margin:8px 0 0;padding-left:20px;color:#cfe0fa}.small{font-size:12.5px;color:var(--muted)}
+.notice{border-radius:12px;padding:12px 14px;margin-bottom:14px;background:#2a2412;border:1px solid #5d4a1a;color:#f4d48a}.notice.good{background:#0e2a22;border-color:#1f6a4f;color:#8ef0c4}
+@media(max-width:860px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.plans{grid-template-columns:1fr}}
+</style></head><body>
+<header><div class="brand">Vico<span>Pay</span> · AI access</div><nav class="row"><a href="forex.html">Forex Academy</a><a href="forex-plus.html">Academy Plus</a><a href="home.html">Home</a></nav></header>
+<main>
+<div class="hero"><div class="eyebrow">Upgrade</div><h1>Keep learning with AI</h1><p class="muted">Reading the lesson notes is always free. AI teaching, practice trading and the tools need the one-time Academy payment, and every member gets <b id="baseLimit">25</b> AI questions a day. Need more? Add an AI plan.</p>
+<div class="cur" role="group" aria-label="Currency"><button type="button" data-c="NGN">₦ Naira</button><button type="button" data-c="USD">$ Dollar</button></div></div>
+<div id="notice"></div>
+<section class="panel" id="statusBox"><div class="muted">Checking your account…</div></section>
+<section class="panel join" id="joinBox" hidden>
+ <div class="eyebrow">Step 1</div><h2 style="margin:4px 0">Join the Forex Academy</h2>
+ <div class="price" id="joinPrice"></div><div class="small" id="joinDays"></div>
+ <ul class="f"><li>AI tutor with 12 study modes (25 questions a day)</li><li>Practice trading, calculators, journal and quizzes</li><li>Live classes, Q&amp;A and the director's contact</li></ul>
+ <div class="row" style="margin-top:12px"><button class="pay" id="joinBtn" type="button" style="max-width:340px"></button></div><div class="small" id="joinMsg"></div>
+</section>
+<section class="panel" id="plansBox" hidden>
+ <div class="eyebrow" id="stepTag">AI plans</div><h2 style="margin:4px 0">Need more AI questions?</h2>
+ <p class="muted" id="passText">An AI plan lifts your daily limit for the days you buy. Plans add up if you buy again.</p>
+ <div class="plans" id="plans"></div><div class="small" id="payMsg" style="margin-top:10px" aria-live="polite"></div>
+</section>
+<p class="small" style="text-align:center">Prices are charged by Paystack in the currency you choose. Education only: the AI teaches and never gives guaranteed trading signals. Questions? <a href="forex-plus.html#contact">Contact the director</a>.</p>
+</main>
+<script src="auth.js"></script><script src="vico-currency.js"></script>
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i);},esc=function(t){var d=document.createElement("div");d.textContent=t==null?"":String(t);return d.innerHTML;};
+ var cur=(window.VicoCurrency&&VicoCurrency.get())||"NGN",P=null,ST=null,qs=new URLSearchParams(location.search);
+ var money=function(usd,ngn){return cur==="USD"?"$"+Number(usd).toLocaleString(undefined,{maximumFractionDigits:2}):"₦"+Number(ngn).toLocaleString();};
+ function api(u,o){o=o||{};o.headers=Object.assign({"Content-Type":"application/json"},o.headers||{});return fetch(u,o).then(function(r){return r.json().catch(function(){return{success:false,message:"Unreadable answer from the server."};}).then(function(d){d._status=r.status;return d;});});}
+ function setCur(c){cur=c;if(window.VicoCurrency)VicoCurrency.set(c);document.querySelectorAll(".cur button").forEach(function(b){b.classList.toggle("on",b.dataset.c===c);});draw();}
+ document.querySelector(".cur").onclick=function(e){var b=e.target.closest("button");if(b)setCur(b.dataset.c);};
+ if(window.VicoCurrency)VicoCurrency.on(function(c){if(c!==cur){cur=c;document.querySelectorAll(".cur button").forEach(function(b){b.classList.toggle("on",b.dataset.c===c);});draw();}});
+ function notice(t,good){$("notice").innerHTML=t?'<div class="notice'+(good?" good":"")+'">'+t+'</div>':"";}
+ function fmtDate(ms){return new Date(ms).toLocaleDateString(undefined,{day:"numeric",month:"long",year:"numeric"});}
+ function draw(){
+  if(!P)return; document.querySelectorAll(".cur button").forEach(function(b){b.classList.toggle("on",b.dataset.c===cur);});
+  $("baseLimit").textContent=P.dailyLimit;
+  $("joinPrice").textContent=money(P.base.usd,P.base.ngn);$("joinDays").textContent=P.base.lifetime?"Lifetime access":P.base.days+" days of access per payment";
+  $("joinBtn").textContent="Join now · "+money(P.base.usd,P.base.ngn);
+  var member=ST&&ST.member,signed=ST&&ST.signedIn!==false;
+  $("joinBox").hidden=!!member;$("plansBox").hidden=false;
+  $("stepTag").textContent=member?"AI plans":"Step 2 · AI plans (after you join)";
+  $("plans").innerHTML=P.plans.map(function(p){var best=p.id==="1m";return '<div class="plan'+(best?" best":"")+'">'+(best?'<span class="tag">Most popular</span>':"")+'<h3>'+esc(p.label)+'</h3><div class="price">'+money(p.usd,p.ngn)+'</div><div class="per">about '+(cur==="USD"?"$"+p.perDayUsd:"₦"+Math.round(p.ngn/p.days).toLocaleString())+' a day</div><div class="small">Up to '+P.passDailyLimit+' AI questions a day</div><button class="pay" data-plan="'+p.id+'"'+(member?"":" disabled")+'>'+(member?"Choose "+esc(p.label):"Join first")+'</button></div>';}).join("");
+ }
+ function drawStatus(){
+  var box=$("statusBox");
+  if(!ST||ST.signedIn===false){box.innerHTML='<b>Please sign in</b><p class="muted">Sign in with your VicoPay account to join or upgrade.</p><a class="pay" style="max-width:260px" href="join-now.html?next=ai-upgrade.html">Sign in</a>';return;}
+  if(!ST.member){box.innerHTML='<b>You are not a member yet.</b> <span class="muted">Reading notes is free. Join to use the AI tutor and the tools.</span>';return;}
+  var pct=Math.min(100,Math.round(ST.used/ST.limit*100));
+  box.innerHTML='<div class="row" style="justify-content:space-between"><b>Today: '+ST.used+' of '+ST.limit+' AI questions used</b><span class="'+(ST.remaining?"ok":"err")+'">'+(ST.remaining?ST.remaining+" left":"Limit reached")+'</span></div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="small">'+(ST.passActive?'Your AI plan is active until <b>'+fmtDate(ST.passUntil)+'</b> (up to '+ST.limit+' a day).':'Free allowance: '+ST.baseLimit+' a day. It resets every day.')+'</div>';
+ }
+ function load(){
+  return Promise.all([api("/api/forex/ai/plans"),api("/api/forex/status")]).then(function(r){P=r[0];var s=r[1];ST={signedIn:s.signedIn!==false&&!!s.signedIn,member:!!s.member};
+   if(!P||!P.plans)throw 0;
+   if(ST.signedIn)return api("/api/forex/ai/status").then(function(a){if(a.success)ST=Object.assign(ST,a,{signedIn:true});}).catch(function(){});
+  }).then(function(){drawStatus();draw();}).catch(function(){$("statusBox").innerHTML='<span class="err">Could not load the plans. Please refresh.</span>';});
+ }
+ document.addEventListener("click",function(e){
+  var j=e.target.closest("#joinBtn");
+  if(j){if(!ST||!ST.signedIn){location.href="join-now.html?next=ai-upgrade.html";return;}j.disabled=true;$("joinMsg").textContent="Opening the secure payment page…";
+   api("/api/forex/checkout",{method:"POST",body:JSON.stringify({currency:cur})}).then(function(d){if(d.authorization_url)location.href=d.authorization_url;else throw new Error(d.message||"Could not start the payment.");}).catch(function(er){j.disabled=false;$("joinMsg").innerHTML='<span class="err">'+esc(er.message)+'</span>';});return;}
+  var b=e.target.closest("[data-plan]");
+  if(b&&!b.disabled){b.disabled=true;$("payMsg").textContent="Opening the secure payment page…";
+   api("/api/forex/ai/checkout",{method:"POST",body:JSON.stringify({plan:b.dataset.plan,currency:cur})}).then(function(d){if(d.authorization_url)location.href=d.authorization_url;else{b.disabled=false;$("payMsg").innerHTML='<span class="err">'+esc(d.message||"Could not start the payment.")+'</span>';}}).catch(function(){b.disabled=false;$("payMsg").innerHTML='<span class="err">Network problem. Please try again.</span>';});}
+ });
+ // back from Paystack: confirm the payment, then show the new allowance
+ var ref=qs.get("reference")||qs.get("trxref");
+ if(ref){notice("Confirming your payment…");api("/api/forex/verify?reference="+encodeURIComponent(ref)).then(function(d){if(d.success){notice("✅ "+esc(d.message||"Payment confirmed."),true);}else notice("⚠️ "+esc(d.message||"We could not confirm the payment yet. Refresh in a moment."));history.replaceState(null,"","ai-upgrade.html");return load();});}
+ else{var why=qs.get("reason");if(why==="limit")notice("You have used all of today's AI questions. Pick a plan below to keep going now, or come back tomorrow.");if(why==="join")notice("AI teaching and practice are for members. Join once, then your AI plans appear here.");load();}
+ setCur(cur);
+})();
+</script></body></html>

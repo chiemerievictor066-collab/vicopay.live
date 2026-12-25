@@ -49,6 +49,49 @@ module.exports = function (ctx) {
     });
   }
 
+  // ---------- AI ACCESS (one rule for EVERY AI feature on the site) ----------
+  //   1. Reading the lesson notes is free. Anything with AI, practice trading, calculators, quizzes, journal needs the Academy payment (15,000 Naira / $9.99).
+  //   2. A paid member gets FOREX_AI_DAILY_LIMIT AI questions a day (25). It is one shared count: Forex tutor + Vico AI together.
+  //   3. At the limit the person is sent to ai-upgrade.html and can buy an AI plan: 2 days $2, 1 week $7, 1 month $28, 1 year $336 (or the Naira price).
+  //      An active plan lifts the daily limit to FOREX_AI_PASS_DAILY_LIMIT (default 200) for the days bought. Plans stack when bought again.
+  const AI_LIMIT = () => Math.max(1, Math.floor(Number(process.env.FOREX_AI_DAILY_LIMIT || 25)));
+  const AI_PASS_LIMIT = () => Math.max(AI_LIMIT(), Math.floor(Number(process.env.FOREX_AI_PASS_DAILY_LIMIT || 200)));
+  const AI_PLANS = {
+    "2d": { id: "2d", label: "2 days", days: 2, usd: Number(process.env.FOREX_AI_USD_2D || 2) },
+    "1w": { id: "1w", label: "1 week", days: 7, usd: Number(process.env.FOREX_AI_USD_1W || 7) },
+    "1m": { id: "1m", label: "1 month", days: 30, usd: Number(process.env.FOREX_AI_USD_1M || 28) },
+    "1y": { id: "1y", label: "1 year", days: 365, usd: Number(process.env.FOREX_AI_USD_1Y || 336) }
+  };
+  const aiNgn = (p) => Number(process.env["FOREX_AI_NGN_" + p.id.toUpperCase()]) || Math.ceil((p.usd * NGN_PER_USD) / 100) * 100;
+  const aiMinor = (p, cur) => (cur === "USD" ? Math.round(p.usd * 100) : Math.round(aiNgn(p) * 100));
+  const aiPlansOut = () => Object.values(AI_PLANS).map((p) => ({ id: p.id, label: p.label, days: p.days, usd: p.usd, ngn: aiNgn(p), perDayUsd: Number((p.usd / p.days).toFixed(2)) }));
+  const aiReady = (async () => {
+    await db.run("CREATE TABLE IF NOT EXISTS ai_passes (reference TEXT PRIMARY KEY, email TEXT NOT NULL, plan TEXT NOT NULL, currency TEXT NOT NULL, amount_minor BIGINT NOT NULL, starts_at BIGINT NOT NULL, expires_at BIGINT NOT NULL, created_at BIGINT NOT NULL)");
+    await db.run("CREATE INDEX IF NOT EXISTS idx_ai_passes_email ON ai_passes(email, expires_at)");
+    await db.run("CREATE TABLE IF NOT EXISTS ai_daily_usage (email TEXT NOT NULL, usage_day TEXT NOT NULL, calls INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (email, usage_day))");
+  })().catch((e) => { console.error("AI ACCESS MIGRATE ERROR:", e.message); });
+  const dayKey = () => new Date().toISOString().slice(0, 10);
+  async function passUntil(email) {
+    const r = await db.get("SELECT MAX(expires_at) AS until FROM ai_passes WHERE email = ?", [lc(email)]);
+    const until = Number(r && r.until || 0); return until > Date.now() ? until : 0;
+  }
+  async function aiStatus(email) {
+    await aiReady; email = lc(email);
+    const [m, until, u] = await Promise.all([isMember(email), passUntil(email), db.get("SELECT calls FROM ai_daily_usage WHERE email = ? AND usage_day = ?", [email, dayKey()])]);
+    const limit = until ? AI_PASS_LIMIT() : AI_LIMIT(), used = Number(u && u.calls || 0);
+    return { member: m, passActive: !!until, passUntil: until || null, limit, used, remaining: Math.max(0, limit - used), baseLimit: AI_LIMIT() };
+  }
+  // Take one AI question from today's allowance. Returns {ok:true, remaining} or {ok:false, status, code, message, upgradeUrl}.
+  async function aiReserve(email) {
+    await aiReady; email = lc(email);
+    if (!(await isMember(email))) return { ok: false, status: 402, code: "PAYMENT_REQUIRED", message: "AI help is for Forex Academy members. Pay once (" + "₦" + PRICE_NGN.toLocaleString() + " or $" + PRICE_USD + ") to unlock it. Reading the lesson notes stays free.", upgradeUrl: "ai-upgrade.html?reason=join" };
+    const until = await passUntil(email), limit = until ? AI_PASS_LIMIT() : AI_LIMIT();
+    const row = await db.get("INSERT INTO ai_daily_usage (email, usage_day, calls) VALUES (?,?,1) ON CONFLICT (email, usage_day) DO UPDATE SET calls = ai_daily_usage.calls + 1 WHERE ai_daily_usage.calls < ? RETURNING calls", [email, dayKey(), limit]);
+    if (!row) return { ok: false, status: 429, code: "AI_LIMIT", message: "You have used today's " + limit + " AI questions. Choose an AI plan to continue now, or come back tomorrow.", upgradeUrl: "ai-upgrade.html?reason=limit" };
+    return { ok: true, remaining: Math.max(0, limit - Number(row.calls)), limit };
+  }
+  const aiRefund = (email) => db.run("UPDATE ai_daily_usage SET calls = GREATEST(0, calls - 1) WHERE email = ? AND usage_day = ?", [lc(email), dayKey()]).catch(() => {});
+
   // Add access time (used by payments and by the admin grant). Safe to call inside or outside a transaction.
   async function extend(t, email, days, lifetime) {
     email = lc(email);
@@ -67,11 +110,11 @@ module.exports = function (ctx) {
   // Is this Paystack payment one of OUR membership payments, and was enough paid?
   function isForexPayment(payment) {
     const meta = payment && payment.metadata;
-    return !!(meta && typeof meta === "object" && meta.type === "forex_membership");
+    return !!(meta && typeof meta === "object" && (meta.type === "forex_membership" || meta.type === "forex_ai_pass"));
   }
   function checkPayment(payment) {
     if (!payment || payment.status !== "success") return { ok: false, message: "Payment was not successful." };
-    if (!isForexPayment(payment)) return { ok: false, message: "This payment is not a Forex Academy membership." };
+    if (!isForexPayment(payment) || payment.metadata.type !== "forex_membership") return { ok: false, message: "This payment is not a Forex Academy membership." };
     const cur = String(payment.currency || "").toUpperCase();
     if (cur !== "USD" && cur !== "NGN") return { ok: false, message: "Unsupported payment currency." };
     const paid = Number(payment.amount);
@@ -83,7 +126,25 @@ module.exports = function (ctx) {
   }
 
   // Called by the payment page, the verify route and the Paystack webhook. Safe to call many times for one payment.
+  async function activateAiPass(payment) {
+    await aiReady;
+    const meta = payment.metadata || {}, plan = AI_PLANS[String(meta.plan || "")], cur = String(payment.currency || "").toUpperCase();
+    if (!payment || payment.status !== "success") return { ok: false, message: "Payment was not successful." };
+    if (!plan) return { ok: false, message: "Unknown AI plan." };
+    if (cur !== "USD" && cur !== "NGN") return { ok: false, message: "Unsupported payment currency." };
+    if (!(Number(payment.amount) >= aiMinor(plan, cur))) return { ok: false, message: "The amount paid is lower than the plan price." };
+    const email = lc(payment.customer && payment.customer.email), reference = String(payment.reference || "");
+    if (!email || !reference) return { ok: false, message: "Payment details are incomplete." };
+    const out = await db.tx(async (t) => {
+      const cur2 = await t.get("SELECT MAX(expires_at) AS until FROM ai_passes WHERE email = ?", [email]);
+      const start = Math.max(Date.now(), Number(cur2 && cur2.until || 0)), exp = start + plan.days * DAY;
+      const ins = await t.get("INSERT INTO ai_passes (reference, email, plan, currency, amount_minor, starts_at, expires_at, created_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT (reference) DO NOTHING RETURNING reference", [reference, email, plan.id, cur, Number(payment.amount), start, exp, Date.now()]);
+      return { first: !!ins, exp };
+    });
+    return { ok: true, kind: "ai_pass", email, plan: plan.id, label: plan.label, activated: out.first, passUntil: (await passUntil(email)) || out.exp };
+  }
   async function activateFromPayment(payment) {
+    if (payment && payment.metadata && payment.metadata.type === "forex_ai_pass") return activateAiPass(payment);
     const c = checkPayment(payment);
     if (!c.ok) return c;
     const reference = String(payment.reference || "");
@@ -169,11 +230,40 @@ module.exports = function (ctx) {
       if (!r.data || !r.data.status || !payment) return fail(res, 400, "Payment could not be verified.");
       const out = await activateFromPayment(payment);
       if (!out.ok) return fail(res, 400, out.message);
+      if (out.kind === "ai_pass") return ok(res, { kind: "ai_pass", message: out.activated ? "Your " + out.label + " AI plan is active. Enjoy learning!" : "This AI plan payment was already applied.", passUntil: out.passUntil, member: true });
       let message = "This payment was already applied.";
       if (out.activated && out.wasMember && !out.lifetime) message = out.addedDays + " more days were added to your remaining " + out.daysBefore + " days. You now have " + out.daysLeft + " days left.";
       else if (out.activated) message = "Welcome to the Forex Academy! Your access is now active.";
       ok(res, { message, member: out.member, lifetime: !!out.lifetime, daysLeft: out.daysLeft, expiresAt: out.expiresAt, added: !!(out.activated && out.wasMember) });
     } catch (e) { console.error("forex verify:", e.message); fail(res, 500, "Could not verify the payment."); }
+  });
+
+  // ---------- free reading: the lesson NOTES (words only). Quizzes, videos, the AI tutor and practice need the payment ----------
+  app.get("/api/forex/notes", (req, res) => ok(res, { lessons: LESSONS.map((l) => ({ id: l.id, module: l.module, title: l.title, minutes: l.minutes, blocks: l.blocks, takeaway: l.takeaway, quiz: [], video: null })) }));
+
+  // ---------- AI plans (the upgrade page) ----------
+  app.get("/api/forex/ai/plans", (req, res) => ok(res, { base: { usd: PRICE_USD, ngn: PRICE_NGN, days: DAYS, lifetime: DAYS === 0 }, plans: aiPlansOut(), dailyLimit: AI_LIMIT(), passDailyLimit: AI_PASS_LIMIT(), ngnPerUsd: NGN_PER_USD }));
+  app.get("/api/forex/ai/status", requireAuth, async (req, res) => {
+    try { ok(res, await aiStatus(req.userEmail)); } catch (e) { console.error("forex ai status:", e.message); fail(res, 500, "Could not read your AI allowance."); }
+  });
+  app.post("/api/forex/ai/checkout", requireAuth, async (req, res) => {
+    try {
+      const plan = AI_PLANS[String((req.body && req.body.plan) || "")], currency = String((req.body && req.body.currency) || "NGN").toUpperCase();
+      if (!plan) return fail(res, 400, "Choose an AI plan.");
+      if (currency !== "USD" && currency !== "NGN") return fail(res, 400, "Choose USD or NGN.");
+      if (!(await isMember(req.userEmail))) return res.status(402).json({ success: false, code: "PAYMENT_REQUIRED", message: "Join the Forex Academy first (" + "₦" + PRICE_NGN.toLocaleString() + " or $" + PRICE_USD + "). AI plans can be added after that.", upgradeUrl: "ai-upgrade.html?reason=join" });
+      const key = process.env.PAYSTACK_SECRET_KEY; if (!key) return fail(res, 500, "Payments are not set up yet (PAYSTACK_SECRET_KEY is missing).");
+      const body = { email: req.userEmail, amount: aiMinor(plan, currency), currency, metadata: { type: "forex_ai_pass", website: "Victopay", plan: plan.id, currency }, callback_url: `${process.env.APP_URL || "http://localhost:3000"}/ai-upgrade.html?paid=1` };
+      let r;
+      try { r = await axios.post("https://api.paystack.co/transaction/initialize", body, { headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" } }); }
+      catch (e) {
+        const msg = (e.response && e.response.data && e.response.data.message) || e.message; console.error("Forex AI checkout error:", msg);
+        if (currency === "USD") return fail(res, 400, "Dollar payments are not available on this account right now. Please switch to Naira and try again.");
+        return fail(res, 400, msg || "Could not start the payment.");
+      }
+      if (!r.data || !r.data.status) return fail(res, 400, (r.data && r.data.message) || "Could not start the payment.");
+      ok(res, { authorization_url: r.data.data.authorization_url, reference: r.data.data.reference, currency, plan: plan.id, amount: currency === "USD" ? plan.usd : aiNgn(plan) });
+    } catch (e) { console.error("forex ai checkout:", e.message); fail(res, 500, "Could not start the payment."); }
   });
 
   // ---------- members only ----------
@@ -221,5 +311,5 @@ module.exports = function (ctx) {
     } catch (e) { console.error("forex grant:", e.message); fail(res, 500, "Could not grant access."); }
   });
 
-  return { activateFromPayment, isForexPayment, isMember, checkPayment, _minorFor: minorFor };
+  return { activateFromPayment, isForexPayment, isMember, checkPayment, _minorFor: minorFor, ai: { status: aiStatus, reserve: aiReserve, refund: aiRefund, plans: aiPlansOut, ready: aiReady } };
 };

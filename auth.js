@@ -23,12 +23,13 @@
       localStorage.setItem(TOKEN_KEY, token);
       localStorage.setItem("vicoPayEmail", user.email);
       localStorage.setItem("vicoPayUser", user.email);
-      localStorage.setItem("vicoPayDisplayName", user.displayName || user.email);
+      localStorage.setItem("vicoPayUsername", user.username || user.handle || "");
+      localStorage.setItem("vicoPayDisplayName", user.username || user.displayName || user.email);
       localStorage.setItem("vicoPayRemember", remember ? "true" : "false");
     },
 
     clear: function () {
-      ["vicoPayToken", "vicoPayEmail", "vicoPayUser", "vicoPayDisplayName", "vicoPayRemember", "vicoPayMe", "vicoPayProfileImage"].forEach(function (k) {
+      ["vicoPayToken", "vicoPayEmail", "vicoPayUser", "vicoPayUsername", "vicoPayDisplayName", "vicoPayRemember", "vicoPayMe", "vicoPayProfileImage"].forEach(function (k) {
         localStorage.removeItem(k);
       });
     },

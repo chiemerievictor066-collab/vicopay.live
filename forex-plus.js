@@ -7,12 +7,12 @@
 //   Live:      GET  /api/forex/plus/live        announcements + upcoming live classes (members); admin posts them
 //   Q&A:       GET/POST /api/forex/plus/questions
 //   Director:  GET  /api/forex/plus/contact-info (public), POST /api/forex/plus/contact (public, rate limited)
-module.exports = function registerForexPlus({ app, db, axios, requireAuth, requireAdmin }) {
+module.exports = function registerForexPlus({ app, db, axios, requireAuth, requireAdmin, ai }) {
+  if (!ai) throw new Error('forex-plus needs the shared AI access rules: pass forex.ai from forex.js');
   // Groq retired llama-3.3-70b-versatile on 16 Aug 2026 for developer accounts, so the default is openai/gpt-oss-120b.
   // If the model in GROQ_MODEL is ever retired, the next ones are tried automatically (GROQ_FALLBACK_MODELS, comma separated).
   const MODELS = [...new Set([process.env.GROQ_MODEL || 'openai/gpt-oss-120b']
     .concat(String(process.env.GROQ_FALLBACK_MODELS || 'openai/gpt-oss-120b,openai/gpt-oss-20b').split(',')).map(s => s.trim()).filter(Boolean))];
-  const DAILY_LIMIT = () => Math.max(1, Number(process.env.FOREX_AI_DAILY_LIMIT || 25));
   const DIRECTOR_PHONE = String(process.env.DIRECTOR_PHONE || '08126977572').replace(/[^0-9+]/g, '');
   const intl = DIRECTOR_PHONE.startsWith('+') ? DIRECTOR_PHONE.slice(1) : DIRECTOR_PHONE.replace(/^0/, '234');
   const ok = (res, data = {}) => res.json({ success: true, ...data });
@@ -32,7 +32,7 @@ module.exports = function registerForexPlus({ app, db, axios, requireAuth, requi
   async function requireMember(req, res, next) {
     await requireAuth(req, res, async () => {
       try {
-        if (!(await isMember(emailOf(req)))) return fail(res, 403, 'Forex Academy membership is required for this feature. Open the main Academy page to join.');
+        if (!(await isMember(emailOf(req)))) return res.status(402).json({ success: false, code: 'PAYMENT_REQUIRED', message: 'This part is for Forex Academy members. Pay once to unlock the AI tutor, practice tools, journal and live class. Reading the lesson notes stays free.', upgradeUrl: 'ai-upgrade.html?reason=join' });
         next();
       } catch (e) { console.error('Forex Plus membership check:', e.message); fail(res, 500, 'Could not verify Academy access.'); }
     });
@@ -42,7 +42,6 @@ module.exports = function registerForexPlus({ app, db, axios, requireAuth, requi
     await db.run(`CREATE TABLE IF NOT EXISTS forex_plus_records (id BIGSERIAL PRIMARY KEY, email TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL, created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL)`);
     await db.run('CREATE INDEX IF NOT EXISTS idx_forex_plus_records_user_kind ON forex_plus_records(email, kind, created_at DESC)');
     await db.run(`CREATE TABLE IF NOT EXISTS forex_plus_progress (email TEXT NOT NULL, feature TEXT NOT NULL, payload TEXT NOT NULL, updated_at BIGINT NOT NULL, PRIMARY KEY(email, feature))`);
-    await db.run(`CREATE TABLE IF NOT EXISTS forex_plus_ai_usage (email TEXT NOT NULL, usage_day TEXT NOT NULL, calls INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(email, usage_day))`);
     await db.run(`CREATE TABLE IF NOT EXISTS forex_plus_watchlist (email TEXT NOT NULL, symbol TEXT NOT NULL, created_at BIGINT NOT NULL, PRIMARY KEY(email, symbol))`);
     await db.run(`CREATE TABLE IF NOT EXISTS forex_plus_contact (id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL, phone TEXT, email TEXT, topic TEXT, message TEXT NOT NULL, account_email TEXT, status TEXT NOT NULL DEFAULT 'new', created_at BIGINT NOT NULL)`);
     await db.run(`CREATE TABLE IF NOT EXISTS forex_plus_announcements (id BIGSERIAL PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, created_at BIGINT NOT NULL)`);
@@ -51,7 +50,7 @@ module.exports = function registerForexPlus({ app, db, axios, requireAuth, requi
   }
 
   // ---------- catalogue: the app sends its own list of working tools; the server adds the server-side ones ----------
-  app.get('/api/forex/plus/catalog', (_req, res) => ok(res, { server: SERVER_FEATURES, models: MODELS.length, dailyLimit: DAILY_LIMIT() }));
+  app.get('/api/forex/plus/catalog', (_req, res) => ok(res, { server: SERVER_FEATURES, models: MODELS.length }));
 
   app.get('/api/forex/plus/dashboard', requireMember, async (req, res) => {
     try {
@@ -66,14 +65,14 @@ module.exports = function registerForexPlus({ app, db, axios, requireAuth, requi
       const wins = closed.filter(t => Number(t.pnl) > 0), losses = closed.filter(t => Number(t.pnl) < 0);
       const gp = wins.reduce((a, t) => a + Number(t.pnl), 0), gl = Math.abs(losses.reduce((a, t) => a + Number(t.pnl), 0));
       let peak = 0, run = 0, maxDd = 0; closed.slice().reverse().forEach(t => { run += Number(t.pnl); peak = Math.max(peak, run); maxDd = Math.max(maxDd, peak - run); });
-      const used = await db.get('SELECT calls FROM forex_plus_ai_usage WHERE email = ? AND usage_day = ?', [email, new Date().toISOString().slice(0, 10)]);
+      const aiSt = await ai.status(email);
       ok(res, {
         journalCount: journal.length, closedTrades: closed.length, wins: wins.length, losses: losses.length,
         winRate: closed.length ? Math.round(wins.length / closed.length * 100) : 0,
         netPnl: Number(closed.reduce((a, t) => a + Number(t.pnl || 0), 0).toFixed(2)),
         avgWin: wins.length ? Number((gp / wins.length).toFixed(2)) : 0, avgLoss: losses.length ? Number((gl / losses.length).toFixed(2)) : 0,
         profitFactor: gl ? Number((gp / gl).toFixed(2)) : (gp ? 99 : 0), maxDrawdown: Number(maxDd.toFixed(2)),
-        aiUsedToday: Number(used && used.calls || 0), aiLimit: DAILY_LIMIT(),
+        aiUsedToday: aiSt.used, aiLimit: aiSt.limit,
         progress: progress.map(x => ({ feature: x.feature, data: safeJson(x.payload), updatedAt: x.updated_at })), watchlist: watchlist.map(x => x.symbol)
       });
     } catch (e) { console.error('Forex Plus dashboard:', e.message); fail(res, 500, 'Could not load your dashboard.'); }
@@ -112,18 +111,17 @@ module.exports = function registerForexPlus({ app, db, axios, requireAuth, requi
     throw lastErr || new Error('AI unavailable');
   }
   app.get('/api/forex/plus/ai/usage', requireMember, async (req, res) => {
-    try { const u = await db.get('SELECT calls FROM forex_plus_ai_usage WHERE email = ? AND usage_day = ?', [emailOf(req), new Date().toISOString().slice(0, 10)]); const used = Number(u && u.calls || 0); ok(res, { used, limit: DAILY_LIMIT(), remaining: Math.max(0, DAILY_LIMIT() - used), modes: Object.keys(MODES) }); }
+    try { const st = await ai.status(emailOf(req)); ok(res, { used: st.used, limit: st.limit, remaining: st.remaining, passActive: st.passActive, passUntil: st.passUntil, modes: Object.keys(MODES) }); }
     catch (e) { fail(res, 500, 'Could not read AI usage.'); }
   });
   app.post('/api/forex/plus/ai', requireMember, async (req, res) => {
-    const email = emailOf(req), today = new Date().toISOString().slice(0, 10); let reserved = false;
+    const email = emailOf(req); let reserved = false;
     try {
       if (!process.env.GROQ_API_KEY) return fail(res, 503, 'The AI tutor is not switched on yet. The site owner must add GROQ_API_KEY on the server.');
       const b = req.body || {}, mode = MODES[b.mode] ? b.mode : 'tutor', question = clean(b.question, 2500);
       if (question.length < 3) return fail(res, 400, 'Please type your question first.');
-      const taken = await db.get(`INSERT INTO forex_plus_ai_usage(email, usage_day, calls) VALUES(?,?,1)
-        ON CONFLICT(email, usage_day) DO UPDATE SET calls = forex_plus_ai_usage.calls + 1 WHERE forex_plus_ai_usage.calls < ? RETURNING calls`, [email, today, DAILY_LIMIT()]);
-      if (!taken) return fail(res, 429, `You have used today's ${DAILY_LIMIT()} AI questions. They reset tomorrow. Meanwhile every calculator, lesson and tool still works.`);
+      const take = await ai.reserve(email);   // the ONE shared allowance for every AI feature (25 a day, more with an AI plan)
+      if (!take.ok) return res.status(take.status).json({ success: false, code: take.code, message: take.message, upgradeUrl: take.upgradeUrl });
       reserved = true;
       const msgs = [{ role: 'system', content: SAFETY + ' ' + MODES[mode] }];
       let context = clean(b.context, 1200);
@@ -134,9 +132,9 @@ module.exports = function registerForexPlus({ app, db, axios, requireAuth, requi
       (Array.isArray(b.history) ? b.history.slice(-6) : []).forEach(h => { if (h && ['user', 'assistant'].includes(h.role)) msgs.push({ role: h.role, content: clean(h.content, 1500) }); });
       msgs.push({ role: 'user', content: (context ? 'Student context: ' + context + '\n\n' : '') + question });
       const out = await groqChat(msgs, 1000);
-      ok(res, { answer: out.answer, model: out.model, mode, remainingToday: Math.max(0, DAILY_LIMIT() - Number(taken.calls)) });
+      ok(res, { answer: out.answer, model: out.model, mode, remainingToday: take.remaining, limit: take.limit });
     } catch (e) {
-      if (reserved) await db.run('UPDATE forex_plus_ai_usage SET calls = GREATEST(0, calls - 1) WHERE email = ? AND usage_day = ?', [email, today]).catch(() => {});   // a failed answer never costs the student a question
+      if (reserved) await ai.refund(email);   // a failed answer never costs the student a question
       console.error('Groq Forex tutor:', e.response && e.response.data || e.message);
       fail(res, 502, 'The AI tutor is busy right now. Your question was not counted. Please try again in a moment.');
     }

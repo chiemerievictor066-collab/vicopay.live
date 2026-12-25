@@ -77,14 +77,15 @@ app.use((req, res, next) => {
   next();
 });
 const SITE_DIR = __dirname;
-const BROWSER_SCRIPTS = new Set(["auth.js", "google-signin.js", "vico-ui.js", "vico-next.js", "vico-menu.js", "vico-currency.js", "live-effects.js", "vico-gifts.js", "vico-video-editor.js", "vico-chat-button.js", "vico-live-ads.js", "forex-plus-data.js", "forex-plus-calcs.js", "forex-plus-app.js", "go-live-studio.js", "forex-lab.js", "vip-ui.js", "vip-entrance.js", "share-menu.js", "gm-nav.js", "vico-shell.js", "vico-buy.js", "vico-social.js", "vico-live-panel.js", "vico-pin.js", "vico-animal-filters.js", "campaigns-ui.js", "campaign-calendar.js", "vico-messages-app.js", "vico-sw.js", "vico-install.js", "vico-ring.js", "vico-call-ui.js", "ad-search.js", "vico-watch-discovery.js"]);
+const BROWSER_SCRIPTS = new Set(["auth.js", "google-signin.js", "vico-ui.js", "vico-next.js", "vico-menu.js", "vico-currency.js", "live-effects.js", "vico-gifts.js", "vico-video-editor.js", "vico-chat-button.js", "vico-live-ads.js", "forex-plus-data.js", "forex-plus-calcs.js", "forex-plus-app.js", "go-live-studio.js", "forex-lab.js", "forex-instructor.js", "vip-ui.js", "vip-entrance.js", "share-menu.js", "gm-nav.js", "vico-shell.js", "vico-buy.js", "vico-social.js", "vico-live-panel.js", "vico-pin.js", "vico-animal-filters.js", "campaigns-ui.js", "campaign-calendar.js", "vico-messages-app.js", "vico-sw.js", "vico-install.js", "vico-ring.js", "vico-call-ui.js", "ad-search.js", "vico-watch-discovery.js"]);
 // gift videos are ordinary files next to the HTML pages: gift-rose.mp4, gift-lion.mp4 ... (there is NO gifts folder)
 const GIFT_VIDEO = /^gift-[a-z0-9-]+\.(mp4|jpg)$/;   // gift videos + their small thumbnails
 const VIP_FX_IMG = /^(vipfx-[a-z0-9-]+\.webp|vico-art-[a-z0-9-]+\.jpg|vico-animals\.webp|vico-ai-guide\.gif|vico-promo-(?:hero|vip|notvip|celebrate|benefits)\.jpg|vico-bc-(?:hero|shield|support)\.jpg)$/;   // VIP emoji / avatar / sticker / frame pictures used by the live Effects
 const ANIMAL_PAGES = new RegExp("^(go-?live[a-z0-9_-]*\\.html|vip-go-?live[a-z0-9_-]*\\.html" + (process.env.ANIMAL_FILTER_PAGES ? "|" + process.env.ANIMAL_FILTER_PAGES.split(",").map((p) => p.trim().replace(/[^a-zA-Z0-9_.-]/g, "").replace(/\./g, "\\.")).filter(Boolean).join("|") : "") + ")$", "i");
 const APPRECIATION_ART = new Set(["vico-monthly-appreciation.png", "vico-yearly-appreciation.png"]);
+const FOREX_ART = new Set(["forex-teacher.jpg"]);
 const BRAND_ASSETS = new Set(["vico-call-design.png", "vicopay-ringtone.mp3", "vicopay-ringtone.ogg", "vicopay-ringtone.wav", "favicon.ico", "favicon-32x32.png", "apple-touch-icon.png", "vico-app-icon.png", "vico-app-icon-192.png", "vico-app-icon-512.png", "site.webmanifest"]);
-const SITE_FILES = new Set(fs.readdirSync(SITE_DIR).filter((f) => /\.html$/i.test(f) || f === "vico.css" || f === "gm.css" || BROWSER_SCRIPTS.has(f) || GIFT_VIDEO.test(f) || VIP_FX_IMG.test(f) || APPRECIATION_ART.has(f) || BRAND_ASSETS.has(f)));
+const SITE_FILES = new Set(fs.readdirSync(SITE_DIR).filter((f) => /\.html$/i.test(f) || f === "vico.css" || f === "gm.css" || BROWSER_SCRIPTS.has(f) || GIFT_VIDEO.test(f) || VIP_FX_IMG.test(f) || APPRECIATION_ART.has(f) || BRAND_ASSETS.has(f) || FOREX_ART.has(f)));
 app.use((req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
   let name;
@@ -3518,7 +3519,7 @@ const feat = require("./features")({
 // Forex Academy: paid membership, lessons, practice-trading saves
 const forex = require("./forex")({ app, db, axios, getAuthEmail, requireAuth, requireAdmin });
 // Forex Academy Plus: Groq AI tutor, journal, live class, Q&A, contact the director (reads the membership kept by forex.js)
-const forexPlus = require("./forex-plus")({ app, db, axios, requireAuth, requireAdmin });
+const forexPlus = require("./forex-plus")({ app, db, axios, requireAuth, requireAdmin, ai: forex.ai });
 forexPlus.migrate().catch((e) => console.error("forex-plus migrate:", e.message));
 
 // Help Center: support tickets + replies
@@ -3541,7 +3542,7 @@ callSystem = require("./vico-calls")({ app, db, requireAuth, store, vip, liveRoo
 const emailVerify = require("./email-verify")({ app, db, requireAuth, onBounce: (addr) => referrals.rejectForEmail(addr) });
 const referrals = require("./referrals")({ app, db, requireAuth, requireAdmin, ledger, emailVerified: emailVerify.isVerified });
 // Market Community: Vico AI, Vico Chat, Vico Marketplace and the Vico Ad Center. New tables only. See vico-ai.js, vico-messages.js, vico-market.js, vico-ads.js.
-require("./vico-ai")({ app, db, requireAuth, requireAdmin, axios });
+require("./vico-ai")({ app, db, requireAuth, requireAdmin, axios, ai: forex.ai });
 // Vico Chat: phone-verified chat + voice/video calls (vico-messages.js, vico-message-calls.js, vico-phone.js). Private calls with a VIP follow the same paid-call rule as live calls.
 // VicoPay Wallet: one central naira balance for paid messages and calls, recharged with Paystack. New tables only. See vico-wallet.js.
 vicoWallet = require("./vico-wallet")({ app, db, requireAuth, axios, siteUrlOf, walletSecurity });

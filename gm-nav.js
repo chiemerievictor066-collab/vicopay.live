@@ -130,7 +130,7 @@
       if (!window.gmSignedIn()) { window.gmNeedLogin(); return; }
       i.value = ""; add("u", m); busy = true; var w = add("a", "…");
       window.gmApi("/api/ai/chat", { body: { message: m, conversationId: conv, context: ctx === "ads" ? "ads" : "" } }).then(function (d) {
-        busy = false; if (d.success) { conv = d.conversationId; w.textContent = d.reply; } else w.textContent = d.message || "Vico AI could not answer.";
+        busy = false; if (d.success) { conv = d.conversationId; w.textContent = d.reply; } else { w.textContent = d.message || "Vico AI could not answer."; if (d.upgradeUrl) { var up = document.createElement("a"); up.href = d.upgradeUrl; up.textContent = " Upgrade →"; up.style.cssText = "color:#087fe8;font-weight:800"; w.appendChild(up); } }
         log.scrollTop = log.scrollHeight;
       }).catch(function () { busy = false; w.textContent = "Vico AI could not answer. Please try again."; });
     };

@@ -17,7 +17,7 @@
   function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { } if (S.member) { clearTimeout(cloudTimer); cloudTimer = setTimeout(function () { api("/api/forex/plus/progress/learn-state", { method: "PUT", body: JSON.stringify({ data: ST }) }).catch(function () { }); }, 2500); } }
   function api(url, opts) {
     opts = opts || {}; opts.headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
-    return fetch(url, opts).then(function (r) { return r.json().catch(function () { return { success: false, message: "The server sent an unreadable answer." }; }).then(function (d) { if (!r.ok || d.success === false) { var e = new Error(d.message || "Something went wrong."); e.status = r.status; throw e; } return d; }); });
+    return fetch(url, opts).then(function (r) { return r.json().catch(function () { return { success: false, message: "The server sent an unreadable answer." }; }).then(function (d) { if (!r.ok || d.success === false) { var e = new Error(d.message || "Something went wrong."); e.status = r.status; e.code = d.code; e.upgradeUrl = d.upgradeUrl; throw e; } return d; }); });
   }
   function note(id, msg, good) { var e = $(id); if (e) { e.textContent = msg; e.style.color = good ? "var(--green)" : "var(--red)"; } }
   function markDay(min) { var t = today(); if (ST.days.indexOf(t) < 0) ST.days.push(t); ST.mins[t] = (ST.mins[t] || 0) + (min || 0); ST.days = ST.days.slice(-400); save(); }
@@ -33,9 +33,10 @@
     try { history.replaceState(null, "", "#" + name); } catch (e) { }
     window.scrollTo({ top: 0 });
   }
+  function priceText() { var p = S.plans || {}; return (p.base ? "₦" + Number(p.base.ngn).toLocaleString() + " or $" + p.base.usd : (p.ngn ? "₦" + Number(p.ngn).toLocaleString() + " or $" + p.usd : "one payment")); }
   function gate(name, why) {
-    if (!S.signedIn) return '<div class="panel"><h2>' + esc(why) + '</h2><p class="muted">Please sign in first. Then join the Academy to unlock this part.</p><a class="btn primary" href="join-now.html?next=forex-plus.html">Sign in</a></div>';
-    return '<div class="panel"><h2>' + esc(why) + '</h2><p class="muted">This part is for Forex Academy members. Everything in Calculators, Learn and Library stays free.</p><button class="primary" data-join>Join the Academy</button> <a class="btn" href="forex.html">See what members get</a><div class="small" id="joinMsg2"></div></div>';
+    if (!S.signedIn) return '<div class="panel"><h2>🔒 ' + esc(why) + '</h2><p class="muted">Reading the lesson notes and the library is free. Anything with AI, practice or tools needs the one-time Academy payment (' + priceText() + '). Sign in first.</p><a class="btn primary" href="join-now.html?next=forex-plus.html">Sign in</a></div>';
+    return '<div class="panel"><h2>🔒 ' + esc(why) + '</h2><p class="muted">Reading the lesson notes and the library is free. Anything with AI, practice or tools needs the one-time Academy payment (<b>' + priceText() + '</b>). After it you get 25 AI questions a day, and you can add an AI plan any time.</p><div class="row"><button class="primary" data-join="NGN">Pay in Naira</button><button data-join="USD">Pay in Dollars</button><a class="btn" href="ai-upgrade.html?reason=join">See the plans</a></div><div class="small" id="joinMsg2"></div></div>';
   }
   var BUILD = {}, REFRESH = {};
 
@@ -48,8 +49,8 @@
     });
   }
   function renderMember() {
-    var p = S.plans || {}, b = $("memberBar");
-    if (S.member) b.innerHTML = '<span class="pill ok">Member ✓</span> <span class="small">Your membership is active: AI tutor, journal, live class and Q&amp;A are open.</span>';
+    var p = S.plans || {}, b = $("memberBar"); p = { ngn: p.ngn || (p.base && p.base.ngn), usd: p.usd || (p.base && p.base.usd) };
+    if (S.member) b.innerHTML = '<span class="pill ok">Member ✓</span> <span class="small">Your membership is active: AI tutor, tools, journal, live class and Q&amp;A are open.</span> <a class="btn" href="ai-upgrade.html">AI plans</a>';
     else b.innerHTML = '<div><b>' + (S.signedIn ? "Join the Academy to unlock the AI tutor, journal, live class and Q&A" : "Sign in to save your progress and join the Academy") + '</b><div class="small">Calculators, lessons, quizzes and the library are free for everyone.</div></div><div class="row">' +
       (S.signedIn ? '<button class="primary" data-join="NGN">Pay ' + (p.ngn ? "₦" + Number(p.ngn).toLocaleString() : "in Naira") + '</button><button data-join="USD">Pay ' + (p.usd ? "$" + p.usd : "in USD") + '</button>' : '<a class="btn primary" href="join-now.html?next=forex-plus.html">Sign in</a>') + '</div><div class="small" id="joinMsg"></div>';
   }
@@ -93,6 +94,7 @@
 
   /* ================= CALCULATORS ================= */
   BUILD.calc = function () {
+    if (!S.member) { $("t-calc").innerHTML = gate("calc", "The calculators are for members"); return; }
     var cats = ["All"].concat(Array.from(new Set(C.LIST.map(function (x) { return x.cat; })))), cat = "All";
     $("t-calc").innerHTML = '<div class="panel"><h2>' + C.LIST.length + ' forex calculators</h2><p class="muted">Free. They run on your phone, nothing is sent anywhere. Results are for learning: check your broker\'s contract size and fees.</p><input id="cq" class="search" placeholder="Search calculators (e.g. margin, pip, risk)"><div class="chips" id="cchips">' + cats.map(function (c, i) { return '<button class="chip' + (i ? "" : " on") + '" data-c="' + esc(c) + '">' + esc(c) + '</button>'; }).join("") + '</div></div><div id="clist"></div>';
     function draw() {
@@ -117,10 +119,10 @@
     $("lsubs").onclick = function (e) { var b = e.target.closest(".chip"); if (!b) return; learnSub = b.dataset.s; document.querySelectorAll("#lsubs .chip").forEach(function (x) { x.classList.toggle("on", x === b); }); drawLearn(); };
     drawLearn();
   };
-  function drawLearn() { ({ path: lPath, cards: lCards, quiz: lQuiz, exam: lExam, goals: lGoals })[learnSub](); }
+  function drawLearn() { if (!S.member && learnSub !== "path") { $("lbody").innerHTML = gate("learn", "Flashcards, quizzes, the exam and goals are for members"); return; } ({ path: lPath, cards: lCards, quiz: lQuiz, exam: lExam, goals: lGoals })[learnSub](); }
   function lPath() {
-    var lv = ["Beginner", "Intermediate", "Advanced"], h = '<div class="panel"><b>' + ST.path.length + ' of ' + D.PATH.length + ' lessons done</b><div class="bar"><i style="width:' + Math.round(ST.path.length / D.PATH.length * 100) + '%"></i></div><p class="small">Tick a lesson when you finish it. The AI tutor (members) can explain any topic in simple words. The full video lessons are in the main <a href="forex.html">Forex Academy</a>.</p></div>';
-    lv.forEach(function (L) { h += '<div class="panel"><h3>' + L + '</h3>' + D.PATH.map(function (p, i) { return p[0] === L ? '<label class="chk"><input type="checkbox" data-i="' + i + '"' + (ST.path.indexOf(i) >= 0 ? " checked" : "") + '> <span>' + (i + 1) + '. ' + esc(p[1]) + ' <small class="muted">· ' + p[2] + ' min</small></span> <button class="mini" data-ask="' + esc(p[1]) + '">Explain</button></label>' : ""; }).join("") + '</div>'; });
+    var lv = ["Beginner", "Intermediate", "Advanced"], h = '<div class="panel">' + (S.member ? '' : '<div class="note">You can read the whole list for free. Ticking lessons, tracking progress and the AI explainer are for members.</div>') + '<b>' + ST.path.length + ' of ' + D.PATH.length + ' lessons done</b><div class="bar"><i style="width:' + Math.round(ST.path.length / D.PATH.length * 100) + '%"></i></div><p class="small">Tick a lesson when you finish it. The AI tutor (members) can explain any topic in simple words. The full video lessons are in the main <a href="forex.html">Forex Academy</a>.</p></div>';
+    lv.forEach(function (L) { h += '<div class="panel"><h3>' + L + '</h3>' + D.PATH.map(function (p, i) { return p[0] === L ? '<label class="chk"><input type="checkbox" data-i="' + i + '"' + (ST.path.indexOf(i) >= 0 ? " checked" : "") + (S.member ? "" : " disabled") + '> <span>' + (i + 1) + '. ' + esc(p[1]) + ' <small class="muted">· ' + p[2] + ' min</small></span>' + (S.member ? ' <button class="mini" data-ask="' + esc(p[1]) + '">Explain</button>' : '') + '</label>' : ""; }).join("") + '</div>'; });
     $("lbody").innerHTML = h;
     $("lbody").onchange = function (e) { var c = e.target.closest("input[data-i]"); if (!c) return; var i = +c.dataset.i, k = ST.path.indexOf(i); if (c.checked && k < 0) { ST.path.push(i); markDay(D.PATH[i][2]); } if (!c.checked && k >= 0) ST.path.splice(k, 1); save(); lPath(); };
   }
@@ -190,8 +192,8 @@
     ["Glossary", D.EXTRA_GLOSSARY.length, function () { return '<input class="search" id="gq" placeholder="Search a word"><div id="gl"></div>'; }, function () { drawGlossary(); }],
     ["Psychology prompts", D.PSYCH.length, function () { return '<ol class="rules">' + D.PSYCH.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ol>"; }],
     ["Trading tips", D.TIPS.length, function () { return '<ol class="rules">' + D.TIPS.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ol>"; }],
-    ["Checklists", Object.keys(D.CHECKLISTS).length, function () { return Object.keys(D.CHECKLISTS).map(function (k) { return '<div class="panel"><h3>' + esc(k) + '</h3>' + D.CHECKLISTS[k].map(function (t, i) { var on = ST.checks[k] && ST.checks[k][i]; return '<label class="chk"><input type="checkbox" data-ck="' + esc(k) + '" data-i="' + i + '"' + (on ? " checked" : "") + '> <span>' + esc(t) + '</span></label>'; }).join("") + '<button class="mini" data-reset="' + esc(k) + '">Clear ticks</button></div>'; }).join(""); }],
-    ["Trading plan builder", 1, function () { return planHtml(); }, function () { planWire(); }]
+    ["Checklists", Object.keys(D.CHECKLISTS).length, function () { if (!S.member) return gate("lib", "The tickable checklists are for members"); return Object.keys(D.CHECKLISTS).map(function (k) { return '<div class="panel"><h3>' + esc(k) + '</h3>' + D.CHECKLISTS[k].map(function (t, i) { var on = ST.checks[k] && ST.checks[k][i]; return '<label class="chk"><input type="checkbox" data-ck="' + esc(k) + '" data-i="' + i + '"' + (on ? " checked" : "") + '> <span>' + esc(t) + '</span></label>'; }).join("") + '<button class="mini" data-reset="' + esc(k) + '">Clear ticks</button></div>'; }).join(""); }],
+    ["Trading plan builder", 1, function () { return S.member ? planHtml() : gate("lib", "The plan builder is for members"); }, function () { if (S.member) planWire(); }]
   ];
   var libIdx = 0;
   function list(rows, fn) { return rows.map(function (r) { var x = fn(r); return '<details class="panel"><summary><b>' + esc(x[0]) + '</b></summary><div style="margin-top:8px">' + x[1] + '</div></details>'; }).join(""); }
@@ -205,7 +207,7 @@
   function drawLib() { var l = LIBS[libIdx]; $("lib").innerHTML = l[2](); if (l[3]) l[3](); }
   function drawGlossary() {
     var draw = function () { var q = ($("gq").value || "").toLowerCase(), all = D.EXTRA_GLOSSARY.map(function (g) { return [g[0], g[1]]; }); (S.glossary || []).forEach(function (g) { var t = g.term || g.t || g[0], d = g.def || g.d || g.meaning || g[1]; if (t && d && !all.some(function (x) { return x[0].toLowerCase() === String(t).toLowerCase(); })) all.push([t, d]); }); all.sort(function (a, b) { return a[0].localeCompare(b[0]); });
-      $("gl").innerHTML = all.filter(function (g) { return !q || (g[0] + g[1]).toLowerCase().indexOf(q) >= 0; }).map(function (g) { return '<div class="item"><b>' + esc(g[0]) + '</b> <span class="muted">' + esc(g[1]) + '</span> <button class="mini" data-ask="' + esc("Explain the Forex term: " + g[0]) + '">Explain more</button></div>'; }).join(""); };
+      $("gl").innerHTML = all.filter(function (g) { return !q || (g[0] + g[1]).toLowerCase().indexOf(q) >= 0; }).map(function (g) { return '<div class="item"><b>' + esc(g[0]) + '</b> <span class="muted">' + esc(g[1]) + '</span> ' + (S.member ? '<button class="mini" data-ask="' + esc("Explain the Forex term: " + g[0]) + '">Explain more</button>' : '') + '</div>'; }).join(""); };
     $("gq").oninput = draw; if (S.glossary === null) { S.glossary = []; api("/api/forex/glossary").then(function (d) { S.glossary = d.terms || []; draw(); }).catch(function () { }); } draw();
   }
   function drawSessions(id) {
@@ -233,14 +235,14 @@
     api("/api/forex/plus/ai/usage").then(function (u) { S.usage = u; aiLeft(); }).catch(function () { });
     $("aiSend").onclick = aiAsk; $("aiClear").onclick = function () { S.aiHistory = []; $("aiChat").innerHTML = ""; }; $("aiQ").addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) aiAsk(); });
   };
-  function aiLeft() { if (S.usage && $("aiLeft")) $("aiLeft").textContent = S.usage.remaining + " of " + S.usage.limit + " questions left today"; }
+  function aiLeft() { var e = $("aiLeft"); if (S.usage && e) { e.innerHTML = esc(S.usage.remaining + " of " + S.usage.limit + " questions left today") + (S.usage.remaining <= 5 ? ' · <a href="ai-upgrade.html?reason=limit">Get more AI →</a>' : ""); } }
   function aiAsk() {
     var q = $("aiQ").value.trim(); if (q.length < 3) return note("aiMsg", "Type your question first."); var mode = $("aiMode").value; $("aiSend").disabled = true; note("aiMsg", "Your tutor is thinking…", true);
     api("/api/forex/plus/ai", { method: "POST", body: JSON.stringify({ question: q, mode: mode, context: $("aiCtx").value, history: S.aiHistory.slice(-6) }) }).then(function (d) {
       S.aiHistory.push({ role: "user", content: q }, { role: "assistant", content: d.answer }); S.aiHistory = S.aiHistory.slice(-8); ST.flags.ai = 1; markDay(3); save();
       $("aiChat").insertAdjacentHTML("afterbegin", '<div class="panel"><div class="small">' + esc(AIMODES.filter(function (m) { return m[0] === mode; })[0][1]) + '</div><div class="small"><b>You:</b> ' + esc(q) + '</div><div class="result">' + esc(d.answer) + '</div><button class="mini" data-copy>Copy answer</button></div>');
       $("aiQ").value = ""; note("aiMsg", "", true); if (S.usage) { S.usage.remaining = d.remainingToday; aiLeft(); }
-    }).catch(function (e) { note("aiMsg", e.message); }).then(function () { $("aiSend").disabled = false; });
+    }).catch(function (e) { note("aiMsg", e.message); if (e.upgradeUrl && $("aiMsg")) { var a = document.createElement("a"); a.href = e.upgradeUrl; a.textContent = " Upgrade →"; a.style.fontWeight = "800"; $("aiMsg").appendChild(a); if (e.code === "AI_LIMIT" && S.usage) { S.usage.remaining = 0; aiLeft(); } } }).then(function () { $("aiSend").disabled = false; });
   }
   document.addEventListener("click", function (e) { var c = e.target.closest("[data-copy]"); if (!c) return; var t = c.parentNode.querySelector(".result").textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { c.textContent = "Copied ✓"; }).catch(function () { c.textContent = "Select and copy"; }); });
 
@@ -265,7 +267,7 @@
     api("/api/forex/plus/journal", { method: "POST", body: JSON.stringify({ symbol: v("jSymbol"), side: v("jSide"), status: v("jStatus"), entry: v("jEntry"), stop: v("jStop"), target: v("jTarget"), pnl: v("jPnl"), setup: v("jSetup"), emotion: v("jEmotion"), lesson: v("jLesson"), tags: v("jTags"), rating: v("jRating") }) }).then(function () { ST.flags.journal = 1; markDay(5); save(); note("jMsg", "Saved ✓", true); ["jSetup", "jLesson", "jEmotion", "jEntry", "jStop", "jTarget", "jPnl"].forEach(function (i) { $(i).value = ""; }); jLoad(); }).catch(function (e) { note("jMsg", e.message); });
   }
   function jLoad() {
-    api("/api/forex/plus/journal").then(function (d) { trades = d.trades || []; $("jList").innerHTML = trades.length ? trades.slice(0, 40).map(function (t) { return '<div class="item"><b>' + esc(t.symbol) + ' · ' + esc(String(t.side).toUpperCase()) + '</b> <span class="pill">' + esc(t.status) + '</span>' + (t.status === "closed" ? ' <b style="color:' + (t.pnl >= 0 ? "var(--green)" : "var(--red)") + '">' + (t.pnl >= 0 ? "+" : "") + t.pnl + '</b>' : "") + ' <button class="mini" data-del="' + t.id + '">Delete</button><div class="small">' + new Date(t.createdAt).toLocaleString() + (t.tags ? " · " + esc(t.tags) : "") + (t.emotion ? " · feeling " + esc(t.emotion) : "") + '</div>' + (t.setup ? '<div>' + esc(t.setup) + '</div>' : "") + (t.lesson ? '<div class="small">Lesson: ' + esc(t.lesson) + '</div>' : "") + '</div>'; }).join("") : '<p class="muted">No trades yet. Record your first demo trade.</p>'; });
+    api("/api/forex/plus/journal").then(function (d) { trades = d.trades || []; $("jList").innerHTML = trades.length ? trades.slice(0, 40).map(function (t) { return '<div class="item"><b>' + esc(t.symbol) + ' · ' + esc(String(t.side).toUpperCase()) + '</b> <span class="pill">' + esc(t.status) + '</span>' + (t.status === "closed" ? ' <b style="color:' + (t.pnl >= 0 ? "var(--green)" : "var(--red)") + '">' + (t.pnl >= 0 ? "+" : "") + t.pnl + '</b>' : "") + ' <button class="mini" data-del="' + t.id + '">Delete</button><div class="small">' + new Date(t.createdAt).toLocaleString() + (t.tags ? " · " + esc(t.tags) : "") + (t.emotion ? " · feeling " + esc(t.emotion) : "") + '</div>' + (t.setup ? '<div>' + esc(t.setup) + '</div>' : "") + (t.lesson ? '<div class="small">Lesson: ' + esc(t.lesson) + '</div>' : "") + '</div>'; }).join("") : '<p class="muted">No trades yet. Record your first demo trade.</p>'; }).catch(function (e) { $("jList").innerHTML = '<p class="muted">' + esc(e.message) + '</p>'; });
     api("/api/forex/plus/dashboard").then(function (d) {
       $("jStats").innerHTML = [["Win rate", d.winRate + "%"], ["Net result", d.netPnl], ["Profit factor", d.profitFactor], ["Average win", d.avgWin], ["Average loss", d.avgLoss], ["Max drawdown", d.maxDrawdown]].map(function (s) { return '<div><div class="muted">' + s[0] + '</div><div class="stat" style="font-size:22px">' + s[1] + '</div></div>'; }).join("");
       var closed = trades.filter(function (t) { return t.status === "closed"; }).reverse(), run = 0, pts = closed.map(function (t) { run += +t.pnl || 0; return run; });

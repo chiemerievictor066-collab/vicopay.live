@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js",
+    "check": "node --check server.js && node --check forex.js && node --check forex-plus.js && node --check forex-lab.js && node --check forex-instructor.js",
     "smoke": "node smoke-test.js",
     "db:selftest": "node db-selftest.js",
     "db:verify": "node ledger-verify.js",
@@ -24,7 +24,8 @@
     "push:keys": "node vico-push.js keys",
     "test:wallet": "node tests/vico-wallet.test.js && node tests/vico-wallet-charging.test.js && node tests/vico-media.test.js && node tests/vico-delete.test.js && node tests/vico-wallet-gate.test.js",
     "check:deploy": "node check-deploy-config.js",
-    "test:install": "node tests/install-button.test.js"
+    "test:install": "node tests/install-button.test.js",
+    "check:forex": "node --check forex.js && node --check forex-plus.js && node --check forex-lab.js && node --check forex-instructor.js"
   },
   "dependencies": {
     "axios": "^1.7.7",

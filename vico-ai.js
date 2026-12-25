@@ -80,7 +80,7 @@ function cleanHistory(rows) {
   return out;
 }
 
-module.exports = function makeAi({ app, db, requireAuth, requireAdmin, axios }) {
+module.exports = function makeAi({ app, db, requireAuth, requireAdmin, axios, ai }) {
   const now = () => Date.now();
   const bad = (res, code, msg, extra) => res.status(code).json({ success: false, message: msg, ...(extra || {}) });
   const cfg = () => ({
@@ -141,14 +141,22 @@ module.exports = function makeAi({ app, db, requireAuth, requireAdmin, axios }) 
       if (text.length > 2000) return bad(res, 400, "That message is too long (2,000 letters at most).");
       const last = busy.get(email);
       if (last && (last.running || now() - last.at < 1500)) return bad(res, 429, "One moment, Vico AI is still answering.");
-      const used = await db.get("SELECT COUNT(*) AS n FROM ai_usage WHERE user_email = ? AND day = ?", [email, today()]);
-      if (Number(used.n) >= c.daily) return bad(res, 429, "You reached today's Vico AI limit (" + c.daily + " messages). It opens again tomorrow.");
+      // Every AI feature needs the one Academy payment and shares one daily allowance (25 a day, more with an AI plan). See forex.js.
+      let take = null;
+      if (ai) {
+        take = await ai.reserve(email);
+        if (!take.ok) return res.status(take.status).json({ success: false, code: take.code, message: take.message, upgradeUrl: take.upgradeUrl });
+      } else {
+        const used = await db.get("SELECT COUNT(*) AS n FROM ai_usage WHERE user_email = ? AND day = ?", [email, today()]);
+        if (Number(used.n) >= c.daily) return bad(res, 429, "You reached today's Vico AI limit (" + c.daily + " messages). It opens again tomorrow.");
+      }
+      const refund = () => { if (take && take.ok) ai.refund(email); };
       busy.set(email, { running: true, at: now() });
 
       let convId = Math.floor(Number(req.body.conversationId));
       if (Number.isFinite(convId) && convId > 0) {
         const own = await db.get("SELECT id FROM ai_conversations WHERE id = ? AND user_email = ?", [convId, email]);   // never someone else's chat
-        if (!own) { busy.set(email, { running: false, at: now() }); return bad(res, 404, "Conversation not found."); }
+        if (!own) { busy.set(email, { running: false, at: now() }); refund(); return bad(res, 404, "Conversation not found."); }
       } else {
         const r = await db.get("INSERT INTO ai_conversations (user_email, title, created_at, updated_at) VALUES (?,?,?,?) RETURNING id", [email, text.slice(0, 60), now(), now()]);
         convId = Number(r.id);
@@ -163,17 +171,17 @@ module.exports = function makeAi({ app, db, requireAuth, requireAdmin, axios }) 
       try { out = readReply(c.provider, (await axios.post(rq.url, rq.body, { headers: rq.headers, timeout: 45000 })).data); }
       catch (e) {
         console.error("AI PROVIDER ERROR:", e.response ? JSON.stringify(e.response.data).slice(0, 400) : e.message);
-        busy.set(email, { running: false, at: now() });
+        busy.set(email, { running: false, at: now() }); refund();
         return bad(res, 502, "Vico AI could not answer right now. Please try again in a moment.");
       }
-      if (!out.text) { busy.set(email, { running: false, at: now() }); return bad(res, 502, "Vico AI gave an empty answer. Please try again."); }
+      if (!out.text) { busy.set(email, { running: false, at: now() }); refund(); return bad(res, 502, "Vico AI gave an empty answer. Please try again."); }
       const t = now();
       await db.run("INSERT INTO ai_messages (conversation_id, role, content, created_at) VALUES (?,?,?,?)", [convId, "user", text, t]);
       await db.run("INSERT INTO ai_messages (conversation_id, role, content, created_at) VALUES (?,?,?,?)", [convId, "assistant", out.text, t + 1]);
       await db.run("UPDATE ai_conversations SET updated_at = ? WHERE id = ?", [t, convId]);
       await db.run("INSERT INTO ai_usage (user_email, day, model, input_tokens, output_tokens, created_at) VALUES (?,?,?,?,?,?)", [email, today(), model, out.input, out.output, t]);
       busy.set(email, { running: false, at: now() });
-      return res.json({ success: true, conversationId: convId, reply: out.text, remainingToday: Math.max(0, c.daily - Number(used.n) - 1) });
+      return res.json({ success: true, conversationId: convId, reply: out.text, remainingToday: take && take.ok ? take.remaining : undefined });
     } catch (e) { busy.set(email, { running: false, at: now() }); console.error("AI CHAT ERROR:", e); return bad(res, 500, "Something went wrong. Please try again."); }
   });
 

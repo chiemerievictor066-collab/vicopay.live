@@ -250,6 +250,14 @@
     #cert-modal{position:absolute;inset:0;background:#fff}
     .cert-actions{display:none}
   }
+
+  /* VicoPay practical instructor */
+  .vft-wrap{margin:14px 0 18px;padding:16px;background:linear-gradient(145deg,#101f35,#141b24);border:1px solid #315078;border-radius:14px;color:#e8ecf1;box-shadow:0 12px 34px #0005}
+  .vft-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}.vft-head h3{font-size:20px;margin:3px 0;font-family:Georgia,serif;font-weight:400}.vft-head p{font-size:12px;color:#aebed0}.vft-kicker{font-size:10px;letter-spacing:.14em;color:#70b8ff;font-weight:800}.vft-sim{font-size:10px;white-space:nowrap;background:#183a2c;border:1px solid #2d805b;color:#8be0b2;padding:6px 9px;border-radius:20px;font-weight:800}
+  .vft-main{display:grid;grid-template-columns:minmax(210px,.85fr) minmax(0,1.35fr);gap:14px}.vft-presenter{position:relative;min-height:290px;border-radius:11px;overflow:hidden;background:#07152b;border:1px solid #294b73}.vft-presenter img{display:block;width:100%;height:290px;object-fit:cover;object-position:center 30%;transition:transform .5s}.vft-speaking .vft-presenter img{animation:vftFloat 1.8s ease-in-out infinite alternate}.vft-live{position:absolute;left:9px;right:9px;top:9px;display:flex;align-items:center;gap:7px;background:#07101dcc;border:1px solid #ffffff20;border-radius:20px;padding:6px 9px;font-size:10px}.vft-live i{width:7px;height:7px;background:#50d38b;border-radius:50%}.vft-speaking .vft-live i{background:#ff5d68;box-shadow:0 0 0 5px #ff5d6822;animation:vftPulse .8s infinite}.vft-bars{display:flex;gap:2px;align-items:center;margin-left:auto;height:13px}.vft-bars b{width:3px;height:4px;background:#79c5ff;border-radius:3px}.vft-speaking .vft-bars b{animation:vftBars .5s ease-in-out infinite alternate}.vft-speaking .vft-bars b:nth-child(2){animation-delay:.12s}.vft-speaking .vft-bars b:nth-child(3){animation-delay:.24s}.vft-speaking .vft-bars b:nth-child(4){animation-delay:.36s}.vft-caption{position:absolute;bottom:0;left:0;right:0;padding:11px 12px;background:linear-gradient(transparent,#06101fee 40%);font-size:12px;color:#f0f5fb;line-height:1.45;min-height:62px;display:flex;align-items:flex-end}
+  .vft-lesson{padding:14px;background:#0c1521;border:1px solid #28394d;border-radius:11px}.vft-meta{display:flex;justify-content:space-between;color:#82bfff;font-size:10px;font-weight:800;letter-spacing:.08em}.vft-lesson h4{font-size:18px;margin:7px 0 8px;color:#fff}.vft-lesson>p{font-size:13px;line-height:1.65;color:#c6d1de;min-height:105px}.vft-task{padding:10px 11px;margin-top:10px;background:#17283a;border-left:3px solid #e0a640;border-radius:6px}.vft-task b{font-size:10px;color:#f0bd62;letter-spacing:.08em}.vft-task p{font-size:12px;margin-top:4px;color:#e5edf6}.vft-controls{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.vft-controls button{border:1px solid #3a526e;border-radius:7px;background:#1a2b40;color:#eaf2fc;padding:8px 11px;font-size:12px;font-weight:700;cursor:pointer}.vft-controls .vft-primary{background:#e0a640;border-color:#e0a640;color:#1a1305}.vft-voice{display:flex;align-items:center;gap:6px;margin-top:9px;color:#9aabba;font-size:11px}.vft-quiz{margin-top:13px;padding:13px;background:#0d1724;border:1px solid #2b3c50;border-radius:10px}.vft-quiz>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:12px}.vft-quiz>div:first-child span{color:#a7b6c7}.vft-quiz>p{margin:8px 0;font-size:13px;font-weight:700}.vft-options{display:flex;gap:7px;flex-wrap:wrap}.vft-option{flex:1;min-width:150px;text-align:left;background:#19283a;color:#dce8f5;border:1px solid #344a62;border-radius:7px;padding:9px;font-size:12px;cursor:pointer}.vft-option:hover{border-color:#76baff}.vft-option.correct{border-color:#36b47c;background:#123b2b}.vft-option.incorrect{border-color:#d65b5b;background:#3a1c23}.vft-option:disabled{cursor:default}.vft-feedback{font-size:11px;color:#9eafc0;margin-top:8px;line-height:1.5}.vft-feedback.good{color:#8be0b2}.vft-feedback.bad{color:#ffb0a9}.vft-progress{margin-top:13px;padding:12px;background:#111d2b;border:1px solid #2a3b4f;border-radius:10px}.vft-progress>div:first-child{display:flex;justify-content:space-between;font-size:12px}.vft-progress>div:first-child span{color:#aebed0}.vft-track{height:7px;background:#253448;border-radius:9px;overflow:hidden;margin:9px 0}.vft-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4aa3ff,#3fb27f);transition:width .3s}.vft-stats{display:flex;gap:12px;flex-wrap:wrap;font-size:10px;color:#9eafc0}.vft-stats b{color:#f0bd62}.vft-speaking .vft-caption{border-top:1px solid #70b8ff55}@keyframes vftPulse{50%{opacity:.35}}@keyframes vftBars{to{height:13px}}@keyframes vftFloat{to{transform:scale(1.018) translateY(-2px)}}
+  @media(max-width:760px){.vft-main{grid-template-columns:1fr}.vft-presenter{min-height:220px}.vft-presenter img{height:250px;object-position:center 28%}.vft-lesson>p{min-height:0}.vft-head{flex-direction:column}.vft-stats{display:grid;gap:5px}}
+
 </style>
 <script src="auth.js"></script>
 <script src="vico-currency.js"></script>
@@ -401,7 +409,7 @@
       <h2>CERTIFICATE OF COMPLETION</h2>
       <p>This certifies that</p>
       <div class="nm" id="cert-name">Trader</div>
-      <p>has completed all 8 lessons of the</p>
+      <p>has completed the Academy lessons and practical simulator assessment for the</p>
       <p><strong>Vicopay Global Forex Academy</strong></p>
       <p id="cert-date"></p>
       <small>Educational certificate only. It is not a financial qualification or a promise of trading results.</small>
@@ -414,6 +422,7 @@
 </div>
 
 <script src="forex-lab.js"></script>
+<script src="forex-instructor.js"></script>
 
 <!-- TradingView chart -->
 <script src="https://s3.tradingview.com/tv.js"></script>
@@ -537,8 +546,11 @@
     var chip = $("#acct-chip");
     if (!S.signedIn) { chip.textContent = "Sign in"; chip.className = "acct-chip"; chip.href = "join-now.html?next=forex.html"; }
     else {
-      var nm = localStorage.getItem("vicoPayDisplayName") || "My account";
-      chip.textContent = (S.member ? "⭐ Member · " : "") + nm; chip.className = "acct-chip" + (S.member ? " member" : ""); chip.href = "live-room-profile.html";
+      // Forex uses the identity already created in the main VicoPay registration.
+      // Never ask the student to register or create a second Forex username.
+      var nm = localStorage.getItem("vicoPayUsername") || localStorage.getItem("vicoPayDisplayName") || "My VicoPay account";
+      chip.textContent = (S.member ? "⭐ Member · @" : "@") + nm.replace(/^@/, "");
+      chip.className = "acct-chip" + (S.member ? " member" : ""); chip.href = "live-room-profile.html";
     }
     $$("[data-lock]").forEach(function (x) { x.style.display = S.member ? "none" : "inline"; });
     var card = $("#join-card");
@@ -564,7 +576,15 @@
   async function loadStatus() {
     var p = await api("/api/forex/plans"); if (p._ok) { S.plans = { usd: p.usd, ngn: p.ngn, days: p.days, lifetime: !!p.lifetime }; }
     var d = await api("/api/forex/status");
-    S.signedIn = !!d.signedIn; S.member = !!d.member; S.lifetime = !!d.lifetime; S.daysLeft = d.daysLeft; S.expiresAt = d.expiresAt || null;
+    S.signedIn = !!d.signedIn; S.member = !!d.member;
+    // Refresh the existing VicoPay account identity; this is not a Forex registration.
+    if (S.signedIn) {
+      var me = await api("/api/auth/me");
+      if (me._ok && me.user) {
+        if (me.user.username) localStorage.setItem("vicoPayUsername", me.user.username);
+        if (me.user.displayName) localStorage.setItem("vicoPayDisplayName", me.user.displayName);
+      }
+    } S.lifetime = !!d.lifetime; S.daysLeft = d.daysLeft; S.expiresAt = d.expiresAt || null;
     renderPrice(); renderAccount(); renderLocks();
     await loadAcademy();
     if (S.member) { await loadSaved(); LabUI.start(); }
@@ -822,18 +842,26 @@
   async function loadAcademy() {
     var d;
     if (S.member) { d = await api("/api/forex/academy"); if (d._ok) { A.lessons = d.lessons; A.outline = d.lessons; } }
-    if (!S.member || !A.lessons.length) { d = await api("/api/forex/preview"); if (d._ok) { A.lessons = [d.lesson]; A.outline = d.outline; } }
-    $("#course-hint").textContent = S.member ? "Finish a lesson by answering its quiz correctly." : "Lesson 1 is free. Join to unlock all " + (A.outline.length || 8) + ".";
+    if (!S.member || !A.lessons.length) { d = await api("/api/forex/notes"); if (d._ok) { A.lessons = d.lessons; A.outline = d.lessons.map(function (l) { return { id: l.id, module: l.module, title: l.title, minutes: l.minutes }; }); } }
+    $("#course-hint").textContent = S.member ? "Finish a lesson by answering its quiz correctly." : "All lesson notes are free to read. Quizzes, the AI instructor, practice trading and tools need the one-time payment.";
     renderAcademy();
   }
   function lessonById(id) { return A.lessons.filter(function (l) { return l.id === id; })[0]; }
+  function instructorAssessmentPassed() {
+    var ip = A.progress.instructor || {}, completed = Array.isArray(ip.done) ? ip.done.length : 0;
+    if (completed < 8 || !LabUI || !LabUI.snapshot()) return false;
+    var snap = LabUI.snapshot(), history = snap && snap.acct && Array.isArray(snap.acct.history) ? snap.acct.history : [];
+    if (history.length < 10) return false;
+    var disciplined = history.filter(function (h) { return h.hadSL && h.riskPct != null && h.riskPct <= 2.01; }).length;
+    return disciplined / history.length >= 0.8;
+  }
   function renderAcademy() {
     var box = $("#outline"); box.innerHTML = ""; var mod = "";
     var total = A.outline.length, done = 0;
     A.outline.forEach(function (o) {
       if (o.module !== mod) { mod = o.module; box.appendChild(el("div", "mod-title", mod)); }
       var isDone = !!A.progress.done[o.id]; if (isDone) done++;
-      var unlocked = S.member || o.id === 1;
+      var unlocked = true;   // the notes are free to read
       var b = el("button", "les" + (A.current === o.id ? " on" : "") + (isDone ? " done" : "")); b.type = "button";
       b.appendChild(el("span", "n", isDone ? "✓" : String(o.id)));
       var t = el("span"); t.appendChild(document.createTextNode(o.title)); t.appendChild(el("small", "", o.minutes + " min" + (unlocked ? "" : " · 🔒 members")));
@@ -843,7 +871,7 @@
     });
     var pct = total ? Math.round(done / total * 100) : 0;
     $("#prog-bar").style.width = pct + "%"; $("#prog-text").textContent = done + " of " + total + " complete";
-    $("#btn-cert").style.display = (S.member && total && done === total) ? "block" : "none";
+    $("#btn-cert").style.display = (S.member && total && done === total && instructorAssessmentPassed()) ? "block" : "none";
     renderLesson();
   }
   function renderLesson() {
@@ -853,7 +881,7 @@
     if (!l) { v.appendChild(lockedBlock("Members-only lesson", "This lesson is part of the full Forex Academy. Join to unlock all lessons, quizzes, the practice account, calculators and your certificate.")); return; }
     v.appendChild(el("div", "eyebrow", l.module));
     v.appendChild(el("h3", "", l.id + ". " + l.title));
-    v.appendChild(el("div", "meta", "⏱ " + l.minutes + " min read · " + l.quiz.length + " quiz questions"));
+    v.appendChild(el("div", "meta", "⏱ " + l.minutes + " min read" + (S.member ? " · " + l.quiz.length + " quiz questions" : "")));
     l.blocks.forEach(function (b) {
       if (b.t === "p") v.appendChild(el("p", "", b.x));
       else if (b.t === "ul") { var u = el("ul"); b.x.forEach(function (i) { u.appendChild(el("li", "", i)); }); v.appendChild(u); }
@@ -861,6 +889,13 @@
       else if (b.t === "warn") v.appendChild(el("div", "warnbox", "⚠️ " + b.x));
     });
     v.appendChild(el("div", "takeaway", "Key takeaway: " + l.takeaway));
+    if (!S.member) {   // reading is free; quizzes, the instructor/AI help and practice are paid
+      var cta0 = el("div", "locked"); cta0.style.marginTop = "18px";
+      cta0.appendChild(el("h3", "", "🔒 Quiz, AI help and practice are for members"));
+      cta0.appendChild(el("p", "", "You can read every lesson note for free. To take the quizzes, use the AI instructor, practice trading, calculators and the journal, make the one-time payment."));
+      var jb0 = el("button", "btn-join join-btn", ""); jb0.type = "button"; cta0.appendChild(jb0); v.appendChild(cta0); renderPrice();
+      return;
+    }
 
     var quiz = el("div", "quiz"); quiz.appendChild(el("h4", "", "Quick quiz"));
     l.quiz.forEach(function (q, qi) {
@@ -910,6 +945,7 @@
     }
   }
   $("#btn-cert").addEventListener("click", function () {
+    if (!instructorAssessmentPassed()) { toast("Complete the AI instructor lessons and at least 10 disciplined practice trades first."); return; }
     $("#cert-name").textContent = localStorage.getItem("vicoPayDisplayName") || "Forex Student";
     $("#cert-date").textContent = "Completed on " + new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
     $("#cert-modal").classList.add("on");
@@ -922,7 +958,7 @@
   async function loadSaved() {
     var d = await api("/api/forex/state");
     if (d._ok) {
-      if (d.progress && d.progress.done) A.progress = { done: d.progress.done || {}, best: d.progress.best || {} };
+      if (d.progress && d.progress.done) A.progress = { done: d.progress.done || {}, best: d.progress.best || {}, instructor: d.progress.instructor || null };
       saved.paper = d.paper || null; saved.journal = Array.isArray(d.journal) ? d.journal : [];
       renderAcademy();
     }
@@ -951,7 +987,7 @@
 
   /* ------------------------- practice trading ------------------------- */
   var LabUI = (function () {
-    var L = window.ForexLab, mkt = null, acct = null, sel = "EURUSD", timer = null, built = false, lastSave = 0, tickN = 0, openRev = {}, lastIdea = null;
+    var L = window.ForexLab, mkt = null, acct = null, sel = "EURUSD", timer = null, built = false, lastSave = 0, tickN = 0, openRev = {}, lastIdea = null, teacherUI = null;
     var money2 = function (n) { return (n < 0 ? "-$" : "$") + Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ","); };
     var fmt = function (s, v) { return Number(v).toFixed(L.PAIRS[s].dec); };
 
@@ -988,6 +1024,8 @@
       }
       if (!mkt) start();
       if (built && !force) return;
+      if (teacherUI && teacherUI.stop) teacherUI.stop();
+      teacherUI = null;
       root.innerHTML = "";
       root.appendChild(el("div", "lab-note", "🧪 Practice market: prices are SIMULATED for learning and are not real quotes. The coach reads the same chart you see. Treat the virtual money like real money to build good habits."));
       var grid = el("div", "lab-grid"); root.appendChild(grid);
@@ -1014,6 +1052,14 @@
         '<li><b>Size the trade.</b> Risk 1% or less of the account. The coach and the risk meter work out the lot size.</li>' +
         '<li><b>Place it, then leave it.</b> Set stop-loss and take-profit (at least 1:2), press BUY or SELL, and let the plan work. Review it in your Journal.</li></ol></details>';
       left.appendChild(coach);
+      if (window.VicoForexInstructor) {
+        teacherUI = window.VicoForexInstructor.mount(left, {
+          getProgress: function () { return A.progress.instructor; },
+          onProgress: function (p) { A.progress.instructor = p; saveSoon("progress"); },
+          getContext: function () { return { history: acct.history, balance: acct.balance, pair: sel, pairName: L.PAIRS[sel].name, analysis: L.analyze(mkt, sel, acct) }; },
+          applyIdea: function () { if (!lastIdea || lastIdea.sym !== sel) return false; var i = lastIdea.idea; $("#t-lots").value = i.lots.toFixed(2); $("#t-sl").value = i.slPips; $("#t-tp").value = i.tpPips; paintRisk(); $("#t-risk").scrollIntoView({ behavior: "smooth", block: "center" }); return true; }
+        });
+      }
 
       var right = el("div"); grid.appendChild(right);
       var ac = el("div", "card"); ac.appendChild(el("h3", "", "Account")); var ag = el("div", "acct-grid"); ag.id = "acct-grid"; ac.appendChild(ag); right.appendChild(ac);
@@ -1113,6 +1159,7 @@
       $("#hist-table").innerHTML = '<table class="t"><tr><th>Pair</th><th>Side</th><th>Lots</th><th>Pips</th><th>Closed by</th><th>P/L</th><th></th></tr>' + (hr || '<tr><td colspan="7" class="dim">Your closed trades appear here with a coach review.</td></tr>') + '</table>';
       $$("[data-rev]", $("#hist-table")).forEach(function (b) { b.onclick = function () { var id = b.dataset.rev; openRev[id] = !openRev[id]; paintLive(); }; });
       if (force || tickN % 2 === 0) paintCoach();
+      if (teacherUI && (force || tickN % 5 === 0)) teacherUI.refresh();
       paintRisk(); drawChart();
     }
 
