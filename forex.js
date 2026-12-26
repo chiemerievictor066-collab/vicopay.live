@@ -68,6 +68,7 @@ module.exports = function (ctx) {
   const aiReady = (async () => {
     await db.run("CREATE TABLE IF NOT EXISTS ai_passes (reference TEXT PRIMARY KEY, email TEXT NOT NULL, plan TEXT NOT NULL, currency TEXT NOT NULL, amount_minor BIGINT NOT NULL, starts_at BIGINT NOT NULL, expires_at BIGINT NOT NULL, created_at BIGINT NOT NULL)");
     await db.run("CREATE INDEX IF NOT EXISTS idx_ai_passes_email ON ai_passes(email, expires_at)");
+    await db.run("CREATE TABLE IF NOT EXISTS avatar_sessions_daily (email TEXT NOT NULL, usage_day TEXT NOT NULL, starts INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (email, usage_day))");
     await db.run("CREATE TABLE IF NOT EXISTS ai_daily_usage (email TEXT NOT NULL, usage_day TEXT NOT NULL, calls INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (email, usage_day))");
   })().catch((e) => { console.error("AI ACCESS MIGRATE ERROR:", e.message); });
   const dayKey = () => new Date().toISOString().slice(0, 10);
@@ -264,6 +265,40 @@ module.exports = function (ctx) {
       if (!r.data || !r.data.status) return fail(res, 400, (r.data && r.data.message) || "Could not start the payment.");
       ok(res, { authorization_url: r.data.data.authorization_url, reference: r.data.data.reference, currency, plan: plan.id, amount: currency === "USD" ? plan.usd : aiNgn(plan) });
     } catch (e) { console.error("forex ai checkout:", e.message); fail(res, 500, "Could not start the payment."); }
+  });
+
+  // ---------- live AI video instructor (real-time lip-synced avatar, LiveAvatar) ----------
+  // The provider key stays on the server; the browser only gets a short-lived embed URL.
+  // Same payment rule as every AI feature: paid Academy members only. Each session costs the provider real credits, so starting one is
+  // limited per day (LIVEAVATAR_DAILY_SESSIONS, default 5; LIVEAVATAR_PASS_DAILY_SESSIONS, default 20, while an AI plan is active). A failed start is not counted.
+  const AVATAR_DAILY = () => Math.max(1, Math.floor(Number(process.env.LIVEAVATAR_DAILY_SESSIONS || 5)));
+  const AVATAR_PASS_DAILY = () => Math.max(AVATAR_DAILY(), Math.floor(Number(process.env.LIVEAVATAR_PASS_DAILY_SESSIONS || 20)));
+  app.post("/api/forex/instructor/embed", requireAuth, async (req, res) => {
+    const apiKey = String(process.env.LIVEAVATAR_API_KEY || "").trim(), avatarId = String(process.env.LIVEAVATAR_AVATAR_ID || "").trim(), contextId = String(process.env.LIVEAVATAR_CONTEXT_ID || "").trim();
+    if (!apiKey || !avatarId || !contextId) return fail(res, 503, "The live video instructor is not configured yet. Add LIVEAVATAR_API_KEY, LIVEAVATAR_AVATAR_ID and LIVEAVATAR_CONTEXT_ID to the hosting environment.");
+    const email = lc(req.userEmail); let taken = false;
+    try {
+      await aiReady;
+      if (!(await isMember(email))) return res.status(402).json({ success: false, code: "PAYMENT_REQUIRED", message: "The live AI instructor is for Forex Academy members. Pay once (" + "₦" + PRICE_NGN.toLocaleString() + " or $" + PRICE_USD + ") to unlock it. The lesson notes stay free.", upgradeUrl: "ai-upgrade.html?reason=join" });
+      const limit = (await passUntil(email)) ? AVATAR_PASS_DAILY() : AVATAR_DAILY();
+      const row = await db.get("INSERT INTO avatar_sessions_daily (email, usage_day, starts) VALUES (?,?,1) ON CONFLICT (email, usage_day) DO UPDATE SET starts = avatar_sessions_daily.starts + 1 WHERE avatar_sessions_daily.starts < ? RETURNING starts", [email, dayKey(), limit]);
+      if (!row) return res.status(429).json({ success: false, code: "AI_LIMIT", message: "You have started today's " + limit + " live instructor sessions. An AI plan gives more, or come back tomorrow.", upgradeUrl: "ai-upgrade.html?reason=limit" });
+      taken = true;
+      const sandbox = String(process.env.LIVEAVATAR_SANDBOX || "true").toLowerCase() !== "false";
+      const r = await axios.post("https://api.liveavatar.com/v2/embeddings", { avatar_id: avatarId, context_id: contextId, is_sandbox: sandbox }, { headers: { "X-API-KEY": apiKey, "Content-Type": "application/json", accept: "application/json" }, timeout: 20000 });
+      const url = r.data && r.data.data && r.data.data.url;
+      if (!r.data || (r.data.code && Number(r.data.code) !== 1000) || !url || !/^https:\/\/embed\.liveavatar\.com\//.test(url)) {
+        console.error("LiveAvatar returned an unexpected embed response");
+        await db.run("UPDATE avatar_sessions_daily SET starts = GREATEST(0, starts - 1) WHERE email = ? AND usage_day = ?", [email, dayKey()]).catch(() => {});
+        return fail(res, 502, "The live instructor service did not return a valid video session.");
+      }
+      return ok(res, { url, sandbox, startsLeft: Math.max(0, limit - Number(row.starts)) });
+    } catch (e) {
+      if (taken) await db.run("UPDATE avatar_sessions_daily SET starts = GREATEST(0, starts - 1) WHERE email = ? AND usage_day = ?", [email, dayKey()]).catch(() => {});
+      const status = e.response && e.response.status;
+      console.error("LiveAvatar embed error:", status || "network", e.response && e.response.data ? JSON.stringify(e.response.data).slice(0, 500) : e.message);
+      return fail(res, status === 401 || status === 403 ? 502 : 503, "Could not start the live video instructor. Check the LiveAvatar API key, avatar and context settings, then try again.");
+    }
   });
 
   // ---------- members only ----------

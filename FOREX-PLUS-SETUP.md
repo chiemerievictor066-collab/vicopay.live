@@ -30,3 +30,15 @@
 - Members get 25 AI questions a day, shared by the Forex tutor and Vico AI together. A failed AI answer is not counted.
 - At the limit people are sent to ai-upgrade.html: 2 days $2, 1 week $7, 1 month $28, 1 year $336 (or Naira), with a Naira/Dollar switch. Plans stack when bought again.
 - Calculators and other browser-only tools are locked in the page for non-members; the AI and saved-data features are locked on the server.
+
+## Live AI video instructor (LiveAvatar)
+Add these in Render > Environment (get the three IDs from your LiveAvatar workspace at app.liveavatar.com):
+| Name | Value |
+|---|---|
+| LIVEAVATAR_API_KEY | your LiveAvatar API key (stays on the server, never sent to the browser) |
+| LIVEAVATAR_AVATAR_ID | the avatar you picked |
+| LIVEAVATAR_CONTEXT_ID | the teaching context you configured |
+| LIVEAVATAR_SANDBOX | true while testing, false only when you are ready to use real credits |
+| LIVEAVATAR_DAILY_SESSIONS | 5  (live sessions a member can start per day; each real session costs provider credits) |
+| LIVEAVATAR_PASS_DAILY_SESSIONS | 20  (same, while an AI plan is active) |
+Same payment rule as all AI: only paid Academy members can start it. A start that fails is not counted. Until the three IDs are added the panel says it is not configured.

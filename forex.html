@@ -350,8 +350,20 @@
   <a href="forex-plus.html" style="display:inline-block;padding:9px 14px;border-radius:8px;background:#1765cb;color:white;text-decoration:none;font-weight:700">Open Academy Plus →</a>
 </div>
 
-    <!-- ===== ACADEMY ===== -->
-    <div class="panel" id="p-academy">
+<!-- ===== ACADEMY ===== -->
+    <section id="vico-live-instructor" class="card" style="margin:16px 0;padding:16px;border:1px solid #315477;background:#101d2b;border-radius:14px">
+  <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+    <div><h3 style="margin:0 0 5px;color:#f1f5fa">Live AI Forex Instructor</h3><p style="margin:0;color:#aebed0;font-size:13px">A real-time video avatar with synchronized speech. Ask questions and practise concepts alongside the chart.</p></div>
+    <button type="button" id="vico-avatar-start" class="btn-join" style="font-size:14px">Start live instructor</button>
+  </div>
+  <p id="vico-avatar-status" role="status" style="margin:12px 0 0;color:#aebed0;font-size:13px">The live instructor starts only when you press the button.</p>
+  <div id="vico-avatar-frame-wrap" style="display:none;margin-top:12px;aspect-ratio:16/9;min-height:260px;background:#05090e;border:1px solid #314257;border-radius:10px;overflow:hidden">
+    <iframe id="vico-avatar-frame" title="VicoPay live Forex instructor" allow="microphone; camera; autoplay; fullscreen" referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;min-height:260px;border:0" allowfullscreen></iframe>
+  </div>
+  <p style="margin:9px 0 0;color:#8294a8;font-size:11px">Educational use only. The instructor explains Forex concepts; all trades in VicoPay practice mode use virtual funds.</p>
+</section>
+
+<div class="panel" id="p-academy">
       <div class="academy">
         <div>
           <div class="card">
@@ -421,6 +433,35 @@
   </div>
 </div>
 
+<script>
+(function(){
+  "use strict";
+  var button=document.getElementById("vico-avatar-start");
+  var status=document.getElementById("vico-avatar-status");
+  var wrap=document.getElementById("vico-avatar-frame-wrap");
+  var frame=document.getElementById("vico-avatar-frame");
+  if(!button||!status||!wrap||!frame)return;
+  button.addEventListener("click",async function(){
+    button.disabled=true; button.textContent="Connecting…";
+    status.textContent="Checking your Academy membership and opening a secure video session…";
+    try{
+      if(!window.VicoAuth||!VicoAuth.getToken()) { location.href="join-now.html?next=forex.html"; return; }
+      var response=await fetch("/api/forex/instructor/embed",{method:"POST",headers:{"Authorization":"Bearer "+VicoAuth.getToken(),"Content-Type":"application/json"},body:"{}"});
+      var data=await response.json().catch(function(){return {};});
+      if(!response.ok||!data.success||!data.url){
+        status.textContent=data.message||data.error||"The live instructor is not ready. Please try again later.";
+        if(data.upgradeUrl){var up=document.createElement("a");up.href=data.upgradeUrl;up.textContent=" Upgrade →";up.style.cssText="color:#8dc5ff;font-weight:800";status.appendChild(up);}
+        return;
+      }
+      frame.src=data.url; wrap.style.display="block";
+      status.textContent=data.sandbox?"Live video instructor connected in sandbox mode. No provider credits are consumed in sandbox sessions.":"Live video instructor connected.";
+      button.textContent="Reconnect instructor";
+    }catch(e){status.textContent="Could not connect. Check your internet connection and try again.";}
+    finally{button.disabled=false;if(button.textContent==="Connecting…")button.textContent="Start live instructor";}
+  });
+  window.addEventListener("beforeunload",function(){frame.src="about:blank";});
+})();
+</script>
 <script src="forex-lab.js"></script>
 <script src="forex-instructor.js"></script>
 
