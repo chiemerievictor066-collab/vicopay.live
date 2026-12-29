@@ -24,6 +24,6 @@
   var old = document.querySelector("body > header");
   var top = bar("vt-top", TOP);
   if (old && here === "home.html") old.after(top); else document.body.prepend(top);
-  document.body.appendChild(bar("vt-bot", BOT));
+  if (!document.querySelector(".gm-bar")) document.body.appendChild(bar("vt-bot", BOT));
   var on = top.querySelector(".on"); if (on) top.scrollLeft = on.offsetLeft - 80;
 })();
