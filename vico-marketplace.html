@@ -47,19 +47,14 @@ body.gm.vs-page{background:#f6f8ff;min-height:100vh}
     <button class="mk-av" id="avB" type="button" aria-label="My account" style="position:relative"></button>
     <div class="mk-menu" id="avM" style="right:14px;top:70px;position:absolute"><button id="mSell" type="button">＋ Sell an item</button><button id="mMine" type="button">My items</button><a href="vico-studio.html">🖥️ Vico Studio</a><a href="vico-wallet.html#purchases">My orders &amp; wallet</a></div>
   </div>
-
-  <div class="mk-banner">
-    <div class="mk-ban-l"><div class="mk-cart">🛒</div><div><h1>Vico Pay<span>Global Marketplace</span></h1><p>Shop • Sell • Advertise • Grow</p><a class="mk-start" href="#list" id="startB">Start Shopping ›</a></div></div>
-    <div class="mk-ban-r"><div class="mk-bub">Great Deals!<br>Best Prices!<u></u></div></div>
-  </div>
+  <div class="mk-cats" id="cats"></div>
+  <div class="mk-sec" id="list"><h2 id="secT">All products</h2><span class="mk-pill" id="cnt" style="display:none"></span></div>
+  <div class="vs-grid" id="grid"></div>
 
   <section id="creatorShowcase" style="margin:16px 0 20px;padding:16px;border:1px solid #dbe6ff;border-radius:20px;background:linear-gradient(120deg,#eef5ff,#f5efff)">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2 style="margin:0;color:#172e73">Creator Video Marketplace</h2><p style="margin:4px 0 0;color:#5d7096;font-weight:650">Promotional videos published by VicoPay creators and their business partners.</p></div><a href="creator-partnership.html" style="background:linear-gradient(120deg,#1677f8,#702be5);color:#fff;text-decoration:none;padding:10px 14px;border-radius:12px;font-weight:850">Join Creator Partnership</a></div>
     <div id="creatorVideoGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:14px"><div style="color:#64748b;font-weight:700">Loading creator videos…</div></div>
   </section>
-  <div class="mk-cats" id="cats"></div>
-  <div class="mk-sec" id="list"><h2 id="secT">All products</h2><span class="mk-pill" id="cnt" style="display:none"></span></div>
-  <div class="vs-grid" id="grid"></div>
 </div>
 
 <div class="gm-modal" id="mSellBox"><div class="box">
@@ -371,4 +366,5 @@ gmApi("/api/market/sponsored").then(function(d){(d.ads||[]).forEach(function(a){
   if (document.body) build(); else document.addEventListener("DOMContentLoaded", build);
 })();
 
-</script></body></html>
+</script><script src="vico-tabs.js"></script>
+</body></html>

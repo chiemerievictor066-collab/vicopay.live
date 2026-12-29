@@ -56,20 +56,19 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-s
   <span class="sp"></span>
   <a href="home.html">Home</a>
   <a href="live-room.html">Live</a>
-  <a href="settings.html">⚙️</a>
 </div>
 
 <div class="wrap">
   <div class="card" id="card"><p>Loading profile…</p></div>
   <div class="card" id="mineActions" style="display:none;margin-top:18px;text-align:left">
     <div class="actions">
-      <a href="host-wallet.html">⭐ My Host Wallet</a>
-      <a href="creator-withdrawal.html">💵 Creator Withdrawal</a>
-      <a href="my-gifts.html">🎁 My Gifts</a>
-      <a href="hosts.html">🏆 Host Ranking</a>
-      <a href="gifters.html">🎁 Gifter Ranking</a>
-      <a href="followers.html">👥 Followers / Following</a>
-      <a href="settings.html">⚙️ Settings</a>
+      <a href="host-wallet.html">My Host Wallet</a>
+      <a href="creator-withdrawal.html">Creator Withdrawal</a>
+      <a href="my-gifts.html">My Gifts</a>
+      <a href="hosts.html">Host Ranking</a>
+      <a href="gifters.html">Gifter Ranking</a>
+      <a href="followers.html">Followers / Following</a>
+      <a href="settings.html">Settings</a>
     </div>
     <div class="btns"><button class="btn alt" id="logoutBtn" type="button">Sign out</button> <a class="btn alt" href="delete-account.html" style="color:#ff6b6b;text-decoration:none">Delete account</a></div>
   </div>
@@ -392,7 +391,7 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-s
       '<div class="vm-head"><div class="vm-title">VicoPay Menu</div><button type="button" class="vm-x" aria-label="Close menu">✕</button></div>' +
       '<input class="vm-find" type="search" placeholder="Find a page…" aria-label="Find a page" autocomplete="off">' +
       '<nav class="vm-list"></nav>' +
-      '<div class="vm-acct"><a href="settings.html">⚙️ Settings</a><button type="button" class="out" id="vmOut">Sign out</button></div>' +
+      '<div class="vm-acct"><a href="settings.html">Settings</a><button type="button" class="out" id="vmOut">Sign out</button></div>' +
       '<div class="vm-foot"><span class="vm-note" role="status"></span>' +
       '<button type="button" id="vmLock" aria-label="Restricted" title="Restricted"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button></div>';
     document.body.appendChild(rail); document.body.appendChild(shade); document.body.appendChild(panel);
@@ -437,5 +436,6 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-s
   if (document.body) build(); else document.addEventListener("DOMContentLoaded", build);
 })();
 
-</script></body>
+</script><script src="vico-tabs.js"></script>
+</body>
 </html>

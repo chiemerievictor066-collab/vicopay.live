@@ -853,13 +853,16 @@
     <script src="auth.js"></script>
     <script src="vico-ui.js"></script>
 <script src="vico-currency.js"></script>
-</head>
+<style>.navbar .nav-links{display:none!important}.navbar{position:static}
+.vh{display:flex;flex-direction:column;gap:10px;padding:14px}.vr{display:flex;gap:10px}
+.vr a{flex:1;text-align:center;padding:15px 8px;border-radius:12px;background:#1457d9;color:#fff;font-weight:700;text-decoration:none}
+.cur-pick{margin:14px;align-items:center}.brand-mark-img{width:46px;height:46px;border-radius:50%}</style></head>
 
 <body>
 
     <header class="navbar">
         <a href="home.html" class="brand">
-            <div class="brand-mark">V</div>
+            <img class="brand-mark-img" src="vico-app-icon-192.png" alt="">
             <div>
                 <div class="brand-name">Vico<span>Pay</span></div>
                 <div class="brand-sub">Live • Chat • Connect • Earn</div>
@@ -886,200 +889,23 @@
         </div>
     </header>
 
-    <section class="hero">
-        <div class="hero-inner">
-            <div class="hero-copy">
-                <div class="live-pill"><span class="live-dot"></span> LIVE NOW</div>
-
-                <h1>Go Live. Connect.<br>Share. <span>Earn.</span></h1>
-
-                <p>
-                    Discover amazing live creators, meet new people,
-                    send virtual gifts and join conversations around the world.
-                </p>
-
-                <div class="hero-buttons">
-                    <a href="Go-Live.html" class="hero-btn">▶ Start Streaming</a>
-                    <a href="live-room.html" class="hero-btn alt">👥 Join Live</a>
-                </div>
-
-                <div class="hero-market">
-                    <a href="global-market-community.html" class="hero-btn market">🌍 Vico Pay Global Market Community</a>
-                </div>
-
-                <div class="cur-pick" id="vicoCurBar" role="group" aria-label="Choose VicoPay preferred currency">
+    <div class="vh">
+<div class="vr"><a href="Go-Live.html">Start Live</a><a href="live-room.html">Join Live</a></div>
+<div class="vr"><a href="global-market-community.html">Vico Pay Global Market Community</a></div>
+<div class="vr"><a href="vico-studio.html">Post</a><a href="gifters.html">Gifters</a><a href="forex.html">Forex</a></div>
+</div>
+<section class="section">
+  <div class="section-head"><div><h2>Live now</h2></div><a class="view-all" href="live-room.html">View all</a></div>
+  <div id="homeLiveGrid" class="live-grid"><div style="grid-column:1/-1;text-align:center;padding:35px;color:#66809a">Live rooms will appear here when creators go live.</div></div>
+</section>
+<div class="cur-pick" id="vicoCurBar" role="group" aria-label="Choose VicoPay preferred currency">
                     <span class="cur-title">Choose VicoPay preferred currency</span>
                     <div class="cur-btns">
                         <button type="button" data-c="NGN">₦ Naira</button>
                         <button type="button" data-c="USD">$ Dollar</button>
                     </div>
                 </div>
-            </div>
-
-            <div class="hero-visual">
-                <div class="stream-card">
-                    <div class="viewer-count">🔴 Live rooms appear here when creators go live</div>
-                    <div class="stream-avatar">🎤</div>
-                    <div class="stream-info">
-                        <h3>VicoPay Live</h3>
-                        <p>Join real creators when they go live.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section class="section">
-        <div class="section-head">
-            <div>
-                <h2>🔴 Live Now</h2>
-                <p>Amazing creators are live right now. Don't miss out!</p>
-            </div>
-            <a class="view-all" href="live-room.html">View All Live →</a>
-        </div>
-
-        <div id="homeLiveGrid" class="live-grid">
-            <div style="grid-column:1/-1;text-align:center;padding:35px;color:#66809a">Live rooms will appear here when
-                creators go live.</div>
-        </div>
-
-        <section class="section">
-            <div class="gifts-section">
-                <div class="gifts-inner">
-                    <div class="gifts-copy">
-                        <h2>🎁 Virtual Gifts & Coins</h2>
-                        <p>Send amazing virtual gifts to your favorite creators and show your support.</p>
-                        <a href="buy-coin.html" class="coin-btn">🪙 Buy Coins</a>
-                    </div>
-
-                    <div>
-                        <h3 style="margin-bottom:12px">Popular Gifts</h3>
-                        <div class="gift-grid">
-                            <div class="gift">
-                                <div class="gift-icon">🐉</div><strong>Dragon</strong><small>20,000</small>
-                            </div>
-                            <div class="gift">
-                                <div class="gift-icon">🦁</div><strong>Lion</strong><small>15,000</small>
-                            </div>
-                            <div class="gift">
-                                <div class="gift-icon">🦅</div><strong>Eagle</strong><small>10,000</small>
-                            </div>
-                            <div class="gift">
-                                <div class="gift-icon">💎</div><strong>Diamond</strong><small>7,000</small>
-                            </div>
-                            <div class="gift">
-                                <div class="gift-icon">🥇</div><strong>Gold</strong><small>5,000</small>
-                            </div>
-                            <div class="gift">
-                                <div class="gift-icon">🥈</div><strong>Silver</strong><small>3,000</small>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="section">
-            <div class="section-head">
-                <div>
-                    <h2>⚙ How VicoPay Live Works</h2>
-                </div>
-            </div>
-
-            <div class="how-grid">
-                <div class="how-box">
-                    <h3>For Viewers</h3>
-                    <div class="steps">
-                        <div class="step">
-                            <div class="step-icon">👤</div><strong>Join</strong>
-                            <p>Create your account</p>
-                        </div>
-                        <div class="step">
-                            <div class="step-icon">▶</div><strong>Watch</strong>
-                            <p>Explore live streams</p>
-                        </div>
-                        <div class="step">
-                            <div class="step-icon">💬</div><strong>Connect</strong>
-                            <p>Meet new people</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="how-box">
-                    <h3>For Creators</h3>
-                    <div class="steps">
-                        <div class="step">
-                            <div class="step-icon">👑</div><strong>Create Account</strong>
-                            <p>Sign up easily</p>
-                        </div>
-                        <div class="step">
-                            <div class="step-icon">📹</div><strong>Go Live</strong>
-                            <p>Start streaming</p>
-                        </div>
-                        <div class="step">
-                            <div class="step-icon">🎁</div><strong>Receive Gifts</strong>
-                            <p>Turn gifts into earnings</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="section">
-            <div class="rankings">
-                <div class="rank-box">
-                    <div class="rank-title">
-                        <h2>🏆 Top Gifters</h2><a href="gifters.html">View All →</a>
-                    </div>
-                    <div class="rank-row"><b>1</b>
-                        <div class="rank-avatar">💎</div><span></span><span class="rank-value">245,800</span>
-                    </div>
-                    <div class="rank-row"><b>2</b>
-                        <div class="rank-avatar">⭐</div><span></span><span class="rank-value">198,450</span>
-                    </div>
-                    <div class="rank-row"><b>3</b>
-                        <div class="rank-avatar">🎁</div><span></span><span class="rank-value">152,300</span>
-                    </div>
-                    <div class="rank-row"><b>4</b>
-                        <div class="rank-avatar">❤️</div><span></span><span class="rank-value">121,600</span>
-                    </div>
-                    <div class="rank-row"><b>5</b>
-                        <div class="rank-avatar">👑</div><span></span><span class="rank-value">98,750</span>
-                    </div>
-                </div>
-
-                <div class="rank-box">
-                    <div class="rank-title">
-                        <h2>⭐ Top Hosts</h2><a href="hosts.html">View All →</a>
-                    </div>
-                    <div class="rank-row"><b>1</b>
-                        <div class="rank-avatar"></div><span></span><span class="rank-value">1.2M</span>
-                    </div>
-                    <div class="rank-row"><b>2</b>
-                        <div class="rank-avatar">🎧</div><span></span><span class="rank-value">980K</span>
-                    </div>
-                    <div class="rank-row"><b>3</b>
-                        <div class="rank-avatar">😊</div><span></span><span class="rank-value">856K</span>
-                    </div>
-                    <div class="rank-row"><b>4</b>
-                        <div class="rank-avatar">😎</div><span></span><span class="rank-value">720K</span>
-                    </div>
-                    <div class="rank-row"><b>5</b>
-                        <div class="rank-avatar"></div><span></span><span class="rank-value">648K</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="join-banner">
-            <div>
-                <h2>🌐 Join VicoPay global forex trading Today</h2>
-                <p>Be part of a vicopay global forex traders community where global markets meet their ambitions .</p>
-            </div>
-            <a class="forex" href="forex.html">Join Now</a>
-        </section>
-
-        <footer>
+<footer>
             <div class="footer-inner">
                 <div>
                     <div class="footer-brand">VicoPay</div>
@@ -1365,6 +1191,7 @@
   if (document.body) build(); else document.addEventListener("DOMContentLoaded", build);
 })();
 
-</script></body>
+</script><script src="vico-tabs.js"></script>
+</body>
 
 </html>
