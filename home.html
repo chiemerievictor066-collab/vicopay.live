@@ -856,7 +856,11 @@
 <style>.navbar .nav-links{display:none!important}.navbar{position:static}
 .vh{display:flex;flex-direction:column;gap:10px;padding:14px}.vr{display:flex;gap:10px}
 .vr a{flex:1;text-align:center;padding:15px 8px;border-radius:12px;background:#1457d9;color:#fff;font-weight:700;text-decoration:none}
-.cur-pick{margin:14px;align-items:center}.brand-mark-img{width:46px;height:46px;border-radius:50%}</style></head>
+.cur-pick{margin:14px;align-items:center}.brand-mark-img{width:46px;height:46px;border-radius:50%}</style><style>.vh{gap:16px}.vh>a{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:16px;background:#1457d9;color:#fff;text-decoration:none;font-size:17px}
+.vh>a img,.vh .ph{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none}.vh .ph{display:grid;place-items:center;background:#fff;color:#000;font-weight:800}
+.vh small{display:block;font-weight:500;font-size:14px}
+#vicoCurBar{margin:0;padding:14px;border-radius:16px;background:#fff;align-items:center}#vicoCurBar .cur-title{color:#000}
+#vicoCurBar .cur-btns button{background:#fff;color:#000;border:2px solid #000}#vicoCurBar .cur-btns button.on{background:#ffd43b;color:#000;border-color:#000;box-shadow:none}</style></head>
 
 <body>
 
@@ -890,14 +894,8 @@
     </header>
 
     <div class="vh">
-<div class="vr"><a href="Go-Live.html">Start Live</a><a href="live-room.html">Join Live</a></div>
-<div class="vr"><a href="global-market-community.html">Vico Pay Global Market Community</a></div>
-<div class="vr"><a href="vico-studio.html">Post</a><a href="gifters.html">Gifters</a><a href="forex.html">Forex</a></div>
-</div>
-<section class="section">
-  <div class="section-head"><div><h2>Live now</h2></div><a class="view-all" href="live-room.html">View all</a></div>
-  <div id="homeLiveGrid" class="live-grid"><div style="grid-column:1/-1;text-align:center;padding:35px;color:#66809a">Live rooms will appear here when creators go live.</div></div>
-</section>
+<a href="Go-Live.html"><img src="home-woman1.jpg" alt=""><b>Start Live</b></a>
+<a href="live-room.html"><img src="home-woman2.jpg" alt=""><b>Join Live</b></a>
 <div class="cur-pick" id="vicoCurBar" role="group" aria-label="Choose VicoPay preferred currency">
                     <span class="cur-title">Choose VicoPay preferred currency</span>
                     <div class="cur-btns">
@@ -905,6 +903,17 @@
                         <button type="button" data-c="USD">$ Dollar</button>
                     </div>
                 </div>
+<a href="global-market-community.html"><img src="home-woman3.jpg" alt=""><b>Vico Pay Global Market Community</b></a>
+<a href="vico-studio.html"><img src="home-woman1.jpg" alt=""><b>Post</b></a>
+<a href="hosts.html" id="topHost"><span class="ph">?</span><b>Top Host<small>No one yet</small></b></a>
+<a href="gifters.html" id="topGifter"><span class="ph">?</span><b>Top Gifter<small>No one yet</small></b></a>
+<a href="forex.html"><img src="home-woman2.jpg" alt=""><b>Forex</b></a>
+</div>
+<section class="section">
+  <div class="section-head"><div><h2>Live now</h2></div><a class="view-all" href="live-room.html">View all</a></div>
+  <div id="homeLiveGrid" class="live-grid"><div style="grid-column:1/-1;text-align:center;padding:35px;color:#66809a">Live rooms will appear here when creators go live.</div></div>
+</section>
+
 <footer>
             <div class="footer-inner">
                 <div>
@@ -1192,6 +1201,17 @@
 })();
 
 </script><script src="vico-tabs.js"></script>
+<script>
+["host","gifter"].forEach(function (k) {
+  fetch("/api/ranking/" + k + "s").then(function (r) { return r.json(); }).then(function (d) {
+    var p = (d.ranking || [])[0]; if (!p) return;
+    var a = document.getElementById(k === "host" ? "topHost" : "topGifter"), name = p.displayName || p.handle || "VicoPay user";
+    a.querySelector("small").textContent = name;
+    var ph = a.querySelector(".ph");
+    if (p.avatar) { var i = new Image(); i.src = p.avatar; i.alt = ""; ph.replaceWith(i); } else ph.textContent = name.charAt(0).toUpperCase();
+  }).catch(function () {});
+});
+</script>
 </body>
 
 </html>
