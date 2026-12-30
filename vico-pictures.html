@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Pictures - VicoPay</title>
+<style>body{margin:0;background:#eef5ff;font-family:system-ui,sans-serif}main{max-width:520px;margin:auto;padding:10px}
+.head{display:flex;align-items:center;justify-content:space-between;background:#cfe0ff;border-radius:18px;padding-left:14px;overflow:hidden;color:#07205c}.head img{width:150px}
+label{display:block;text-align:center;margin:10px 0;padding:18px;border-radius:16px;background:#1457d9;color:#fff;font-weight:700}
+#g{display:grid;grid-template-columns:1fr 1fr;gap:8px}#g img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}</style></head><body><main>
+<div class="head"><h2>Share Your Pictures</h2><img src="p-pictures.jpg" alt=""></div>
+<label>📷 Upload Pictures<input id="f" type="file" accept="image/*" hidden></label><p id="m" role="status"></p><div id="g"></div></main>
+<script src="auth.js"></script><script src="gm-nav.js"></script><script>
+var g=document.getElementById("g"),m=document.getElementById("m");
+function load(){fetch("/api/photos").then(function(r){return r.json();}).then(function(d){g.innerHTML="";(d.ids||[]).forEach(function(id){var i=new Image();i.src="/api/photos/"+id+"/file";i.loading="lazy";i.alt="Shared picture";g.appendChild(i);});});}
+document.getElementById("f").onchange=function(){var file=this.files[0];if(!file)return;var i=new Image();i.onload=function(){var k=Math.min(1,1080/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);m.textContent="Uploading…";
+gmApi("/api/photos",{method:"POST",body:{data:c.toDataURL("image/jpeg",.8)}}).then(function(d){m.textContent=d.success?"Posted.":(d.message||"Please sign in first.");load();});};i.src=URL.createObjectURL(file);};
+load();
+</script><script src="vico-tabs.js"></script></body></html>

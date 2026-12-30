@@ -33,4 +33,14 @@
   fetch("/api/notifications", token ? { headers: { Authorization: "Bearer " + token } } : {}).then(function (r) { return r.json(); })
     .then(function (d) { if (d && d.unread > 0) bell.textContent = "🔔 " + d.unread; }).catch(function () {});
   var on = top.querySelector(".on"); if (on) top.scrollLeft = on.offsetLeft - 80;
+  // sponsor message inviting people to advertise (at most once every 10 minutes)
+  var last = 0; try { last = +localStorage.getItem("vicoSponsorAt") || 0; } catch (e) {}
+  if (here !== "vico-ad-center.html" && Date.now() - last > 600000) setTimeout(function () {
+    try { localStorage.setItem("vicoSponsorAt", Date.now()); } catch (e) {}
+    var box = document.createElement("div");
+    box.style.cssText = "position:fixed;left:10px;right:10px;bottom:150px;z-index:9400;display:flex;gap:10px;align-items:center;padding:12px;border-radius:14px;background:#fff;color:#000;box-shadow:0 6px 24px #0006;font:600 14px system-ui";
+    box.innerHTML = '<a href="vico-ad-center.html" style="flex:1;color:#000;text-decoration:none"><small>Sponsored</small><br>Advertise your product on VicoPay</a><button type="button" aria-label="Close" style="border:0;background:#eee;border-radius:50%;width:32px;height:32px">✕</button>';
+    box.querySelector("button").onclick = function () { box.remove(); };
+    document.body.appendChild(box); setTimeout(function () { box.remove(); }, 12000);
+  }, 5000);
 })();
