@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Videos - VicoPay</title>
+<style>body{margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif}.bar{display:flex;gap:8px;padding:8px}.bar>*{flex:1;text-align:center;padding:11px;border-radius:10px;border:0;background:#1457d9;color:#fff;font:700 14px system-ui;text-decoration:none}
+#note{display:none;margin:8px;padding:12px;border-radius:12px;background:#ffd43b;color:#000;font-weight:700}
+.wrap{display:flex;gap:6px;height:calc(100vh - 195px);height:calc(100dvh - 195px);min-height:340px;padding:0 6px}
+.stage{flex:1;position:relative;background:#111;border-radius:12px;overflow:hidden}video{width:100%;height:100%;object-fit:contain}
+.side{width:84px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}.side button{flex:none;height:120px;border:1px solid #1457d9;border-radius:10px;background:#1b2a4a center/cover;color:#fff;font-size:11px;overflow:hidden}
+.act{position:absolute;right:6px;bottom:60px;display:flex;flex-direction:column;gap:10px}.act button{width:52px;height:52px;border-radius:50%;border:0;background:#0008;color:#fff;font-size:12px}
+#info{position:absolute;left:10px;top:10px;right:10px;text-shadow:0 1px 4px #000;pointer-events:none}</style></head><body>
+<div class="bar"><a href="vico-videos.html?upload=1">＋ Post video</a><button id="onl">Videos</button><button id="off">Offline videos</button></div>
+<div id="note" role="status">You are offline or your data has finished. Tap here to watch your offline videos.</div>
+<div class="wrap"><div class="stage"><video id="v" controls playsinline></video><div id="info">Loading…</div>
+<div class="act"><button id="like">♡</button><button id="share">↗ Share</button><button id="dl">⬇ Save</button></div></div><div class="side" id="side"></div></div>
+<script src="auth.js"></script><script>
+var CACHE="vico-offline",v=document.getElementById("v"),side=document.getElementById("side"),info=document.getElementById("info"),note=document.getElementById("note"),cur,offline=false,blob;
+function saved(){try{return JSON.parse(localStorage.getItem("vicoOffline"))||[];}catch(e){return [];}}
+function headers(){var t=window.VicoAuth&&VicoAuth.getToken();return t?{Authorization:"Bearer "+t}:{};}
+function show(x){cur=x;keptId=0;info.textContent="@"+x.creator.handle+" · "+x.title;document.getElementById("like").textContent=(x.liked?"♥ ":"♡ ")+x.likes;
+ document.getElementById("like").hidden=offline;
+ if(blob){URL.revokeObjectURL(blob);blob=null;}
+ if(!offline){v.src=x.videoUrl;v.play().catch(function(){});fetch("/api/videos/"+x.id+"/view",{method:"POST"}).catch(function(){});return;}
+ caches.open(CACHE).then(function(c){return c.match(x.videoUrl);}).then(function(r){if(r)r.blob().then(function(b){blob=URL.createObjectURL(b);v.src=blob;v.play().catch(function(){});});});}
+function fill(list){side.innerHTML="";if(!list.length){v.removeAttribute("src");v.load();info.textContent=offline?"No offline videos yet. Videos you watch are kept here.":"No videos yet. Be the first to post.";return;}
+ list.forEach(function(x){var b=document.createElement("button");b.textContent=x.title;if(x.thumbUrl&&!offline)b.style.backgroundImage="url("+x.thumbUrl+")";b.onclick=function(){show(x);};side.appendChild(b);});show(list[0]);}
+function online(){offline=false;note.style.display="none";fetch("/api/videos",{headers:headers()}).then(function(r){return r.json();}).then(function(d){fill(d.videos||[]);}).catch(lost);}
+function goOffline(){offline=true;note.style.display="none";fill(saved());}
+function lost(){note.style.display="block";if(!cur)info.textContent="No connection.";}
+var keptId=0;
+v.ontimeupdate=function(){if(offline||!cur||!window.caches||keptId===cur.id||v.currentTime<3)return;var x=cur;keptId=x.id;
+ caches.open(CACHE).then(function(c){return c.add(x.videoUrl).then(function(){var l=saved().filter(function(y){return y.id!==x.id;});l.unshift(x);
+ l.splice(10).forEach(function(y){c.delete(y.videoUrl);});localStorage.setItem("vicoOffline",JSON.stringify(l));});}).catch(function(){});};
+v.onerror=v.onstalled=function(){if(!offline&&!navigator.onLine)lost();};
+v.onwaiting=function(){if(!offline)setTimeout(function(){if(v.readyState<3&&!v.paused)lost();},10000);};
+v.onplaying=function(){note.style.display="none";};
+window.addEventListener("offline",lost);note.onclick=document.getElementById("off").onclick=goOffline;document.getElementById("onl").onclick=online;
+document.getElementById("like").onclick=function(){fetch("/api/videos/"+cur.id+"/like",{method:"POST",headers:headers()}).then(function(r){return r.json();}).then(function(d){if(!d.success){location.href="login.html";return;}cur.liked=d.liked;cur.likes=d.likes;document.getElementById("like").textContent=(d.liked?"♥ ":"♡ ")+d.likes;});};
+document.getElementById("share").onclick=function(){var u=location.origin+"/vico-videos.html?v="+cur.id;if(navigator.share)navigator.share({url:u}).catch(function(){});else navigator.clipboard.writeText(u).then(function(){info.textContent="Link copied.";});};
+document.getElementById("dl").onclick=function(){var a=document.createElement("a");a.href=v.src;a.download="vicopay-video.mp4";a.click();};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("vico-sw.js").catch(function(){});
+if(window.caches)caches.open(CACHE).then(function(c){return c.addAll(["vico-watch.html","auth.js","vico-tabs.js"]);}).catch(function(){});
+if(!navigator.onLine||location.hash==="#offline")goOffline();else online();
+</script><script src="vico-tabs.js"></script></body></html>

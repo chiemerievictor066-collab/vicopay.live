@@ -7,7 +7,12 @@
 self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (e) { e.waitUntil(self.clients.claim()); });
 // A fetch listener is required by some browsers before they offer "Install app". It does not touch the request, so pages and APIs always come straight from the network.
-self.addEventListener("fetch", function () { /* network pass-through */ });
+// Network first; the saved copy of the video screen is used only when there is no connection.
+self.addEventListener("fetch", function (e) {
+  var p = new URL(e.request.url).pathname;
+  if (e.request.method === "GET" && /\/(vico-watch\.html|auth\.js|vico-tabs\.js)$/.test(p))
+    e.respondWith(fetch(e.request).catch(function () { return caches.match(e.request, { ignoreSearch: true }); }));
+});
 
 var ICON = "/vico-app-icon-192.png", BADGE = "/favicon-32x32.png";
 var VIBE = [450, 60, 450, 60, 450, 60, 450, 360, 480, 60, 480, 60, 480, 60, 480];   // same rhythm as vicopay-ringtone

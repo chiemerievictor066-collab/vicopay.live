@@ -1,7 +1,8 @@
 /* TikTok/Bigo-style navigation: scrolling tabs on top, five buttons at the bottom. */
 (function () {
   var here = (location.pathname.split("/").pop() || "home.html").toLowerCase();
-  if (here === "home.html") document.querySelectorAll('a[href="vico-studio.html"]').forEach(function (a) { a.href = "vico-videos.html"; });
+  if (here === "home.html") document.querySelectorAll('a[href="vico-studio.html"]').forEach(function (a) { a.href = "vico-watch.html"; });
+  document.querySelectorAll('a[href="vico-videos.html"]').forEach(function (a) { a.href = "vico-watch.html"; });
   var TOP = [["followers.html","Following"],["home.html","For You"],["vico-marketplace.html","Marketplace"],["hosts.html","Hosts"],["gifters.html","Gifters"],["pk-battles.html","PK"],["global-market-community.html","Community"],["vico-versa.html","Vico Versa"]];
   var BOT = [["home.html","Home"],["live-room.html","Live"],["Go-Live.html","＋ Go Live"],["vico-messages.html","Chat"],["profile.html","Profile"]];
   function bar(cls, list) {
@@ -43,4 +44,10 @@
     box.querySelector("button").onclick = function () { box.remove(); };
     document.body.appendChild(box); setTimeout(function () { box.remove(); }, 12000);
   }, 5000);
+  window.addEventListener("offline", function () {
+    if (here === "vico-watch.html") return;
+    var a = document.createElement("a"); a.href = "vico-watch.html#offline"; a.textContent = "No data? Tap to watch your offline videos";
+    a.style.cssText = "position:fixed;left:10px;right:10px;bottom:80px;z-index:9500;padding:14px;border-radius:12px;background:#ffd43b;color:#000;font:700 14px system-ui;text-align:center";
+    document.body.appendChild(a); window.addEventListener("online", function () { a.remove(); }, { once: true });
+  });
 })();
