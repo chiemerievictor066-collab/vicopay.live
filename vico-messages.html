@@ -318,7 +318,11 @@ body.vm-only.vm-direct #back{display:none!important}
       <div id="msgs" role="log" aria-live="polite"></div>
       <form class="composer" id="composer" autocomplete="off">
         <button class="vm-icon" id="emojiBtn" type="button" aria-label="Emoji"><svg class="i"><use href="#i-smile"/></svg></button>
-        <button class="vm-icon" id="attachBtn" type="button" aria-label="Send a photo"><svg class="i"><use href="#i-image"/></svg></button>
+        <button class="vm-icon" id="attachBtn" type="button" aria-label="Add picture or file" style="font-size:28px">+</button>
+        <div id="plusMenu" hidden style="position:fixed;left:10px;bottom:84px;z-index:9600;min-width:220px;background:#fff;border-radius:16px;box-shadow:0 8px 30px #0006;padding:6px">
+          <button type="button" data-in="camIn">📷 Camera</button><button type="button" data-in="photoIn">🖼️ Upload picture</button><button type="button" data-in="fileIn">📎 Upload file</button></div>
+        <style>#plusMenu button{display:block;width:100%;text-align:left;border:0;background:none;color:#000;font:600 16px system-ui;padding:14px}</style>
+        <input type="file" id="camIn" accept="image/*" capture="environment" hidden><input type="file" id="fileIn" hidden>
         <input type="file" id="photoIn" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
         <textarea id="in" rows="1" maxlength="2000" placeholder="Type a message" aria-label="Type a message"></textarea>
         <div class="rec" id="recBar" aria-live="polite"><b></b><span id="recTime">0:00</span><button class="x" id="recCancel" type="button">Cancel</button></div>

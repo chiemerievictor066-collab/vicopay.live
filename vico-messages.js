@@ -196,7 +196,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
     const kind = m.kind || "text";
     const o = { id: Number(m.id), body: m.body, at: Number(m.at), mine, kind };
     if (kind === "call") { try { o.meta = JSON.parse(m.meta || "{}"); } catch (_) { o.meta = {}; } }
-    if (kind === "image" || kind === "voice") o.meta = mediaMeta(m.meta);
+    if (kind === "image" || kind === "voice" || kind === "file") o.meta = mediaMeta(m.meta);
     if (mine) o.state = m.readAt ? "read" : m.deliveredAt ? "delivered" : "sent";
     return o;
   }
@@ -711,7 +711,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
     let cost = 0, first = false;
     if (charging()) {
       const c0 = await conversation(me, other, false);
-      const prior = c0 ? await db.get("SELECT id FROM dm_messages WHERE conversation_id = ? AND (kind IS NULL OR kind IN ('text','image','voice')) LIMIT 1", [c0.id]) : null;
+      const prior = c0 ? await db.get("SELECT id FROM dm_messages WHERE conversation_id = ? AND (kind IS NULL OR kind IN ('text','image','voice','file')) LIMIT 1", [c0.id]) : null;
       first = !prior; cost = first || via ? wallet.RATES.firstMessage : wallet.RATES.message;   // via: sent from the messaging-only window (Vico Chat button), always the messaging price
       const have = await wallet.balanceOf(me);
       if (have < cost) return { low: true, cost, have, first };
@@ -731,7 +731,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
     if (out.ch && !out.ch.ok) return { low: true, cost, have: out.ch.balance, first };
     await db.run("UPDATE dm_conversations SET updated_at = ? WHERE id = ?", [at, c.id]);
     const message = { id: Number(out.r.id), body, at, mine: true, kind, state: online ? "delivered" : "sent" };
-    if (kind === "image" || kind === "voice") message.meta = mediaMeta(metaJson);
+    if (kind === "image" || kind === "voice" || kind === "file") message.meta = mediaMeta(metaJson);
     hub.push(other, "message", { with: publicHandle(me), name: displayNameOf(me), message: { ...message, mine: false, state: undefined } });
     if (!online) notifyOffline(other, me, "message");   // fire and forget: never slows or breaks the send
     return { ok: true, message, charged: cost, balance: out.ch ? out.ch.balance : null };
@@ -835,20 +835,21 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
       const me = lc(req.userEmail), other = await target(req.params.handle);
       if (!other) return bad(res, 404, "That user was not found.");
       if (other === me) return bad(res, 400, "You cannot message yourself.");
-      const kind = req.query.kind === "voice" ? "voice" : req.query.kind === "image" ? "image" : "";
+      const kind = req.query.kind === "voice" ? "voice" : req.query.kind === "image" ? "image" : req.query.kind === "file" ? "file" : "";
       if (!kind) return bad(res, 400, "Choose a photo or a voice note.");
       const data = Buffer.isBuffer(req.body) ? req.body : null;
       if (!data || !data.length) return bad(res, 400, "No file was received.");
-      const found = sniff(data);
+      const found = kind === "file" ? { kind: "file", mime: "application/octet-stream" } : sniff(data);
+      const fileName = String(req.query.name || "file").replace(/[^\p{L}\p{N} ._()-]/gu, "").slice(-80) || "file";
       if (!found || found.kind !== kind) return bad(res, 415, kind === "image" ? "Send a JPG, PNG, WebP or GIF photo." : "That voice note could not be read.");
-      if (data.length > (kind === "image" ? MAX_IMAGE : MAX_VOICE)) return bad(res, 413, kind === "image" ? "That photo is too large (4 MB at most)." : "That voice note is too long.");
+      if (data.length > (kind === "voice" ? MAX_VOICE : MAX_IMAGE)) return bad(res, 413, kind === "image" ? "That photo is too large (4 MB at most)." : "That voice note is too long.");
       const duration = kind === "voice" ? clampInt(req.query.duration, MAX_VOICE_SECONDS) : 0;
       if (kind === "voice" && !duration) return bad(res, 400, "That voice note is empty.");
       if (!allow("media:" + me, 20, 60 * 1000)) return bad(res, 429, "You are sending too fast. Wait a moment.");
       if (await isBlocked(me, other)) return bad(res, 403, "This message could not be sent.");
       const id = crypto.randomUUID();
       const meta = { mediaId: id, mime: found.mime, size: data.length, duration, w: kind === "image" ? clampInt(req.query.w, 10000) : 0, h: kind === "image" ? clampInt(req.query.h, 10000) : 0 };
-      const body = kind === "image" ? "📷 Photo" : "🎤 Voice note " + mm(duration);
+      const body = kind === "file" ? "📎 " + fileName : kind === "image" ? "📷 Photo" : "🎤 Voice note " + mm(duration);
       sent(res, await deliver({ me, other, kind, body, meta, media: { id, mime: found.mime, data, duration }, via: req.query.via === "msg" }), kind === "image" ? "send this photo" : "send this voice note");
     } catch (e) {
       if (e && e.type === "entity.too.large") return bad(res, 413, "That file is too large.");

@@ -303,6 +303,12 @@
     }
     if (m.kind === "deleted") { el.className = "m gone " + (m.mine ? "me" : "them"); el.dataset.id = m.id; el.dataset.at = m.at; el.innerHTML = "🚫 " + (m.mine ? "You deleted this message" : "This message was deleted") + '<div class="meta"><span>' + clock(m.at) + "</span></div>"; return el; }
     if (m.kind === "image" || m.kind === "voice") return mediaNode(m);
+    if (m.kind === "file" && m.meta) {
+      var fb = document.createElement("button"); fb.type = "button"; fb.textContent = m.body;
+      fb.onclick = function () { fetch("/api/vm/media/" + encodeURIComponent(m.meta.mediaId)).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
+        var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = m.body.replace("📎 ", ""); a.click(); }).catch(function () { say("That file is not available."); }); };
+      return fb;
+    }
     el.className = "m " + (m.mine ? "me" : "them"); el.dataset.id = m.id; if (m.mine) el.dataset.state = m.state || "sent";
     el.dataset.at = m.at;
     el.innerHTML = linkify(esc(m.body)) + '<div class="meta"><span>' + clock(m.at) + "</span>" + (m.mine ? '<span class="st">' + tick(m.state || "sent") + "</span>" : "") + OPT + "</div>";
@@ -697,7 +703,17 @@
     $("msgs").addEventListener("click", function (e) { var b = e.target.closest(".mopt"); if (b) openMsgMenu(b.closest(".m")); });
     $("msgs").addEventListener("contextmenu", function (e) { var m = e.target.closest(".m"); if (m && !e.target.closest("a")) { e.preventDefault(); openMsgMenu(m); } });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMsgMenu(); });
-    $("attachBtn").onclick = function () { $("photoIn").click(); };
+    $("attachBtn").onclick = function (e) { e.stopPropagation(); $("plusMenu").hidden = !$("plusMenu").hidden; };
+    document.addEventListener("click", function () { $("plusMenu").hidden = true; });
+    Array.prototype.forEach.call($("plusMenu").querySelectorAll("button"), function (b) { b.onclick = function () { $(b.getAttribute("data-in")).click(); }; });
+    $("camIn").onchange = function () { var f = this.files && this.files[0]; this.value = ""; pickPhoto(f); };
+    $("fileIn").onchange = function () {
+      var f = this.files && this.files[0], h = S.cur; this.value = ""; if (!f || !h) return;
+      if (f.size > 4 * 1024 * 1024) return say("That file is too large (4 MB at most).");
+      var r = S.rates || { message: 3 };
+      if (!window.confirm("Send " + f.name + "? It is charged like a message (usually " + r.message + " coins; a first message may differ).")) return;
+      postMedia(h, "file", new Blob([f], { type: "application/octet-stream" }), "&name=" + encodeURIComponent(f.name)).then(afterMediaSent).catch(function () { say("Could not send."); });
+    };
     $("photoIn").onchange = function () { var f = this.files && this.files[0]; this.value = ""; pickPhoto(f); };
     $("micBtn").onclick = startRec; $("recCancel").onclick = cancelRec;
     $("sheetNo").onclick = closeSheet; $("sheetOk").onclick = function () { if (S.sheetSend) S.sheetSend(); };
