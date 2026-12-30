@@ -26,5 +26,11 @@
   var top = bar("vt-top", TOP);
   if (old && here === "home.html") old.after(top); else document.body.prepend(top);
   if (!document.querySelector(".gm-bar")) document.body.appendChild(bar("vt-bot", BOT));
+  var bell = document.createElement("a"); bell.href = "notifications.html"; bell.textContent = "🔔";
+  bell.style.cssText = "position:sticky;right:0;order:99;background:#061633;margin-left:auto";
+  bell.setAttribute("aria-label", "Notifications"); top.appendChild(bell);
+  var token = window.VicoAuth && VicoAuth.getToken && VicoAuth.getToken();
+  fetch("/api/notifications", token ? { headers: { Authorization: "Bearer " + token } } : {}).then(function (r) { return r.json(); })
+    .then(function (d) { if (d && d.unread > 0) bell.textContent = "🔔 " + d.unread; }).catch(function () {});
   var on = top.querySelector(".on"); if (on) top.scrollLeft = on.offsetLeft - 80;
 })();

@@ -84,7 +84,7 @@ drawCats();
 $("cats").onclick=function(e){var m=e.target.closest("#moreB");if(m){$("moreM").classList.toggle("on");return;}var b=e.target.closest("[data-c]");if(!b)return;cat=b.dataset.c;mine=false;$("moreM")&&$("moreM").classList.remove("on");drawCats();load();};
 document.addEventListener("click",function(e){if(!e.target.closest("#avB,#avM"))$("avM").classList.remove("on");});
 $("avB").onclick=function(){$("avM").classList.toggle("on");};
-$("cartB").onclick=function(){location.href="vico-wallet.html#purchases";};$("bellB").onclick=function(){location.href="vico-messages.html";};
+$("cartB").onclick=function(){location.href="my-purchases.html";};$("bellB").onclick=function(){location.href="notifications.html";};
 function name(){var c=CATS.filter(function(x){return x[0]===cat;})[0];return mine?"My items":q().length?"Search results":c?(cat?c[1]:"All products"):cat;}
 function q(){return $("q").value.trim();}
 function pay(it){return !(it.status==="active"&&!it.expired);}

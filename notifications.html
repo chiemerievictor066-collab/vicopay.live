@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notifications - VicoPay</title>
+<style>body{margin:0;background:#eef5ff;color:#000;font-family:system-ui,sans-serif}h1{font-size:21px;margin:16px}
+#list>*{display:block;margin:10px 14px;padding:14px;border-radius:14px;background:#fff;color:#000;text-decoration:none;overflow-wrap:anywhere}
+#list .new{border-left:6px solid #1457d9;font-weight:700}small{display:block;color:#55657f;font-weight:400;margin-top:4px}</style></head>
+<body data-gm-bar="none"><h1>Notifications</h1><div id="list"><p>Loading…</p></div>
+<script src="auth.js"></script><script src="gm-nav.js"></script>
+<script>
+var list=document.getElementById("list");
+function add(tag,text,sub){var e=document.createElement(tag);e.textContent=text;var s=document.createElement("small");s.textContent=sub;e.appendChild(s);list.appendChild(e);return e;}
+function fail(){list.innerHTML='<a href="login.html">Please sign in to see this page. Tap here.</a>';}
+gmApi("/api/notifications").then(function(d){
+  if(!d||!d.notifications)return fail();list.innerHTML="";
+  if(!d.notifications.length)add("p","No notifications yet.","");
+  d.notifications.forEach(function(n){var u=String(n.link||""),safe=/^\/?[\w-]+\.html([?#].*)?$/.test(u);
+    var e=add(safe?"a":"div",n.text,new Date(n.ts).toLocaleString());if(safe)e.href=u;if(!n.read)e.className="new";});
+  gmApi("/api/notifications/read",{method:"POST",body:{}});
+}).catch(fail);
+</script><script src="vico-tabs.js"></script></body></html>
