@@ -1,6 +1,7 @@
 /* TikTok/Bigo-style navigation: scrolling tabs on top, five buttons at the bottom. */
 (function () {
   var here = (location.pathname.split("/").pop() || "home.html").toLowerCase();
+  if (here === "home.html") document.querySelectorAll('a[href="vico-studio.html"]').forEach(function (a) { a.href = "vico-videos.html"; });
   var TOP = [["followers.html","Following"],["home.html","For You"],["vico-marketplace.html","Marketplace"],["hosts.html","Hosts"],["gifters.html","Gifters"],["pk-battles.html","PK"],["global-market-community.html","Community"],["vico-versa.html","Vico Versa"]];
   var BOT = [["home.html","Home"],["live-room.html","Live"],["Go-Live.html","＋ Go Live"],["vico-messages.html","Chat"],["profile.html","Profile"]];
   function bar(cls, list) {

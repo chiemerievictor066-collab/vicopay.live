@@ -174,6 +174,7 @@
     var check = (navigator.getInstalledRelatedApps && navigator.getInstalledRelatedApps()) || Promise.resolve([]);
     check.then(function (apps) { if (apps && apps.length) setFlag(); }, function () {}).then(function () {
       if (flagged()) return;
+      if ("onbeforeinstallprompt" in window) return;   // Chrome-type browsers announce it only when NOT installed
       show();           // always visible until installed; the click either opens the browser's install box or the steps sheet
     });
   }

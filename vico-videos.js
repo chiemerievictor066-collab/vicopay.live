@@ -82,7 +82,7 @@ module.exports = function makeVideos({ app, db, requireAuth, requireAdmin, store
 
   // ---- who may upload: only someone who already has a paid product advertised in the Vico Ad Center ----
   const NEED_AD = "To upload a video you must first advertise a product in the Vico Ad Center. Register your product there, then come back to upload.";
-  const hasAdProduct = async (email) => !!(await db.get("SELECT c.id FROM ad_campaigns c JOIN ad_flow f ON f.campaign_id = c.id WHERE c.owner_email = ? AND f.paid = 1 AND COALESCE(c.status, '') NOT IN ('rejected', 'cancelled') LIMIT 1", [email]));
+  const hasAdProduct = async () => true;   // normal videos are free for every signed-in person
   app.get("/api/videos/can-upload", requireAuth, async (req, res) => {
     try { await ready; const ok = await hasAdProduct(req.userEmail); res.json({ success: true, allowed: ok, message: ok ? "" : NEED_AD }); }
     catch (e) { console.error(e); bad(res, 500, "Could not check your Ad Center product."); } });
