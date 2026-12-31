@@ -613,6 +613,40 @@
     if (d.insufficient) needRecharge(d.message, d.walletUrl); else say(d.message || "Could not send.");
     return false;
   }
+  // camera screen inside the chat: live preview, flip between front and back, snap
+  function openCamera() {
+    $("plusMenu").hidden = true;
+    if (!S.cur) return;
+    var md = navigator.mediaDevices;
+    if (!md || !md.getUserMedia) return $("camIn").click();
+    var stream = null, facing = "environment", closed = false;
+    var box = document.createElement("div"), v = document.createElement("video"), row = document.createElement("div");
+    box.style.cssText = "position:fixed;inset:0;z-index:10000;background:#000;display:flex;flex-direction:column";
+    v.playsInline = true; v.muted = true; v.autoplay = true; v.style.cssText = "flex:1;min-height:0;width:100%;object-fit:contain";
+    row.style.cssText = "display:flex;gap:10px;padding:14px 14px calc(14px + env(safe-area-inset-bottom))";
+    function button(text, fn) { var x = document.createElement("button"); x.type = "button"; x.textContent = text; x.style.cssText = "flex:1;padding:16px;border:0;border-radius:14px;background:#fff;color:#000;font:700 16px system-ui"; x.onclick = fn; row.appendChild(x); }
+    function stop() { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    function close() { closed = true; stop(); box.remove(); }
+    function start() {
+      stop();
+      md.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 } }, audio: false }).then(function (s) {
+        if (closed) return s.getTracks().forEach(function (t) { t.stop(); });
+        stream = s; v.srcObject = s; v.play().catch(function () {});
+      }, function (e) {
+        close();
+        say(e && e.name === "NotAllowedError" ? "Camera is blocked. Allow camera for this site in your phone settings, then try again." : "The camera could not start. Close other apps using it and try again.");
+      });
+    }
+    button("✕ Close", close);
+    button("📸 Snap", function () {
+      if (!v.videoWidth) return;
+      var c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0);
+      c.toBlob(function (b) { close(); if (b) pickPhoto(new File([b], "camera.jpg", { type: "image/jpeg" })); }, "image/jpeg", 0.9);
+    });
+    button("🔄 Flip", function () { facing = facing === "environment" ? "user" : "environment"; start(); });
+    box.appendChild(v); box.appendChild(row); document.body.appendChild(box); start();
+  }
+
   function pickPhoto(file) {
     var h = S.cur; if (!file || !h) return;
     if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) return say("Choose a JPG, PNG, WebP or GIF photo.");
@@ -706,6 +740,7 @@
     $("attachBtn").onclick = function (e) { e.stopPropagation(); $("plusMenu").hidden = !$("plusMenu").hidden; };
     document.addEventListener("click", function () { $("plusMenu").hidden = true; });
     Array.prototype.forEach.call($("plusMenu").querySelectorAll("button"), function (b) { b.onclick = function () { $(b.getAttribute("data-in")).click(); }; });
+    $("plusMenu").querySelector('[data-in="camIn"]').onclick = openCamera;
     $("camIn").onchange = function () { var f = this.files && this.files[0]; this.value = ""; pickPhoto(f); };
     $("fileIn").onchange = function () {
       var f = this.files && this.files[0], h = S.cur; this.value = ""; if (!f || !h) return;
