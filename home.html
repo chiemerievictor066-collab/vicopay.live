@@ -1216,13 +1216,14 @@ body{background:#cfe8ff!important}body>.navbar,.section,footer,#vmBtn{display:no
 })();
 
 </script><script src="vico-tabs.js"></script>
+<script src="vico-frame.js"></script>
 <script>
 ["host","gifter"].forEach(function (k) {
   fetch("/api/ranking/" + k + "s").then(function (r) { return r.json(); }).then(function (d) {
     var p = (d.ranking || [])[0]; if (!p) return;
     var a = document.getElementById(k === "host" ? "topHost" : "topGifter");
     a.querySelector("strong").textContent = p.displayName || p.handle || "VicoPay user";
-    if (p.avatar) { var img = a.querySelector(".ph img"); var face = new Image(); face.onload = function () { img.src = face.src; }; face.src = p.avatar; }
+    if (p.avatar) { var ph = a.querySelector(".ph"), face = new Image(); face.onload = function () { ph.textContent = ""; VicoFrame.apply(ph, face, k === "host" ? "host" : "gifter", 100); }; face.src = p.avatar; }
   }).catch(function () {});
 });
 (function () { var t = window.VicoAuth && VicoAuth.getToken(); if (!t) return;

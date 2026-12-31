@@ -307,16 +307,13 @@
       var fb = document.createElement("button"); fb.type = "button"; fb.textContent = m.body;
       fb.onclick = function () { fetch("/api/vm/media/" + encodeURIComponent(m.meta.mediaId)).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
         var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = m.body.replace("📎 ", ""); a.click(); }).catch(function () { say("That file is not available."); }); };
-      if (/\.(mp4|webm|mov|m4v|3gp)$/i.test(m.body)) {   // videos play inside the chat, with full screen
-        fb.textContent = "▶ Play video";
-        fb.onclick = function () {
-          fb.disabled = true; fb.textContent = "Loading video…";
-          fetch("/api/vm/media/" + encodeURIComponent(m.meta.mediaId)).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
-            var v = document.createElement("video"); v.controls = true; v.playsInline = true; v.autoplay = true;
-            v.src = URL.createObjectURL(new Blob([b], { type: /\.webm$/i.test(m.body) ? "video/webm" : "video/mp4" }));
-            v.style.cssText = "width:240px;max-width:100%;max-height:360px;border-radius:12px;background:#000"; fb.replaceWith(v);
-          }).catch(function () { fb.disabled = false; fb.textContent = "▶ Play video"; say("That video could not be opened."); });
-        };
+      if (/\.(mp4|webm|mov|m4v|3gp)$/i.test(m.body)) {   // the video appears by itself, like a picture
+        var v = document.createElement("video"), id = m.meta.mediaId, urls = window.vicoVideoUrls || (window.vicoVideoUrls = {});
+        v.controls = true; v.playsInline = true; v.preload = "auto"; v.style.cssText = "display:block;width:240px;max-width:100%;height:300px;object-fit:contain;border-radius:12px;background:#000";
+        if (!urls[id]) urls[id] = fetch("/api/vm/media/" + encodeURIComponent(id)).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
+          return URL.createObjectURL(new Blob([b], { type: /\.webm$/i.test(m.body) ? "video/webm" : "video/mp4" })); });
+        urls[id].then(function (u) { v.src = u + "#t=0.1"; }).catch(function () { delete urls[id]; say("A video could not be opened."); });
+        return v;
       }
       return fb;
     }

@@ -66,6 +66,18 @@ module.exports = function ({ app, db, requireAuth, store, wallet }) {
     if (!blocked) await db.run("INSERT INTO notifications (user_id, text, link, created_at) VALUES (?,?,?,?)", [to, text, link, Date.now()]);
     res.json({ success: true });
   }));
+  const places = db.run("CREATE TABLE IF NOT EXISTS user_places (email TEXT PRIMARY KEY, place TEXT NOT NULL)");
+  places.catch((e) => console.error("places table", e.message));
+  app.get("/api/place/:handle", route(async (req, res) => {
+    await places; const e = await findUser(req.params.handle);
+    const r = e && await db.get("SELECT place FROM user_places WHERE email = ?", [e]);
+    res.json({ success: true, place: r ? r.place : "" });
+  }));
+  app.post("/api/place", requireAuth, route(async (req, res, me) => {
+    await places; const place = String((req.body || {}).place || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 60);
+    await db.run("INSERT INTO user_places (email, place) VALUES (?,?) ON CONFLICT (email) DO UPDATE SET place = EXCLUDED.place", [me, place]);
+    res.json({ success: true, place });
+  }));
   app.post("/api/groups/:id/leave", requireAuth, route(async (req, res, me, id) => {
     await db.run("DELETE FROM chat_group_members WHERE group_id = ? AND email = ?", [id, me]);
     res.json({ success: true });

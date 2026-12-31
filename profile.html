@@ -46,6 +46,7 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-s
 .msg{margin-top:12px;font-size:14px;font-weight:700}.msg.err{color:#ff315a}.msg.ok{color:#16a34a}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}.actions{grid-template-columns:1fr}}
 </style>
+<script src="vico-frame.js"></script>
 <script src="auth.js"></script>
 <script>VicoAuth.requireLogin();</script>
 <script src="vico-ui.js"></script>
@@ -128,6 +129,13 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-s
       '<div class="stats">'+stats+'</div>'+
       '<div class="btns">'+btns+'</div>';
     $("mineActions").style.display=mine?"block":"none";
+    (function(){var pic=$("card").querySelector(".pic"),photo=pic.firstElementChild,h=p.handle;
+      VicoFrame.kindOf(h).then(function(kind){if(!pic.isConnected)return;VicoFrame.apply(pic,photo,kind,230);pic.style.cssText="width:auto;height:auto;border:0;background:none;box-shadow:none;border-radius:0;padding:0";});
+      var line=document.createElement("div");line.style.margin="6px 0";$("card").querySelector(".handle").after(line);
+      function paint(v){line.textContent=v?"📍 Lives in "+v:(mine?"📍 Add where you live":"");}
+      U.api("/api/place/"+encodeURIComponent(h)).then(function(d){paint(d.place);});
+      if(mine)line.onclick=function(){var v=prompt("Where do you live? (town or city, country). Everyone can see this.");if(v===null)return;U.api("/api/place",{method:"POST",body:{place:v}}).then(function(d){if(d._ok)paint(d.place);});};
+    })();
     document.title=p.displayName+" - VicoPay Live";
     if(mine){
       U.setMe({handle:p.handle,displayName:p.displayName,avatar:p.avatar,bio:p.bio});
