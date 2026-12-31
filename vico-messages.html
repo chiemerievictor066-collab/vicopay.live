@@ -266,7 +266,6 @@ body.vm-only.vm-direct #back{display:none!important}
             <a class="vm-wallet" id="walletBtn" href="wallet.html" aria-label="VicoPay Wallet"><span id="walletBal" aria-hidden="true">●</span></a>
       <button class="vm-icon" id="openSettings" type="button" aria-label="Settings"><svg class="i"><use href="#i-gear"/></svg></button>
     </header>
-    <a href="vico-groups.html" style="display:block;margin:8px 12px;padding:12px;border-radius:12px;background:#1457d9;color:#fff;font-weight:700;text-align:center;text-decoration:none">👥 Groups: family, class and friends</a>
     <nav class="vm-tabs" role="tablist" aria-label="Vico Chat">
       <button class="vm-tab" role="tab" id="tab-message" data-tab="message" aria-selected="false" type="button"><svg class="i"><use href="#i-compose"/></svg>Message</button>
       <button class="vm-tab" role="tab" id="tab-chat" data-tab="chat" aria-selected="true" type="button"><svg class="i"><use href="#i-chat"/></svg>Chat<b id="chatBadge" hidden></b></button>
@@ -287,7 +286,8 @@ body.vm-only.vm-direct #back{display:none!important}
     <section class="vm-panel" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat">
       <div class="vm-search"><input id="filterChats" type="search" placeholder="Type a username" autocomplete="off" aria-label="Type a username to chat"></div>
       <div id="chatFind"></div>
-      <div id="threads"></div>
+      <div id="groupRows"></div>
+<div id="threads"></div>
     </section>
 
     <section class="vm-panel" id="panel-call" role="tabpanel" aria-labelledby="tab-call" hidden>
@@ -321,9 +321,9 @@ body.vm-only.vm-direct #back{display:none!important}
         <button class="vm-icon" id="emojiBtn" type="button" aria-label="Emoji"><svg class="i"><use href="#i-smile"/></svg></button>
         <button class="vm-icon" id="attachBtn" type="button" aria-label="Add picture or file" style="font-size:28px">+</button>
         <div id="plusMenu" hidden style="position:fixed;left:10px;bottom:84px;z-index:9600;min-width:220px;background:#fff;border-radius:16px;box-shadow:0 8px 30px #0006;padding:6px">
-          <button type="button" data-in="camIn">📷 Camera</button><button type="button" data-in="photoIn">🖼️ Upload picture</button><button type="button" data-in="fileIn">📎 Upload file</button></div>
+          <button type="button" data-in="camIn">📷 Camera</button><button type="button" data-in="photoIn">🖼️ Upload picture</button><button type="button" data-in="vidIn">🎬 Upload video</button><button type="button" data-in="fileIn">📎 Upload file</button></div>
         <style>#plusMenu button{display:block;width:100%;text-align:left;border:0;background:none;color:#000;font:600 16px system-ui;padding:14px}</style>
-        <input type="file" id="camIn" accept="image/*" capture="environment" hidden><input type="file" id="fileIn" hidden>
+        <input type="file" id="camIn" accept="image/*" capture="environment" hidden><input type="file" id="fileIn" hidden><input type="file" id="vidIn" accept="video/*" hidden>
         <input type="file" id="photoIn" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
         <textarea id="in" rows="1" maxlength="2000" placeholder="Type a message" aria-label="Type a message"></textarea>
         <div class="rec" id="recBar" aria-live="polite"><b></b><span id="recTime">0:00</span><button class="x" id="recCancel" type="button">Cancel</button></div>
@@ -590,4 +590,20 @@ body.vm-only.vm-direct #back{display:none!important}
   if (document.body) build(); else document.addEventListener("DOMContentLoaded", build);
 })();
 
-</script></body></html>
+</script><script>
+/* groups sit in the same list as the other chats */
+(function () {
+  var box = document.getElementById("groupRows"), token = window.VicoAuth && VicoAuth.getToken();
+  function row(href, title, sub) {
+    var r = document.createElement("div"); r.className = "row"; r.setAttribute("role", "button"); r.tabIndex = 0;
+    r.innerHTML = '<span style="width:48px;height:48px;border-radius:50%;background:#1457d9;display:grid;place-items:center;flex:none">👥</span><div class="t"><b></b><small></small></div>';
+    r.querySelector("b").textContent = title; r.querySelector("small").textContent = sub; r.onclick = function () { location.href = href; }; box.appendChild(r);
+  }
+  fetch("/api/groups", token ? { headers: { Authorization: "Bearer " + token } } : {}).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d.success) return;
+    d.groups.forEach(function (g) { row("vico-groups.html?g=" + g.id, g.name, g.members + " members"); });
+    row("vico-groups.html", "New group", "Family, class or friends");
+  }).catch(function () {});
+})();
+</script>
+</body></html>

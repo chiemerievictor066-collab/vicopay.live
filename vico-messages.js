@@ -826,7 +826,7 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
     if (startsWith(b, [0x49, 0x44, 0x33]) || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)) return { kind: "voice", mime: "audio/mpeg" };
     return null;
   }
-  const rawBody = require("express").raw({ type: () => true, limit: MAX_IMAGE + 1024 });
+  const rawBody = require("express").raw({ type: () => true, limit: 16 * 1024 * 1024 + 1024 });
   const clampInt = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
   const mm = (secs) => Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
 
@@ -842,7 +842,8 @@ module.exports = function makeMessages({ app, db, requireAuth, requireAdmin, sto
       const found = kind === "file" ? { kind: "file", mime: "application/octet-stream" } : sniff(data);
       const fileName = String(req.query.name || "file").replace(/[^\p{L}\p{N} ._()-]/gu, "").slice(-80) || "file";
       if (!found || found.kind !== kind) return bad(res, 415, kind === "image" ? "Send a JPG, PNG, WebP or GIF photo." : "That voice note could not be read.");
-      if (data.length > (kind === "voice" ? MAX_VOICE : MAX_IMAGE)) return bad(res, 413, kind === "image" ? "That photo is too large (4 MB at most)." : "That voice note is too long.");
+      const isVideo = kind === "file" && /\.(mp4|webm|mov|m4v|3gp)$/i.test(String(req.query.name || ""));
+      if (data.length > (kind === "voice" ? MAX_VOICE : isVideo ? 16 * 1024 * 1024 : MAX_IMAGE)) return bad(res, 413, kind === "image" ? "That photo is too large (4 MB at most)." : "That voice note is too long.");
       const duration = kind === "voice" ? clampInt(req.query.duration, MAX_VOICE_SECONDS) : 0;
       if (kind === "voice" && !duration) return bad(res, 400, "That voice note is empty.");
       if (!allow("media:" + me, 20, 60 * 1000)) return bad(res, 429, "You are sending too fast. Wait a moment.");

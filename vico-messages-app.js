@@ -307,6 +307,17 @@
       var fb = document.createElement("button"); fb.type = "button"; fb.textContent = m.body;
       fb.onclick = function () { fetch("/api/vm/media/" + encodeURIComponent(m.meta.mediaId)).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
         var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = m.body.replace("📎 ", ""); a.click(); }).catch(function () { say("That file is not available."); }); };
+      if (/\.(mp4|webm|mov|m4v|3gp)$/i.test(m.body)) {   // videos play inside the chat, with full screen
+        fb.textContent = "▶ Play video";
+        fb.onclick = function () {
+          fb.disabled = true; fb.textContent = "Loading video…";
+          fetch("/api/vm/media/" + encodeURIComponent(m.meta.mediaId)).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
+            var v = document.createElement("video"); v.controls = true; v.playsInline = true; v.autoplay = true;
+            v.src = URL.createObjectURL(new Blob([b], { type: /\.webm$/i.test(m.body) ? "video/webm" : "video/mp4" }));
+            v.style.cssText = "width:240px;max-width:100%;max-height:360px;border-radius:12px;background:#000"; fb.replaceWith(v);
+          }).catch(function () { fb.disabled = false; fb.textContent = "▶ Play video"; say("That video could not be opened."); });
+        };
+      }
       return fb;
     }
     el.className = "m " + (m.mine ? "me" : "them"); el.dataset.id = m.id; if (m.mine) el.dataset.state = m.state || "sent";
@@ -742,9 +753,10 @@
     Array.prototype.forEach.call($("plusMenu").querySelectorAll("button"), function (b) { b.onclick = function () { $(b.getAttribute("data-in")).click(); }; });
     $("plusMenu").querySelector('[data-in="camIn"]').onclick = openCamera;
     $("camIn").onchange = function () { var f = this.files && this.files[0]; this.value = ""; pickPhoto(f); };
-    $("fileIn").onchange = function () {
+    $("fileIn").onchange = $("vidIn").onchange = function () {
       var f = this.files && this.files[0], h = S.cur; this.value = ""; if (!f || !h) return;
-      if (f.size > 4 * 1024 * 1024) return say("That file is too large (4 MB at most).");
+      var max = /\.(mp4|webm|mov|m4v|3gp)$/i.test(f.name) ? 16 : 4;
+      if (f.size > max * 1024 * 1024) return say("That is too large (" + max + " MB at most).");
       var r = S.rates || { message: 3 };
       if (!window.confirm("Send " + f.name + "? It is charged like a message (usually " + r.message + " coins; a first message may differ).")) return;
       postMedia(h, "file", new Blob([f], { type: "application/octet-stream" }), "&name=" + encodeURIComponent(f.name)).then(afterMediaSent).catch(function () { say("Could not send."); });
