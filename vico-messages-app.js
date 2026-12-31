@@ -312,8 +312,17 @@
         v.controls = true; v.playsInline = true; v.preload = "auto"; v.style.cssText = "display:block;width:240px;max-width:100%;height:300px;object-fit:contain;border-radius:12px;background:#000";
         if (!urls[id]) urls[id] = fetch("/api/vm/media/" + encodeURIComponent(id)).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
           return URL.createObjectURL(new Blob([b], { type: /\.webm$/i.test(m.body) ? "video/webm" : "video/mp4" })); });
-        urls[id].then(function (u) { v.src = u + "#t=0.1"; }).catch(function () { delete urls[id]; say("A video could not be opened."); });
-        return v;
+        var wrap = document.createElement("div"), play = document.createElement("button");
+        wrap.style.cssText = "position:relative;width:240px;max-width:100%"; v.controls = false; v.muted = true; v.style.width = "100%";
+        play.type = "button"; play.textContent = "▶"; play.setAttribute("aria-label", "Play video");
+        play.style.cssText = "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;border:3px solid #fff;background:rgba(0,0,0,.55);color:#fff;font-size:26px;padding:0 0 0 5px";
+        v.addEventListener("loadeddata", function () {   // copy a frame as the cover, so phones do not show a blank box
+          try { var c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0); if (c.width) v.poster = c.toDataURL("image/jpeg", 0.8); } catch (e) {}
+        }, { once: true });
+        play.onclick = function (e) { e.stopPropagation(); play.remove(); v.muted = false; v.controls = true; v.currentTime = 0; v.play().catch(function () {}); };
+        urls[id].then(function (u) { v.src = u + "#t=0.1"; v.load(); }).catch(function () { delete urls[id]; say("A video could not be opened."); });
+        wrap.appendChild(v); wrap.appendChild(play);
+        return wrap;
       }
       return fb;
     }
@@ -830,4 +839,37 @@
   }
   window.addEventListener("beforeunload", function () { S.stream.stop = true; if (S.stream.ctl) try { S.stream.ctl.abort(); } catch (e) {} });
   init();
+})();
+
+/* one small three-dot button beside every "type a username" box */
+(function () {
+  var menu = document.createElement("div"), box = null;
+  menu.hidden = true;
+  menu.style.cssText = "position:fixed;z-index:9600;background:#fff;border-radius:14px;box-shadow:0 8px 30px #0006;padding:6px;min-width:220px";
+  function item(text, fn) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = text; b.onclick = fn;
+    b.style.cssText = "display:block;width:100%;text-align:left;border:0;background:none;color:#000;font:600 16px system-ui;padding:14px";
+    menu.appendChild(b);
+  }
+  item("👤 Add or contact a person", function () { var i = box; setTimeout(function () { i.focus(); }); });
+  item("👥 New group", function () { location.href = "vico-groups.html"; });
+  item("✉️ Invite a friend to chat", function () {
+    var h = prompt("Type your friend's VicoPay username"); if (!h) return;
+    fetch("/api/invite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ handle: h }) })
+      .then(function (r) { return r.json(); }).then(function (d) { alert(d.success ? "Invite sent." : d.message || "Please sign in first."); })
+      .catch(function () { alert("No connection."); });
+  });
+  ["findPeople", "filterChats", "findCall"].forEach(function (id) {
+    var input = document.getElementById(id); if (!input) return;
+    var dots = document.createElement("button"); dots.type = "button"; dots.textContent = "⋮"; dots.setAttribute("aria-label", "More options");
+    dots.style.cssText = "flex:0 0 40px;width:40px;height:40px;margin-left:8px;padding:0;border-radius:50%;border:2px solid #000;background:#fff;color:#000;font:900 24px/1 system-ui";
+    input.parentNode.style.display = "flex"; input.parentNode.style.alignItems = "center"; input.style.flex = "1"; input.style.minWidth = "0";
+    input.parentNode.appendChild(dots);
+    dots.onclick = function (e) {
+      e.stopPropagation(); var r = dots.getBoundingClientRect(), open = menu.hidden || box !== input; box = input;
+      menu.style.top = (r.bottom + 6) + "px"; menu.style.left = Math.max(8, r.right - 232) + "px"; menu.hidden = !open;
+    };
+  });
+  document.body.appendChild(menu);
+  document.addEventListener("click", function () { menu.hidden = true; });
 })();
