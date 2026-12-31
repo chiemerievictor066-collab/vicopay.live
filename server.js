@@ -77,10 +77,10 @@ app.use((req, res, next) => {
   next();
 });
 const SITE_DIR = __dirname;
-const BROWSER_SCRIPTS = new Set(["auth.js", "google-signin.js", "vico-ui.js", "vico-next.js", "vico-menu.js", "vico-tabs.js", "vico-currency.js", "live-effects.js", "vico-gifts.js", "vico-video-editor.js", "vico-chat-button.js", "vico-live-ads.js", "forex-plus-data.js", "forex-plus-calcs.js", "forex-plus-app.js", "go-live-studio.js", "forex-lab.js", "forex-instructor.js", "vip-ui.js", "vip-entrance.js", "share-menu.js", "gm-nav.js", "vico-shell.js", "vico-buy.js", "vico-social.js", "vico-live-panel.js", "vico-pin.js", "vico-animal-filters.js", "campaigns-ui.js", "campaign-calendar.js", "vico-messages-app.js", "vico-sw.js", "vico-install.js", "vico-ring.js", "vico-call-ui.js", "ad-search.js", "vico-watch-discovery.js"]);
+const BROWSER_SCRIPTS = new Set(["auth.js", "google-signin.js", "vico-ui.js", "vico-next.js", "vico-menu.js", "vico-tabs.js", "vico-loader.js", "vico-currency.js", "live-effects.js", "vico-gifts.js", "vico-video-editor.js", "vico-chat-button.js", "vico-live-ads.js", "forex-plus-data.js", "forex-plus-calcs.js", "forex-plus-app.js", "go-live-studio.js", "forex-lab.js", "forex-instructor.js", "vip-ui.js", "vip-entrance.js", "share-menu.js", "gm-nav.js", "vico-shell.js", "vico-buy.js", "vico-social.js", "vico-live-panel.js", "vico-pin.js", "vico-animal-filters.js", "campaigns-ui.js", "campaign-calendar.js", "vico-messages-app.js", "vico-sw.js", "vico-install.js", "vico-ring.js", "vico-call-ui.js", "ad-search.js", "vico-watch-discovery.js"]);
 // gift videos are ordinary files next to the HTML pages: gift-rose.mp4, gift-lion.mp4 ... (there is NO gifts folder)
 const GIFT_VIDEO = /^gift-[a-z0-9-]+\.(mp4|jpg)$/;   // gift videos + their small thumbnails
-const VIP_FX_IMG = /^(vipfx-[a-z0-9-]+\.webp|p-[a-z]+\.jpg|vico-art-[a-z0-9-]+\.jpg|vico-animals\.webp|vico-ai-guide\.gif|vico-promo-(?:hero|vip|notvip|celebrate|benefits)\.jpg|vico-bc-(?:hero|shield|support)\.jpg)$/;   // VIP emoji / avatar / sticker / frame pictures used by the live Effects
+const VIP_FX_IMG = /^(vipfx-[a-z0-9-]+\.webp|p-[a-z]+\.jpg|vico-art-[a-z0-9-]+\.jpg|vico-animals\.webp|vico-ai-guide\.gif|vico-loading\.gif|vico-promo-(?:hero|vip|notvip|celebrate|benefits)\.jpg|vico-bc-(?:hero|shield|support)\.jpg)$/;   // VIP emoji / avatar / sticker / frame pictures used by the live Effects
 const ANIMAL_PAGES = new RegExp("^(go-?live[a-z0-9_-]*\\.html|vip-go-?live[a-z0-9_-]*\\.html" + (process.env.ANIMAL_FILTER_PAGES ? "|" + process.env.ANIMAL_FILTER_PAGES.split(",").map((p) => p.trim().replace(/[^a-zA-Z0-9_.-]/g, "").replace(/\./g, "\\.")).filter(Boolean).join("|") : "") + ")$", "i");
 const APPRECIATION_ART = new Set(["vico-monthly-appreciation.png", "vico-yearly-appreciation.png"]);
 const FOREX_ART = new Set(["forex-teacher.jpg"]);
@@ -97,7 +97,7 @@ app.use((req, res, next) => {
       if (err) return next();
       // VicoPay brand identity: expose the supplied app logo as the browser favicon,
       // mobile home-screen icon and social/search preview image on every HTML page.
-      const brandHead = '<link rel="icon" href="/favicon.ico" sizes="any">' +
+      const brandHead = '<script src="/vico-loader.js" defer></script>' + '<link rel="icon" href="/favicon.ico" sizes="any">' +
         '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">' +
         '<link rel="apple-touch-icon" href="/apple-touch-icon.png">' +
         '<link rel="manifest" href="/site.webmanifest">' +
