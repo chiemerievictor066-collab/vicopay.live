@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Groups - Vico Chat</title>
+<style>body{margin:0;background:#eef5ff;color:#000;font-family:system-ui,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column}
+header,form{display:flex;gap:8px;padding:10px;background:#061633;color:#fff;align-items:center}header b{flex:1}
+button,input{font:600 16px system-ui;border-radius:12px;border:0;padding:12px}button{background:#1457d9;color:#fff}input{flex:1;min-width:0;background:#fff;color:#000}
+#main{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}#main>*{flex:none}#main>button{text-align:left;background:#fff;color:#000}
+.m{align-self:flex-start;max-width:80%;background:#fff;padding:9px 12px;border-radius:14px;overflow-wrap:anywhere;white-space:pre-wrap}.m.me{align-self:flex-end;background:#cfe6ff}small{display:block;color:#55657f}</style></head><body>
+<header><button id="back" type="button">←</button><b id="title">Groups</b><button id="add" type="button" hidden>＋ Add</button><button id="leave" type="button" hidden>Leave</button></header>
+<div id="main">Loading…</div>
+<form id="f"><input id="t" maxlength="1000" placeholder="New group name, e.g. Our Family" autocomplete="off"><button id="go">Create</button></form>
+<script src="auth.js"></script><script src="gm-nav.js"></script><script>
+var $=function(i){return document.getElementById(i);},cur=null,timer,last="";
+function el(tag,text,cls){var e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;$("main").appendChild(e);return e;}
+function api(path,body){return gmApi("/api/groups"+path,body?{method:"POST",body:body}:undefined);}
+function list(){cur=null;clearInterval(timer);$("title").textContent="Groups";$("add").hidden=$("leave").hidden=true;$("t").placeholder="New group name, e.g. Our Family";$("go").textContent="Create";
+ api("").then(function(d){if(cur)return;$("main").textContent="";if(!d.success){el("p","Please sign in first.");return;}
+ if(!d.groups.length)el("p","No groups yet. Type a name below to create one.");
+ d.groups.forEach(function(g){el("button","👥 "+g.name+" ("+g.members+")").onclick=function(){open(g);};});});}
+function load(){var g=cur;api("/"+g.id+"/messages").then(function(d){if(cur!==g||!d.success)return;var k=JSON.stringify(d.messages);if(k===last)return;last=k;$("main").textContent="";
+ d.messages.forEach(function(m){var e=el("div",m.body,"m"+(m.mine?" me":""));var s=document.createElement("small");s.textContent=(m.mine?"You":m.from)+" · "+new Date(m.ts).toLocaleString();e.prepend(s);});
+ $("main").scrollTop=$("main").scrollHeight;});}
+function open(g){cur=g;last="";$("title").textContent=g.name;$("add").hidden=$("leave").hidden=false;$("t").placeholder="Message";$("go").textContent="Send";$("main").textContent="Loading…";load();clearInterval(timer);timer=setInterval(function(){if(!document.hidden)load();},4000);}
+$("f").onsubmit=function(e){e.preventDefault();var v=$("t").value.trim();if(!v)return;
+ (cur?api("/"+cur.id+"/messages",{body:v}):api("",{name:v})).then(function(d){if(!d.success){alert(d.message||"Please sign in first.");return;}$("t").value="";if(cur)load();else list();});};
+$("add").onclick=function(){var h=prompt("Type the person's VicoPay username");if(h)api("/"+cur.id+"/members",{handle:h}).then(function(d){alert(d.success?"Added.":d.message);});};
+$("leave").onclick=function(){if(confirm("Leave this group?"))api("/"+cur.id+"/leave",{}).then(list);};
+$("back").onclick=function(){if(cur)list();else location.href="vico-messages.html";};
+list();
+</script></body></html>
