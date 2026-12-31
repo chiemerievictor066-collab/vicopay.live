@@ -1,5 +1,5 @@
 /* Vico Chat groups: family, class and friends chat. Only members can read or write. */
-module.exports = function ({ app, db, requireAuth, store }) {
+module.exports = function ({ app, db, requireAuth, store, wallet }) {
   const { users } = store, MAX = 256;
   const lc = (e) => String(e || "").toLowerCase();
   const ready = (async () => {
@@ -55,7 +55,15 @@ module.exports = function ({ app, db, requireAuth, store }) {
     if (!body) return no(res, 400, "Write a message.");
     const n = await db.get("SELECT COUNT(*) AS n FROM chat_group_messages WHERE sender = ? AND created_at > ?", [me, Date.now() - 60000]);
     if (Number(n.n) >= 30) return no(res, 429, "You are sending too fast.");
-    await db.run("INSERT INTO chat_group_messages (group_id, sender, body, created_at) VALUES (?,?,?,?)", [id, me, body, Date.now()]);
+    // same price as a one-to-one message, paid once by the sender; the charge and the message are saved together
+    const cost = wallet.RATES.message;
+    const out = await db.tx(async (t) => {
+      const ch = await wallet.charge({ email: me, amount: cost, kind: "message", ref: "grp:" + require("crypto").randomUUID(), memo: "Group message" }, t);
+      if (!ch.ok) return ch;
+      await t.run("INSERT INTO chat_group_messages (group_id, sender, body, created_at) VALUES (?,?,?,?)", [id, me, body, Date.now()]);
+      return ch;
+    });
+    if (!out.ok) return no(res, 402, "Not enough money in your Vico Wallet. A group message costs ₦" + cost + ".");
     res.json({ success: true });
   }));
 };

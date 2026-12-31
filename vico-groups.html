@@ -19,7 +19,7 @@ function list(){cur=null;clearInterval(timer);$("title").textContent="Groups";$(
 function load(){var g=cur;api("/"+g.id+"/messages").then(function(d){if(cur!==g||!d.success)return;var k=JSON.stringify(d.messages);if(k===last)return;last=k;$("main").textContent="";
  d.messages.forEach(function(m){var e=el("div",m.body,"m"+(m.mine?" me":""));var s=document.createElement("small");s.textContent=(m.mine?"You":m.from)+" · "+new Date(m.ts).toLocaleString();e.prepend(s);});
  $("main").scrollTop=$("main").scrollHeight;});}
-function open(g){cur=g;last="";$("title").textContent=g.name;$("add").hidden=$("leave").hidden=false;$("t").placeholder="Message";$("go").textContent="Send";$("main").textContent="Loading…";load();clearInterval(timer);timer=setInterval(function(){if(!document.hidden)load();},4000);}
+function open(g){cur=g;last="";$("title").textContent=g.name;$("add").hidden=$("leave").hidden=false;$("t").placeholder="Message (₦3 each)";$("go").textContent="Send";$("main").textContent="Loading…";load();clearInterval(timer);timer=setInterval(function(){if(!document.hidden)load();},4000);}
 $("f").onsubmit=function(e){e.preventDefault();var v=$("t").value.trim();if(!v)return;
  (cur?api("/"+cur.id+"/messages",{body:v}):api("",{name:v})).then(function(d){if(!d.success){alert(d.message||"Please sign in first.");return;}$("t").value="";if(cur)load();else list();});};
 $("add").onclick=function(){var h=prompt("Type the person's VicoPay username");if(h)api("/"+cur.id+"/members",{handle:h}).then(function(d){alert(d.success?"Added.":d.message);});};

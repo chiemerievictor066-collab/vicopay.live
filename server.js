@@ -3549,7 +3549,7 @@ vicoWallet = require("./vico-wallet")({ app, db, requireAuth, axios, siteUrlOf, 
 const vicoMessage = require("./vico-messages")({ app, db, requireAuth, requireAdmin, store, axios, callAccess: callSystem && callSystem.access, wallet: vicoWallet, isEmailVerified: emailVerify.isVerified });
 require("./vico-market")({ app, db, requireAuth, requireAdmin, store });
 require("./vico-photos")({ app, db, requireAuth });
-require("./vico-groups")({ app, db, requireAuth, store });
+require("./vico-groups")({ app, db, requireAuth, store, wallet: vicoWallet });
 const videos = require("./vico-videos")({ app, db, requireAuth, requireAdmin, store, getAuthEmail });
 // Creator video partnership: public Marketplace publishing + Paystack verified company funding + bank transfer settlement.
 creatorPartnership = require("./creator-partnership")({ app, db, requireAuth, axios });
