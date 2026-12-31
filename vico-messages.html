@@ -286,7 +286,8 @@ body.vm-only.vm-direct #back{display:none!important}
     <section class="vm-panel" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat">
       <div class="vm-search"><input id="filterChats" type="search" placeholder="Type a username" autocomplete="off" aria-label="Type a username to chat"></div>
       <div id="chatFind"></div>
-      <div id="groupRows"></div>
+      <button type="button" id="inviteB" style="display:block;width:calc(100% - 24px);margin:8px 12px;padding:12px;border:0;border-radius:12px;background:#1457d9;color:#fff;font-weight:700">✉️ Invite a friend to chat</button>
+<div id="groupRows"></div>
 <div id="threads"></div>
     </section>
 
@@ -591,6 +592,9 @@ body.vm-only.vm-direct #back{display:none!important}
 })();
 
 </script><script>
+/* invite */
+document.getElementById("inviteB").onclick=function(){var h=prompt("Type your friend's VicoPay username");if(!h)return;var t=window.VicoAuth&&VicoAuth.getToken();
+fetch("/api/invite",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({handle:h})}).then(function(r){return r.json();}).then(function(d){alert(d.success?"Invite sent.":d.message||"Please sign in first.");}).catch(function(){alert("No connection.");});};
 /* groups sit in the same list as the other chats */
 (function () {
   var box = document.getElementById("groupRows"), token = window.VicoAuth && VicoAuth.getToken();

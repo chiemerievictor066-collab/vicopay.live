@@ -1,6 +1,6 @@
 /* Vico Chat groups: family, class and friends chat. Only members can read or write. */
 module.exports = function ({ app, db, requireAuth, store, wallet }) {
-  const { users } = store, MAX = 256;
+  const { users, publicHandle } = store, MAX = 256;
   const lc = (e) => String(e || "").toLowerCase();
   const ready = (async () => {
     await db.run("CREATE TABLE IF NOT EXISTS chat_groups (id SERIAL PRIMARY KEY, name TEXT NOT NULL, owner TEXT NOT NULL)");
@@ -15,8 +15,8 @@ module.exports = function ({ app, db, requireAuth, store, wallet }) {
   async function findUser(handle) { const e = await users.resolveHandle(String(handle || "").trim().replace(/^@/, "")); return e ? lc(e) : null; }
 
   app.get("/api/groups", requireAuth, route(async (req, res, me) => {
-    const rows = await db.all("SELECT g.id, g.name, (SELECT COUNT(*) FROM chat_group_members x WHERE x.group_id = g.id) AS members FROM chat_groups g JOIN chat_group_members m ON m.group_id = g.id WHERE m.email = ? ORDER BY g.id DESC", [me]);
-    res.json({ success: true, groups: rows.map((g) => ({ id: g.id, name: g.name, members: Number(g.members) })) });
+    const rows = await db.all("SELECT g.id, g.name, g.owner, (SELECT COUNT(*) FROM chat_group_members x WHERE x.group_id = g.id) AS members FROM chat_groups g JOIN chat_group_members m ON m.group_id = g.id WHERE m.email = ? ORDER BY g.id DESC", [me]);
+    res.json({ success: true, groups: rows.map((g) => ({ id: g.id, name: g.name, members: Number(g.members), mine: g.owner === me })) });
   }));
   app.post("/api/groups", requireAuth, route(async (req, res, me) => {
     const title = String((req.body || {}).name || "").trim().slice(0, 60);
@@ -37,6 +37,33 @@ module.exports = function ({ app, db, requireAuth, store, wallet }) {
     const n = await db.get("SELECT COUNT(*) AS n FROM chat_group_members WHERE group_id = ?", [id]);
     if (Number(n.n) >= MAX) return no(res, 400, "This group is full.");
     await db.run("INSERT INTO chat_group_members (group_id, email) VALUES (?,?) ON CONFLICT DO NOTHING", [id, email]);
+    res.json({ success: true });
+  }));
+  app.get("/api/groups/:id/members", requireAuth, route(async (req, res, me, id) => {
+    const g = await member(id, me);
+    if (!g || g.owner !== me) return no(res, 403, "Only the group creator can manage people.");
+    const rows = await db.all("SELECT email FROM chat_group_members WHERE group_id = ? AND email <> ?", [id, me]);
+    await users.warm(rows.map((r) => r.email));
+    res.json({ success: true, members: rows.map((r) => name(r.email)) });
+  }));
+  app.post("/api/groups/:id/remove", requireAuth, route(async (req, res, me, id) => {
+    const g = await member(id, me);
+    if (!g || g.owner !== me) return no(res, 403, "Only the group creator can remove people.");
+    const email = await findUser((req.body || {}).handle);
+    if (!email || email === me) return no(res, 404, "That person was not found.");
+    await db.run("DELETE FROM chat_group_members WHERE group_id = ? AND email = ?", [id, email]);
+    res.json({ success: true });
+  }));
+  // invite a VicoPay user (for example someone who is live) to come and chat
+  app.post("/api/invite", requireAuth, route(async (req, res, me) => {
+    const to = await findUser((req.body || {}).handle);
+    if (!to || to === me) return no(res, 404, "That username was not found.");
+    await users.warm([me]);
+    const text = name(me) + " invites you to chat in Vico Chat", link = "vico-messages.html?to=" + encodeURIComponent(publicHandle(me));
+    const sent = await db.get("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND text = ? AND created_at > ?", [to, text, Date.now() - 600000]);
+    if (Number(sent.n)) return no(res, 429, "You already invited this person. Try again later.");
+    const blocked = await db.get("SELECT 1 AS x FROM vm_blocks WHERE (blocker = ? AND blocked = ?) OR (blocker = ? AND blocked = ?)", [me, to, to, me]);
+    if (!blocked) await db.run("INSERT INTO notifications (user_id, text, link, created_at) VALUES (?,?,?,?)", [to, text, link, Date.now()]);
     res.json({ success: true });
   }));
   app.post("/api/groups/:id/leave", requireAuth, route(async (req, res, me, id) => {

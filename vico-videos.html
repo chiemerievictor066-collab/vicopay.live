@@ -115,7 +115,7 @@ body.gm.vs-page{background:#eef0ff;min-height:100vh;padding-bottom:84px}
   <h2 style="margin:0 0 4px">Upload a video</h2><div style="color:#5d7096;font-weight:600;font-size:13.5px">MP4, MOV or WebM · up to 90 seconds · up to 30 MB. Videos are for advertising your product, so you need a product already registered in the Vico Ad Center.</div>
   <div id="uBlock" style="display:none;margin-top:14px;background:#fff4e5;border:1px solid #f5c27a;border-radius:14px;padding:14px"><b style="display:block;margin-bottom:6px">Register a product first</b><div id="uBlockMsg" style="font-weight:600;font-size:14px;color:#6b4a14"></div><a class="gm-btn" href="vico-ad-center.html" style="display:block;text-align:center;text-decoration:none;margin-top:12px">Go to Vico Ad Center</a></div>
   <div id="uForm">
-  <label class="gm-lab">Video</label><input type="file" id="uF" accept="video/mp4,video/quicktime,video/webm"><div id="uPrev" style="margin-top:8px"></div><button class="gm-btn blue sm" id="uEd" type="button" style="display:none;margin-top:8px">✂️ Edit video · cut, text, filter</button>
+  <label class="gm-lab">Video</label><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button type="button" id="recV">🎥 Record video</button><button type="button" id="edV">✂️ Edit video</button><a href="vico-pictures.html">🖼️ Pictures</a></div><input type="file" id="uF" accept="video/mp4,video/quicktime,video/webm"><div id="uPrev" style="margin-top:8px"></div><button class="gm-btn blue sm" id="uEd" type="button" style="display:none;margin-top:8px">✂️ Edit video · cut, text, filter</button>
   <label class="gm-lab">Title</label><input class="gm-in" id="uT" maxlength="80">
   <label class="gm-lab">Hashtags</label><input class="gm-in" id="uH" maxlength="200" placeholder="#VicoPay #GreatDeals">
   <label class="gm-lab">Category</label><select class="gm-in" id="uC"></select>
@@ -499,4 +499,9 @@ function openGiftSheet(){
 })();
 
 </script><script src="vico-chat-button.js"></script>
-</body></html>
+<script src="vico-camera.js"></script><script>
+(function(){var f=document.getElementById("uF");
+function put(file){var t=new DataTransfer();t.items.add(file);f.files=t.files;f.dispatchEvent(new Event("change"));}
+document.getElementById("recV").onclick=function(){VicoCamera.open("video",put);};
+document.getElementById("edV").onclick=function(){var x=f.files[0];if(!x)return alert("Record or choose a video first.");if(!window.VicoEditor||!VicoEditor.supported())return alert("This phone cannot edit videos in the browser.");VicoEditor.open(x,{},function(r){if(r.file!==x)put(r.file);});};})();
+</script></body></html>
