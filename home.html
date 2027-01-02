@@ -869,8 +869,8 @@ body{background:#cfe8ff!important}body>.navbar,.section,footer,#vmBtn{display:no
 #vicoCurBar .cur-title{color:#07145c!important}#vicoCurBar .cur-btns button{border-radius:40px!important;border-color:#0a3fd0!important;padding:10px 18px}
 #vicoCurBar .cur-btns button.on{border-color:#a86b00!important}#vicoCurBar .cur-btns button::before{content:"V";display:inline-grid;place-items:center;width:32px;height:32px;margin-right:10px;border-radius:50%;background:#0a3fd0;color:#ffd21f;font:italic 900 18px system-ui;vertical-align:middle}
 .vh>a{min-height:100px!important;padding:0 8px 0 0!important;gap:8px!important;background:linear-gradient(100deg,#0a4fe0,#04178a)!important;border-radius:20px!important;overflow:hidden}
-.vh>a::after{display:none!important}.vh>a .ph{width:104px!important;height:100px!important;border-radius:0!important;background:none!important;display:block!important}
-.vh>a .ph img{width:100%!important;height:100%!important;border-radius:0!important;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}
+.vh>a::after{display:none!important}.vh>a .ph{width:104px!important;height:104px!important;border-radius:0!important;background:none!important;display:block!important}
+
 .vh .tx{flex:1;min-width:0;font:700 17px system-ui;color:#fff;border-left:2px solid #22a8ff;padding-left:10px}.tx strong{display:block;color:#ffd21f;font-size:21px;overflow-wrap:anywhere}.tx small{font-size:15px!important}
 .orb{position:relative;width:76px;height:76px;flex:none;display:grid;place-items:center;font-style:normal;perspective:200px}
 .orb s{position:absolute;inset:0;border-radius:50%;border:4px solid transparent;border-top-color:#ffd21f;border-right-color:#22a8ff;animation:turn 1.6s linear infinite}
@@ -921,8 +921,8 @@ body{background:#cfe8ff!important}body>.navbar,.section,footer,#vmBtn{display:no
                 </div>
 <a href="global-market-community.html"><span class="ph"><img src="p-hcommunity.jpg" alt=""></span><span class="tx">Vico Pay Global Market<strong>Community</strong></span><i class="orb" aria-hidden="true"><s></s><s></s><b>V</b></i></a>
 <a href="vico-watch.html"><span class="ph"><img src="p-hvideos.jpg" alt=""></span><span class="tx">Vico<strong>Videos</strong></span><i class="orb" aria-hidden="true"><s></s><s></s><b>V</b></i></a>
-<a href="hosts.html" id="topHost"><span class="ph"><img src="p-hhost.jpg" alt=""></span><span class="tx">Top Host<strong><small>No one yet</small></strong></span><i class="orb" aria-hidden="true"><s></s><s></s><b>V</b></i></a>
-<a href="gifters.html" id="topGifter"><span class="ph"><img src="p-hgift.jpg" alt=""></span><span class="tx">Top Gifter<strong><small>No one yet</small></strong></span><i class="orb" aria-hidden="true"><s></s><s></s><b>V</b></i></a>
+<a href="hosts.html" id="topHost"><span class="ph"></span><span class="tx">Top Host<strong><small>No one yet</small></strong></span><i class="orb" aria-hidden="true"><s></s><s></s><b>V</b></i></a>
+<a href="gifters.html" id="topGifter"><span class="ph"></span><span class="tx">Top Gifter<strong><small>No one yet</small></strong></span><i class="orb" aria-hidden="true"><s></s><s></s><b>V</b></i></a>
 </div>
 <section class="section">
   <div class="section-head"><div><h2>Live now</h2></div><a class="view-all" href="live-room.html">View all</a></div>
@@ -1219,11 +1219,16 @@ body{background:#cfe8ff!important}body>.navbar,.section,footer,#vmBtn{display:no
 <script src="vico-frame.js"></script>
 <script>
 ["host","gifter"].forEach(function (k) {
+  var a = document.getElementById(k === "host" ? "topHost" : "topGifter"), ph = a.querySelector(".ph");
+  function show(face) { ph.textContent = ""; VicoFrame.apply(ph, face, k, 104); }
+  function letter(t) { var s = document.createElement("span"); s.textContent = t; show(s); }
+  letter("?");
   fetch("/api/ranking/" + k + "s").then(function (r) { return r.json(); }).then(function (d) {
     var p = (d.ranking || [])[0]; if (!p) return;
-    var a = document.getElementById(k === "host" ? "topHost" : "topGifter");
-    a.querySelector("strong").textContent = p.displayName || p.handle || "VicoPay user";
-    if (p.avatar) { var ph = a.querySelector(".ph"), face = new Image(); face.onload = function () { ph.textContent = ""; VicoFrame.apply(ph, face, k === "host" ? "host" : "gifter", 100); }; face.src = p.avatar; }
+    var name = p.displayName || p.handle || "VicoPay user";
+    a.querySelector("strong").textContent = name;
+    letter(name.charAt(0).toUpperCase());
+    if (p.avatar) { var face = new Image(); face.alt = name; face.onload = function () { show(face); }; face.src = p.avatar; }
   }).catch(function () {});
 });
 (function () { var t = window.VicoAuth && VicoAuth.getToken(); if (!t) return;
